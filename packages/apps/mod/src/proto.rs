@@ -111,6 +111,20 @@ pub struct SnapPlayer {
     pub st: PlayerState,
 }
 
+pub type RosterEntry = (u32, String, f32, f32, f32);
+
+fn roster_entry(v: &serde_json::Value) -> Option<RosterEntry> {
+    let a = v.as_array().filter(|a| a.len() >= 5)?;
+    let id = u32::try_from(a[0].as_u64()?).ok()?;
+    let coord = |i: usize| a[i].as_f64().map(|c| c as f32);
+    Some((id, a[1].as_str()?.to_string(), coord(2)?, coord(3)?, coord(4)?))
+}
+
+fn roster_entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<RosterEntry>, D::Error> {
+    let raw = Vec::<serde_json::Value>::deserialize(d)?;
+    Ok(raw.iter().filter_map(roster_entry).collect())
+}
+
 #[derive(Deserialize, Debug, PartialEq)]
 #[serde(tag = "t", rename_all = "lowercase")]
 pub enum In {
@@ -176,6 +190,18 @@ pub enum In {
         by: Option<u32>,
         #[serde(default)]
         w: Option<String>,
+    },
+    Roster {
+        #[serde(default)]
+        g: u32,
+        #[serde(default)]
+        ms: u32,
+        #[serde(default)]
+        n: u32,
+        #[serde(default)]
+        o: u32,
+        #[serde(default, deserialize_with = "roster_entries")]
+        pl: Vec<RosterEntry>,
     },
     Act {
         #[serde(flatten)]
@@ -354,6 +380,22 @@ mod tests {
             Some(In::Act { rest }) => assert_eq!(rest.get("a").and_then(|v| v.as_str()), Some("weapon")),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn roster_parse() {
+        let m = decode(br#"{"t":"roster","g":3,"ms":2000,"n":900,"o":40,"extra":1,"pl":[[5,"Ana",1.5,-2,30.1],[6,"Bo",0,0,0,"more"]]}"#);
+        assert_eq!(
+            m,
+            Some(In::Roster { g: 3, ms: 2000, n: 900, o: 40, pl: vec![(5, "Ana".into(), 1.5, -2.0, 30.1), (6, "Bo".into(), 0.0, 0.0, 0.0)] })
+        );
+    }
+
+    #[test]
+    fn roster_ignores_malformed_entries() {
+        let m = decode(br#"{"t":"roster","g":1,"ms":2000,"n":3,"o":0,"pl":[[1,"A",1,2],["x","B",1,2,3],[2,7,1,2,3],[-4,"C",1,2,3],"junk",[3,"D",1,2,3]]}"#);
+        assert_eq!(m, Some(In::Roster { g: 1, ms: 2000, n: 3, o: 0, pl: vec![(3, "D".into(), 1.0, 2.0, 3.0)] }));
+        assert_eq!(decode(br#"{"t":"roster"}"#), Some(In::Roster { g: 0, ms: 0, n: 0, o: 0, pl: vec![] }));
     }
 
     #[test]
