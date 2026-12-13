@@ -136,3 +136,16 @@ New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000),
 
 The types live in `packages/shared/contracts/src/wire/messages.ts`. Clients ignore what they don't know, so old mods
 keep working on new servers.
+
+### Client behaviour
+
+The mod sends `hp`/`ar` (permille of the ped's maximum health; the game has no armour native in the dump, so `ar` is
+tracked by the mod and only changes through `dmg` and `act health`), `w` (held weapon hash, omitted when unarmed),
+`dead`, `aim` (a point 80 m along the camera while free aiming or firing) and `fire` (true on the one state sent after a
+shot). Ghosts hold the remote weapon, shoot zero-damage bullets from the ghost to `aim` when `fire` is set, and play
+death when `dead` is set (the corpse stays 6 s, then the ghost respawns once `dead` clears). Ghosts are not invincible
+but have 5000 health; each frame the mod reads the health a ghost lost to the local player, restores it, and sends one
+`hit` (at most one per ghost per 60 ms, damage accumulates meanwhile). `dmg` is applied to the local player armour first,
+then health, never below 0; the game kills the player. On death the mod sends one `dead`, naming the last `dmg` source
+if it arrived in the last 10 s. `kill` becomes a system chat line (`Ana killed Bo [Pistol]`). `act` values are
+validated: coordinates beyond 100000, malformed or unknown actions are ignored, ammo is capped at 9999.

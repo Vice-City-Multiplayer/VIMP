@@ -106,7 +106,7 @@ mod tests {
     use crate::proto::Action;
 
     fn st(x: f32, h: f32) -> PlayerState {
-        PlayerState { p: [x, 0.0, 0.0], h, m: "1".into(), veh: None, a: None, sp: None }
+        PlayerState { p: [x, 0.0, 0.0], h, m: "1".into(), veh: None, a: None, sp: None, ..Default::default() }
     }
 
     #[test]
