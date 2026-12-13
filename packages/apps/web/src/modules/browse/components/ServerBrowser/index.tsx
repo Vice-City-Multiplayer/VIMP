@@ -15,6 +15,8 @@ import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
+const REFRESH_MS = 15_000;
+
 const EMPTY_TEXT: Record<BrowseSource, string> = {
     [BrowseSource.Internet]: 'No servers listed right now. Host one, or connect by address.',
     [BrowseSource.Lan]: 'No servers on your local network. Host one from Host a server.',
@@ -32,7 +34,7 @@ interface ServerBrowserProps{
 }
 
 const ServerBrowser = ({ source }: ServerBrowserProps) => {
-    const browse = useQuery(browseRoutes.list, { query: { source } });
+    const browse = useQuery(browseRoutes.list, { query: { source } }, { pollMs: REFRESH_MS });
     const join = useJoin();
     const [search, setSearch] = useState('');
     const [view, setView] = useState<ServerView>(ServerView.All);
