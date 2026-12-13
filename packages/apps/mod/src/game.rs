@@ -15,7 +15,7 @@ use crate::world::{self, World};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-const SEND_EVERY: Duration = Duration::from_millis(66);
+const SEND_EVERY: Duration = Duration::from_millis(33);
 const FILES_EVERY: Duration = Duration::from_millis(1000);
 const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;

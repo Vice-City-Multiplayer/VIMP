@@ -1,7 +1,7 @@
 use crate::proto::{PlayerState, VehState};
 use std::collections::VecDeque;
 
-pub const DELAY_MS: f64 = 140.0;
+pub const DELAY_MS: f64 = 100.0;
 const KEEP: usize = 16;
 const SNAP_DIST: f32 = 25.0;
 
