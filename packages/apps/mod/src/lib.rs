@@ -9,6 +9,7 @@ mod nat;
 mod net;
 mod proto;
 mod spawn;
+mod story;
 mod tp;
 mod vh;
 mod world;

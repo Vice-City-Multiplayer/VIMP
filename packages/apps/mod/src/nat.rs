@@ -54,6 +54,9 @@ mod id {
     pub const IS_LOAD_SCENE_LOADED: u64 = 0xA3F8F868F6F608E4;
     pub const NEW_LOAD_SCENE_STOP: u64 = 0x63C1863CA574FEE6;
     pub const SET_CLOCK_TIME: u64 = 0x04D21127C5AD3A60;
+    pub const SET_MISSION_FLAG: u64 = 0xA57D0A7C46C570F5;
+    pub const SCRIPT_THREAD_ITERATOR_RESET: u64 = 0x232797B2C6C7D147;
+    pub const SCRIPT_THREAD_ITERATOR_GET_NEXT_THREAD_ID: u64 = 0x817C8283C31C04E9;
     pub const PAUSE_CLOCK: u64 = 0x6D40C881B2E5A6F3;
     pub const SET_WEATHER_TYPE: u64 = 0x01F6A4A5A6E8B0E5;
     pub const GET_PREV_WEATHER_TYPE_HASH_NAME: u64 = 0x4358CD16B414BD51;
@@ -331,6 +334,13 @@ pub fn load_scene_stop() {
 
 pub fn set_clock_time(hours: i32, minutes: i32, seconds: i32) {
     Call::new(id::SET_CLOCK_TIME).i(hours).i(minutes).i(seconds).b(false).run();
+}
+pub fn set_mission_flag(on: bool) {
+    Call::new(id::SET_MISSION_FLAG).b(on).run();
+}
+pub fn script_threads() -> std::collections::BTreeSet<i32> {
+    Call::new(id::SCRIPT_THREAD_ITERATOR_RESET).run();
+    crate::story::read_threads(|| Call::new(id::SCRIPT_THREAD_ITERATOR_GET_NEXT_THREAD_ID).run().i32())
 }
 pub fn pause_clock(paused: bool) {
     Call::new(id::PAUSE_CLOCK).b(paused).b(false).run();
