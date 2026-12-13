@@ -26,7 +26,11 @@ pub enum Action {
     Climb,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct PlayerState {
     pub p: [f32; 3],
     pub h: f32,
@@ -37,6 +41,18 @@ pub struct PlayerState {
     pub a: Option<Action>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sp: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hp: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ar: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub dead: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim: Option<[f32; 3]>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fire: bool,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -71,6 +87,19 @@ pub enum Out<'a> {
         item: Option<u32>,
         #[serde(skip_serializing_if = "Option::is_none")]
         closed: Option<bool>,
+    },
+    Hit {
+        id: u32,
+        w: &'a str,
+        dmg: f32,
+        #[serde(skip_serializing_if = "is_false")]
+        head: bool,
+    },
+    Dead {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        by: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        w: Option<&'a str>,
     },
 }
 
@@ -133,6 +162,25 @@ pub enum In {
         #[serde(default)]
         el: Option<serde_json::Value>,
     },
+    Dmg {
+        by: u32,
+        #[serde(default)]
+        w: String,
+        dmg: f32,
+        #[serde(default)]
+        head: bool,
+    },
+    Kill {
+        id: u32,
+        #[serde(default)]
+        by: Option<u32>,
+        #[serde(default)]
+        w: Option<String>,
+    },
+    Act {
+        #[serde(flatten)]
+        rest: serde_json::Map<String, serde_json::Value>,
+    },
     #[serde(other)]
     Other,
 }
@@ -165,7 +213,7 @@ mod tests {
 
     #[test]
     fn state_shape() {
-        let st = PlayerState { p: [1.0, 2.0, 3.0], h: 90.0, m: "ab".into(), veh: None, a: None, sp: None };
+        let st = PlayerState { p: [1.0, 2.0, 3.0], h: 90.0, m: "ab".into(), veh: None, a: None, sp: None, ..Default::default() };
         let b = encode(&Out::St { s: 7, st: &st });
         assert_eq!(
             std::str::from_utf8(&b).unwrap(),
@@ -190,7 +238,7 @@ mod tests {
     #[test]
     fn movement_and_seat_shape() {
         let veh = VehState { m: "f".into(), p: [0.0; 3], r: [0.0; 3], o: Some(4), s: Some(0) };
-        let st = PlayerState { p: [0.0; 3], h: 0.0, m: "a".into(), veh: Some(veh), a: Some(Action::Sprint), sp: Some(6.5) };
+        let st = PlayerState { p: [0.0; 3], h: 0.0, m: "a".into(), veh: Some(veh), a: Some(Action::Sprint), sp: Some(6.5), ..Default::default() };
         assert_eq!(
             std::str::from_utf8(&encode(&Out::St { s: 1, st: &st })).unwrap(),
             r#"{"t":"st","s":1,"st":{"p":[0.0,0.0,0.0],"h":0.0,"m":"a","veh":{"m":"f","p":[0.0,0.0,0.0],"r":[0.0,0.0,0.0],"o":4,"s":0},"a":"sprint","sp":6.5}}"#
@@ -267,6 +315,45 @@ mod tests {
         assert_eq!(decode(br#"{"t":"ui","op":"clear"}"#), Some(In::Ui { op: "clear".into(), id: None, el: None }));
         assert_eq!(std::str::from_utf8(&encode(&Out::Uie { id: "m", item: Some(2), closed: None })).unwrap(), r#"{"t":"uie","id":"m","item":2}"#);
         assert_eq!(std::str::from_utf8(&encode(&Out::Uie { id: "m", item: None, closed: Some(true) })).unwrap(), r#"{"t":"uie","id":"m","closed":true}"#);
+    }
+
+    #[test]
+    fn combat_fields_roundtrip() {
+        let st = PlayerState {
+            p: [0.0; 3],
+            h: 0.0,
+            m: "a".into(),
+            hp: Some(750.0),
+            ar: Some(0.0),
+            w: Some("ff".into()),
+            dead: true,
+            aim: Some([1.0, 2.0, 3.0]),
+            fire: true,
+            ..Default::default()
+        };
+        let b = encode(&Out::St { s: 1, st: &st });
+        assert_eq!(
+            std::str::from_utf8(&b).unwrap(),
+            r#"{"t":"st","s":1,"st":{"p":[0.0,0.0,0.0],"h":0.0,"m":"a","hp":750.0,"ar":0.0,"w":"ff","dead":true,"aim":[1.0,2.0,3.0],"fire":true}}"#
+        );
+        let back: PlayerState = serde_json::from_slice(br#"{"p":[0,0,0],"h":0,"m":"a","hp":750,"ar":0,"w":"ff","dead":true,"aim":[1,2,3],"fire":true}"#).unwrap();
+        assert_eq!((back.hp, back.w.as_deref(), back.dead, back.fire, back.aim), (Some(750.0), Some("ff"), true, true, Some([1.0, 2.0, 3.0])));
+        let plain: PlayerState = serde_json::from_slice(br#"{"p":[0,0,0],"h":0,"m":"a"}"#).unwrap();
+        assert!(!plain.dead && !plain.fire && plain.hp.is_none() && plain.aim.is_none());
+    }
+
+    #[test]
+    fn combat_messages() {
+        assert_eq!(std::str::from_utf8(&encode(&Out::Hit { id: 2, w: "ab", dmg: 25.0, head: true })).unwrap(), r#"{"t":"hit","id":2,"w":"ab","dmg":25.0,"head":true}"#);
+        assert_eq!(std::str::from_utf8(&encode(&Out::Hit { id: 2, w: "ab", dmg: 5.5, head: false })).unwrap(), r#"{"t":"hit","id":2,"w":"ab","dmg":5.5}"#);
+        assert_eq!(std::str::from_utf8(&encode(&Out::Dead { by: None, w: None })).unwrap(), r#"{"t":"dead"}"#);
+        assert_eq!(std::str::from_utf8(&encode(&Out::Dead { by: Some(3), w: Some("ff") })).unwrap(), r#"{"t":"dead","by":3,"w":"ff"}"#);
+        assert_eq!(decode(br#"{"t":"dmg","by":3,"w":"ff","dmg":40}"#), Some(In::Dmg { by: 3, w: "ff".into(), dmg: 40.0, head: false }));
+        assert_eq!(decode(br#"{"t":"kill","id":3,"by":1}"#), Some(In::Kill { id: 3, by: Some(1), w: None }));
+        match decode(br#"{"t":"act","a":"weapon","w":"ff","ammo":30}"#) {
+            Some(In::Act { rest }) => assert_eq!(rest.get("a").and_then(|v| v.as_str()), Some("weapon")),
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

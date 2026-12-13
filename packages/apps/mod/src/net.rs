@@ -66,7 +66,7 @@ impl Conn {
         })
     }
 
-    fn send(&self, msg: &Out) {
+    pub fn send(&self, msg: &Out) {
         let _ = self.sock.send_to(&proto::encode(msg), self.addr);
     }
 
