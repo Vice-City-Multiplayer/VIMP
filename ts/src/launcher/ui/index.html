@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VODKA-MP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">V</span>
+      <div>
+        <div class="brand-name">VODKA<span>-MP</span></div>
+        <div class="brand-sub" id="version">multijugador para VODKA</div>
+      </div>
+    </div>
+    <label class="nick">
+      <span>Tu nombre</span>
+      <input id="nick" maxlength="24" placeholder="Jugador" autocomplete="off">
+    </label>
+    <div class="game-state" id="gameState">
+      <span class="dot"></span><span id="gameStateText">Cargando...</span>
+      <button class="ghost small" id="leaveBtn" hidden>Salir</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="tabs" id="tabs">
+      <button data-tab="internet" class="active"><span class="ico">🌐</span>Internet</button>
+      <button data-tab="lan"><span class="ico">🏠</span>Red local</button>
+      <button data-tab="favorites"><span class="ico">★</span>Favoritos</button>
+      <div class="sep"></div>
+      <button data-tab="host"><span class="ico">▶</span>Crear servidor</button>
+      <button data-tab="settings"><span class="ico">⚙</span>Ajustes</button>
+    </nav>
+
+    <main>
+      <section id="listView">
+        <div class="toolbar">
+          <input id="search" placeholder="Buscar servidor..." autocomplete="off">
+          <button id="refresh" class="ghost">↻ Actualizar</button>
+          <div class="direct">
+            <input id="direct" placeholder="IP:puerto  (ej. 192.168.1.20:7788)" autocomplete="off">
+            <button id="directJoin">Conectar</button>
+          </div>
+        </div>
+        <div class="notice" id="listErrors" hidden></div>
+        <div class="list-wrap">
+          <table class="servers">
+            <thead>
+              <tr><th class="c-lock"></th><th>Servidor</th><th class="c-num">Jugadores</th><th class="c-num">Ping</th><th class="c-addr">Dirección</th><th class="c-fav"></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty" hidden></div>
+        </div>
+        <aside class="details" id="details" hidden>
+          <div class="d-head">
+            <div>
+              <div class="d-name" id="dName"></div>
+              <div class="d-desc" id="dDesc"></div>
+            </div>
+            <button id="joinBtn" class="primary">Unirse</button>
+          </div>
+          <div class="d-meta" id="dMeta"></div>
+          <div class="d-players" id="dPlayers"></div>
+        </aside>
+      </section>
+
+      <section id="hostView" hidden>
+        <h2>Crear servidor</h2>
+        <p class="hint">Tu PC hace de servidor. Tus amigos en la misma red lo ven en <b>Red local</b>. Para jugar por internet abre (redirige) el puerto UDP en tu router y marca <b>Público</b> para aparecer en la lista maestra.</p>
+        <div class="form">
+          <label>Nombre<input id="hName" maxlength="48"></label>
+          <label>Descripción<input id="hDesc" maxlength="200"></label>
+          <label>Puerto UDP<input id="hPort" type="number" min="1" max="65535"></label>
+          <label>Máx. jugadores<input id="hMax" type="number" min="2" max="32"></label>
+          <label>Contraseña (opcional)<input id="hPw" type="password" maxlength="64"></label>
+          <label class="check"><input id="hPublic" type="checkbox"> Público (anunciar en las listas maestras)</label>
+        </div>
+        <div class="row-btns">
+          <button id="hostStart" class="primary">Iniciar servidor</button>
+          <button id="hostStop" class="ghost" hidden>Detener</button>
+          <button id="hostJoin" hidden>Unirme a mi servidor</button>
+        </div>
+        <pre class="log" id="hostLog" hidden></pre>
+      </section>
+
+      <section id="settingsView" hidden>
+        <h2>Ajustes</h2>
+        <div class="form">
+          <label>Carpeta de VODKA (donde está vodka.exe)<input id="sDir" placeholder="C:\Users\...\AppData\Local\VODKA"></label>
+          <label>Listas maestras (una URL por línea)<textarea id="sMasters" rows="3" placeholder="http://mi-servidor.com:7787"></textarea></label>
+          <label class="check"><input id="sTags" type="checkbox"> Mostrar nombres sobre los jugadores</label>
+        </div>
+        <div class="row-btns">
+          <button id="sSave" class="primary">Guardar</button>
+          <button id="sInstall" class="ghost">Reinstalar mod en VODKA</button>
+          <button id="sOpen" class="ghost">Abrir VODKA</button>
+        </div>
+        <div class="checks" id="checks"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="pwDialog">
+    <form method="dialog">
+      <h3>Contraseña del servidor</h3>
+      <input id="pwInput" type="password" autocomplete="off">
+      <div class="row-btns end">
+        <button value="cancel" class="ghost">Cancelar</button>
+        <button value="ok" class="primary">Unirse</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toasts" id="toasts"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
