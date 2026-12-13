@@ -9,7 +9,7 @@ import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage
 import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
 
-export const RELAY_VERSION = '0.4.0';
+export const RELAY_VERSION = '0.5.0';
 
 const TICK_HZ = 15;
 const SWEEP_MS = 1000;
