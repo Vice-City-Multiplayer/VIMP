@@ -14,4 +14,4 @@ pnpm typecheck && pnpm lint && pnpm test
 cd packages/apps/server && npx vitest run
 ```
 
-Tests run against a real server and a real database through each app's `tests/harness.ts`. Use [test bots](/docs/host/bots) to try the server and the plugin without other people.
+Each app has a `tests/harness.ts` and a `tests/setup.ts` that build what its tests need. Use [test bots](/docs/host/bots) to try the server and the plugin without other people.

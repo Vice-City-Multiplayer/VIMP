@@ -1,6 +1,6 @@
 ---
 title: Game server
-description: The UDP relay: roster, snapshots, interest management and limits.
+description: "The UDP relay: roster, snapshots, interest management and limits."
 ---
 
 `packages/apps/server` is plain Node with `node:dgram`. It has no HTTP framework. Its source is also imported by the launcher, which runs a `GameServer` in process for **Host**, so every import inside the package is relative.
