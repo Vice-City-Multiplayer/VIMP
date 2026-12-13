@@ -1,8 +1,8 @@
-# SixM - The GTA VI Multiplayer for VODKA
+# VMP - The GTA VI Multiplayer for VODKA
 
 Play online with other people on **VODKA**, the Xbox Series compatibility layer for Windows. Install it, pick a server, press Join.
 
-**[Download the latest release](https://github.com/rodyherrera/SixM/releases/latest)**
+**[Download the latest release](https://github.com/Vice-City-Multiplayer/VMP/releases/latest)**
 
 ## Hosting a server
 
@@ -10,19 +10,19 @@ On a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, one command ins
 ufw and starts it as a service (it also updates an existing install and keeps your `server.json`):
 
 ```sh
-curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo SIXM_NAME="My server" SIXM_HOST=play.example.com bash
+curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo VMP_NAME="My server" VMP_HOST=play.example.com bash
 ```
 
-All settings are optional: `SIXM_NAME`, `SIXM_HOST` (your domain or IP), `SIXM_PORT`, `SIXM_MAX` (up to 2000),
-`SIXM_PASSWORD`, `SIXM_DIR` (default `/opt/sixm-server`), `SIXM_VERSION` (e.g. `v0.8.1`) and `SIXM_START`
-(`service`, `foreground` or `no`). Logs: `journalctl -u sixm-server -f`, or `docker logs -f sixm-server` when it
+All settings are optional: `VMP_NAME`, `VMP_HOST` (your domain or IP), `VMP_PORT`, `VMP_MAX` (up to 2000),
+`VMP_PASSWORD`, `VMP_DIR` (default `/opt/vmp-server`), `VMP_VERSION` (e.g. `v0.8.1`) and `VMP_START`
+(`service`, `foreground` or `no`). Logs: `journalctl -u vmp-server -f`, or `docker logs -f vmp-server` when it
 runs in Docker.
 
 `server.json`:
 
 ```json
 {
-  "name": "My SixM server",
+  "name": "My VMP server",
   "desc": "",
   "motd": "Welcome!",
   "port": 7788,
@@ -38,7 +38,7 @@ runs in Docker.
 `password`, anyone can join.
 
 `spawn` is optional too: players start there when they join and after they die. To get the numbers, stand where you
-want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\SixM\SixM.log`.
+want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\VMP\VMP.log`.
 
 In game, `/tp <name>` takes you to a player, or into their vehicle as a passenger when they are driving.
 `/help` lists every command.
@@ -71,9 +71,9 @@ your server. Mods are native code: only ship ones you trust.
 ```mermaid
 flowchart LR
     subgraph PC["Player's PC"]
-        L["SixM launcher"]
+        L["VMP launcher"]
         subgraph G["GTA VI on VODKA"]
-            P["SixM.asi plugin"]
+            P["VMP.asi plugin"]
         end
         L -- "connect.json: server to join" --> P
         P -- "status.json: game state" --> L
@@ -91,6 +91,6 @@ flowchart LR
 
 ## License
 
-SixM is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
+VMP is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
 long as forks and redistributions keep the [NOTICE](NOTICE) file and credit the original author, Rodolfo Herrera
-Hernandez, with a link to https://github.com/rodyherrera/SixM.
+Hernandez, with a link to https://github.com/Vice-City-Multiplayer/VMP.

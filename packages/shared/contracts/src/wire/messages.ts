@@ -1,4 +1,4 @@
-import { SixmVersion } from './version';
+import { VmpVersion } from './version';
 import { tags } from 'typia';
 
 export const PROTOCOL_VERSION = 1;
@@ -180,7 +180,7 @@ export interface InfoMessage{
     pw: boolean;
     names: (string & tags.MaxLength<32>)[] & tags.MaxItems<64>;
     res?: number & tags.Type<'uint32'>;
-    need?: SixmVersion;
+    need?: VmpVersion;
 }
 
 export interface DamageMessage{

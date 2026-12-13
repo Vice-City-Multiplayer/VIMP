@@ -1,4 +1,4 @@
-const LABEL = 'Architecture. On the player\'s PC, the SixM launcher writes connect.json with the server to join, and the SixM.asi plugin inside GTA VI on VODKA writes status.json with the game state. The plugin and the game server exchange positions and chat over UDP. The game server announces itself to the master list over HTTPS, and the master list checks it is reachable over UDP. The launcher gets the server list from the master list over HTTPS and asks each game server for its name and players over UDP.';
+const LABEL = 'Architecture. On the player\'s PC, the VMP launcher writes connect.json with the server to join, and the VMP.asi plugin inside GTA VI on VODKA writes status.json with the game state. The plugin and the game server exchange positions and chat over UDP. The game server announces itself to the master list over HTTPS, and the master list checks it is reachable over UDP. The launcher gets the server list from the master list over HTTPS and asks each game server for its name and players over UDP.';
 
 const Architecture = () => (
     <section className='how' aria-labelledby='how-title'>
@@ -16,9 +16,9 @@ const Architecture = () => (
                 <text className='zl' x='42' y='260'>GTA VI on VODKA</text>
 
                 <rect className='node' x='40' y='50' width='350' height='64' rx='14' />
-                <text className='nt' x='215' y='87' textAnchor='middle'>SixM launcher</text>
+                <text className='nt' x='215' y='87' textAnchor='middle'>VMP launcher</text>
                 <rect className='node' x='56' y='316' width='318' height='64' rx='14' />
-                <text className='nt' x='215' y='353' textAnchor='middle'>SixM.asi plugin</text>
+                <text className='nt' x='215' y='353' textAnchor='middle'>VMP.asi plugin</text>
 
                 <rect className='node' x='640' y='50' width='300' height='64' rx='14' />
                 <text className='nt' x='790' y='87' textAnchor='middle'>Master list</text>

@@ -1,13 +1,13 @@
 import { config } from '@/shared/config';
-import { LoaderState, PluginState } from '@sixm/contracts/game/domain';
-import { GameErrors } from '@sixm/contracts/game/errors';
+import { LoaderState, PluginState } from '@vmp/contracts/game/domain';
+import { GameErrors } from '@vmp/contracts/game/errors';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const PLUGIN_NAME = 'SixM.asi';
-export const MOD_FOLDER = 'SixM';
+export const PLUGIN_NAME = 'VMP.asi';
+export const MOD_FOLDER = 'VMP';
 export const LEGACY_PLUGIN_NAME = 'VodkaMP.asi';
 
 const GAME_PROCESS = 'vodka.exe';

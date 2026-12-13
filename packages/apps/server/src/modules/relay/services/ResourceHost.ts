@@ -1,5 +1,5 @@
 import { RelayLog } from '../contracts/settings';
-import { isSafePath, Resource, RESOURCE_FILE, ResourceManifest, RESOURCES_PATH } from '@sixm/contracts/resources/domain';
+import { isSafePath, Resource, RESOURCE_FILE, ResourceManifest, RESOURCES_PATH } from '@vmp/contracts/resources/domain';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';

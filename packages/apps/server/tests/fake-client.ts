@@ -1,4 +1,4 @@
-import { ClientMessage, ServerMessage } from '@sixm/contracts/wire/messages';
+import { ClientMessage, ServerMessage } from '@vmp/contracts/wire/messages';
 import dgram from 'node:dgram';
 
 const WAIT_MS = 2000;

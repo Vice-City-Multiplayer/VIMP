@@ -3,14 +3,14 @@ import ProgressLine from '@/shared/components/ProgressLine';
 import Tool from '@/shared/components/Tool';
 import { desktopBridge } from '@/shared/desktop/bridge';
 import { formatSize } from '@/shared/format/size';
-import { InstallPhase } from '@sixm/contracts/updates/domain';
-import { updateRoutes } from '@sixm/contracts/updates/routes';
+import { InstallPhase } from '@vmp/contracts/updates/domain';
+import { updateRoutes } from '@vmp/contracts/updates/routes';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { ArrowUpRight, Download, RefreshCw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
-const DISMISSED_KEY = 'sixm.update.dismissed';
+const DISMISSED_KEY = 'vmp.update.dismissed';
 const ACTION = 'flex h-6 items-center gap-1 rounded-full bg-foreground px-2.5 font-medium text-canvas transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50';
 
 const readDismissed = () => {
@@ -45,7 +45,7 @@ const UpdateBanner = () => {
         return (
             <Band>
                 <Download className='size-3.5 shrink-0 text-muted' aria-hidden='true' />
-                <span className='truncate text-foreground'>Downloading SixM {install.version}</span>
+                <span className='truncate text-foreground'>Downloading VMP {install.version}</span>
                 <span className='ms-auto flex w-56 shrink-0 items-center gap-2.5'>
                     <ProgressLine value={install.received} total={install.total} label='Downloading the update' />
                     <span className='shrink-0 tabular-nums text-faint'>{formatSize(install.received)} of {formatSize(install.total)}</span>
@@ -59,7 +59,7 @@ const UpdateBanner = () => {
             <Band>
                 <RefreshCw className='size-3.5 shrink-0 animate-spin text-muted' aria-hidden='true' />
                 <span className='truncate text-foreground'>Restarting…</span>
-                <span className='truncate text-faint'>SixM opens again once the update is installed</span>
+                <span className='truncate text-faint'>VMP opens again once the update is installed</span>
             </Band>
         );
     }
@@ -77,7 +77,7 @@ const UpdateBanner = () => {
     return (
         <Band>
             {failed === null ? <Sparkles className='size-3.5 shrink-0 text-muted' aria-hidden='true' /> : <TriangleAlert className='size-3.5 shrink-0 text-ping-bad' aria-hidden='true' />}
-            <span className='truncate text-foreground'>SixM {latest} is available</span>
+            <span className='truncate text-foreground'>VMP {latest} is available</span>
             {failed === null ? <span className='truncate text-faint'>You have {data.current}</span> : <span className='truncate text-ping-bad'>{failed}</span>}
             <span className='ms-auto flex items-center gap-1'>
                 {desktopBridge === null ? (

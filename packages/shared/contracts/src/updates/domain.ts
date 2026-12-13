@@ -1,4 +1,4 @@
-export const RELEASES_REPOSITORY = 'rodyherrera/SixM';
+export const RELEASES_REPOSITORY = 'Vice-City-Multiplayer/VMP';
 
 export interface Update{
     current: string;

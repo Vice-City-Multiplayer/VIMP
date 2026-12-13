@@ -4,9 +4,9 @@ import Face from '@/shared/components/Face';
 import ScrollArea from '@/shared/components/ScrollArea';
 import Tool from '@/shared/components/Tool';
 import { formatSize } from '@/shared/format/size';
-import { gameRoutes } from '@sixm/contracts/game/routes';
+import { gameRoutes } from '@vmp/contracts/game/routes';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
-import { ServerRow } from '@sixm/contracts/browse/domain';
+import { ServerRow } from '@vmp/contracts/browse/domain';
 import { toast } from '@heroui/react';
 import { CircleArrowUp, Copy, Lock, LockOpen, Package, SignalHigh, Users, X } from 'lucide-react';
 import { ReactNode } from 'react';
@@ -54,7 +54,7 @@ const ServerDetails = ({ server, joining, onJoin, onClose }: ServerDetailsProps)
                     ? <Fact icon={<Lock className={ICON} aria-hidden='true' />}>Password</Fact>
                     : <Fact icon={<LockOpen className={ICON} aria-hidden='true' />}>Open</Fact>}
                 {server.online ? <Mods address={server.address} /> : null}
-                {server.outdated ? <Fact icon={<CircleArrowUp className={ICON} aria-hidden='true' />} className='text-ping-fair'>Needs SixM {server.needs}</Fact> : null}
+                {server.outdated ? <Fact icon={<CircleArrowUp className={ICON} aria-hidden='true' />} className='text-ping-fair'>Needs VMP {server.needs}</Fact> : null}
             </div>
             <div className='mt-4 flex gap-2'>
                 <button

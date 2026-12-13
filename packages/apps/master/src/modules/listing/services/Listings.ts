@@ -1,8 +1,8 @@
 import ListingModel from '../models/Listing';
-import { Announced, Listing } from '@sixm/contracts/listing/domain';
-import { ListingErrors } from '@sixm/contracts/listing/errors';
-import { formatAddress } from '@sixm/udp/address';
-import { queryServer } from '@sixm/udp/query';
+import { Announced, Listing } from '@vmp/contracts/listing/domain';
+import { ListingErrors } from '@vmp/contracts/listing/errors';
+import { formatAddress } from '@vmp/udp/address';
+import { queryServer } from '@vmp/udp/query';
 import { LessThan, MoreThan } from 'typeorm';
 
 export const LISTING_TTL_MS = 90_000;

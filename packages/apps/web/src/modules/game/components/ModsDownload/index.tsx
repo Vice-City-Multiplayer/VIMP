@@ -1,6 +1,6 @@
 import ProgressLine from '@/shared/components/ProgressLine';
 import { formatSize } from '@/shared/format/size';
-import { ModsProgress } from '@sixm/contracts/game/domain';
+import { ModsProgress } from '@vmp/contracts/game/domain';
 
 const ModsDownload = ({ progress }: { progress: ModsProgress }) => (
     <div className='flex flex-col gap-1.5'>

@@ -1,9 +1,9 @@
 [package]
-name = "sixm"
+name = "vmp"
 version = "0.8.1"
 license = "Apache-2.0"
 edition = "2021"
-description = "SixM in-game client (ViceHook ASI plugin)"
+description = "VMP in-game client (ViceHook ASI plugin)"
 
 [lib]
 crate-type = ["cdylib"]

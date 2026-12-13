@@ -2,12 +2,12 @@ import MasterLists from './MasterLists';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
 import { config } from '@/shared/config';
-import { Browse, BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
-import { SavedServer } from '@sixm/contracts/saved/domain';
-import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
-import { isOlderThan } from '@sixm/contracts/wire/version';
-import { parseAddress } from '@sixm/udp/address';
-import { discoverLan, queryServer, ServerProbe } from '@sixm/udp/query';
+import { Browse, BrowseSource, ServerRow } from '@vmp/contracts/browse/domain';
+import { SavedServer } from '@vmp/contracts/saved/domain';
+import { DEFAULT_GAME_PORT } from '@vmp/contracts/wire/messages';
+import { isOlderThan } from '@vmp/contracts/wire/version';
+import { parseAddress } from '@vmp/udp/address';
+import { discoverLan, queryServer, ServerProbe } from '@vmp/udp/query';
 
 export const LAN_PORTS = [DEFAULT_GAME_PORT, DEFAULT_GAME_PORT + 1];
 

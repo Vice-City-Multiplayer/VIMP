@@ -1,4 +1,4 @@
-import { MoveAction, Vector } from '@sixm/contracts/wire/messages';
+import { MoveAction, Vector } from '@vmp/contracts/wire/messages';
 
 export const SPEEDS = { walk: 1.4, run: 4, sprint: 7, drive: 14 } as const;
 

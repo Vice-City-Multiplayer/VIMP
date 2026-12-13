@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { RelaySettings } from '../modules/relay/contracts/settings';
-import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
+import { DEFAULT_GAME_PORT } from '@vmp/contracts/wire/messages';
 import typia, { IValidation } from 'typia';
 
 const INPUT = '$input';
 
 export const defaultSettings: RelaySettings = {
-    name: 'SixM server',
+    name: 'VMP server',
     desc: '',
     motd: '',
     host: '0.0.0.0',

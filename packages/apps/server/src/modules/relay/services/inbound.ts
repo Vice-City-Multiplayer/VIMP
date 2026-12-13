@@ -1,5 +1,5 @@
-import { ClientMessage } from '@sixm/contracts/wire/messages';
-import { decodeJson } from '@sixm/udp/codec';
+import { ClientMessage } from '@vmp/contracts/wire/messages';
+import { decodeJson } from '@vmp/udp/codec';
 import typia from 'typia';
 
 const isClientMessage = typia.createIs<ClientMessage>();

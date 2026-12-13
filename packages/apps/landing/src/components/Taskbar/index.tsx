@@ -24,7 +24,7 @@ const Taskbar = () => {
                 <span className='tbi run' title='Files'><svg viewBox='0 0 24 24'><path d='M2.5 6.5A2 2 0 0 1 4.5 4.5h4.6l2 2h8.4a2 2 0 0 1 2 2v1H2.5z' fill='#e6a21c' /><rect x='2.5' y='8.5' width='19' height='11' rx='2' fill='#ffc83d' /><rect x='2.5' y='8.5' width='19' height='2.5' fill='#ffd96a' /></svg></span>
                 <span className='tbi run opt' title='Browser'><svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='9.5' fill='#1f8bd8' /><path d='M2.5 12h19M12 2.5c2.8 2.7 4 6 4 9.5s-1.2 6.8-4 9.5c-2.8-2.7-4-6-4-9.5s1.2-6.8 4-9.5z' fill='none' stroke='#bfe3ff' strokeWidth={1.3} /></svg></span>
                 <span className='tbi opt' title='Store'><svg viewBox='0 0 24 24'><path d='M5 8h14l-1 12.5H6z' fill='#2b7de0' /><path d='M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8' fill='none' stroke='#1a4f9a' strokeWidth={1.6} /><path d='M9.5 12.5a2.5 2.5 0 0 0 5 0' fill='none' stroke='#fff' strokeWidth={1.5} strokeLinecap='round' /></svg></span>
-                <span className='tbi run focus' title='SixM'><span className='sixm-ic'>S</span></span>
+                <span className='tbi run focus' title='VMP'><span className='vmp-ic'>S</span></span>
                 <span className='tbi opt' title='Terminal'><svg viewBox='0 0 24 24'><rect x='2.5' y='4' width='19' height='16' rx='2.5' fill='#2b2b2b' /><path d='m6.5 9 3 3-3 3' fill='none' stroke='#fff' strokeWidth={1.6} strokeLinecap='round' strokeLinejoin='round' /><path d='M11.5 15.5h5' stroke='#fff' strokeWidth={1.6} strokeLinecap='round' /></svg></span>
             </div>
             <div className='tray'>

@@ -1,9 +1,9 @@
 {
-  "name": "@sixm/desktop",
+  "name": "@vmp/desktop",
   "version": "0.8.1",
   "license": "Apache-2.0",
   "private": true,
-  "description": "SixM desktop window",
+  "description": "VMP desktop window",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "build": {
-    "appId": "io.github.rodyherrera.sixm",
-    "productName": "SixM",
+    "appId": "io.github.rodyherrera.vmp",
+    "productName": "VMP",
     "directories": {
       "output": "../../../package/desktop"
     },
@@ -25,12 +25,12 @@
     ],
     "extraResources": [
       {
-        "from": "../../../package/SixM",
-        "to": "sixm",
+        "from": "../../../package/VMP",
+        "to": "vmp",
         "filter": [
           "**/*",
-          "!SixM.vbs",
-          "!SixM (console).cmd"
+          "!VMP.vbs",
+          "!VMP (console).cmd"
         ]
       }
     ],
@@ -48,8 +48,8 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "SixM-Setup-${version}.${ext}",
-      "shortcutName": "SixM"
+      "artifactName": "VMP-Setup-${version}.${ext}",
+      "shortcutName": "VMP"
     }
   },
   "devDependencies": {

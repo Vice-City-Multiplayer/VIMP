@@ -1,5 +1,5 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
-import { updateRoutes } from '@sixm/contracts/updates/routes';
+import { updateRoutes } from '@vmp/contracts/updates/routes';
 import Releases from '../services/Releases';
 import { updateInstaller } from '../services/UpdateInstaller';
 

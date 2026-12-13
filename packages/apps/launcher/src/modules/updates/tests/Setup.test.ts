@@ -23,10 +23,10 @@ describe('Setup', () => {
         spawned.fail = false;
     });
 
-    it('runs the installer silently, detached, and asks it to start SixM again', async () => {
-        await new Setup().run('D:/updates/SixM-Setup-9.0.0.exe');
+    it('runs the installer silently, detached, and asks it to start VMP again', async () => {
+        await new Setup().run('D:/updates/VMP-Setup-9.0.0.exe');
 
-        expect(spawned.calls).toEqual([['D:/updates/SixM-Setup-9.0.0.exe', ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }]]);
+        expect(spawned.calls).toEqual([['D:/updates/VMP-Setup-9.0.0.exe', ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }]]);
     });
 
     it('fails when the installer cannot start', async () => {

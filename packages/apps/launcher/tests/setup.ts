@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const root = mkdtempSync(join(tmpdir(), 'vmp-launcher-'));
 const vodkaDir = join(root, 'VODKA');
-const plugin = join(root, 'SixM.asi');
+const plugin = join(root, 'VMP.asi');
 const vicehook = join(root, 'vicehook');
 
 mkdirSync(join(vodkaDir, 'mods'), { recursive: true });
@@ -21,10 +21,10 @@ Object.assign(process.env, {
     DATABASE_URL: 'sqlite::memory:',
     LOG_LEVEL: 'silent',
     LOG_PRETTY: 'false',
-    SIXM_DATA_DIR: join(root, 'data'),
-    SIXM_VODKA_DIR: vodkaDir,
-    SIXM_PLUGIN: plugin,
-    SIXM_VICEHOOK_DIR: vicehook,
-    SIXM_WEB_DIR: join(root, 'no-web'),
-    SIXM_TEST_ROOT: root
+    VMP_DATA_DIR: join(root, 'data'),
+    VMP_VODKA_DIR: vodkaDir,
+    VMP_PLUGIN: plugin,
+    VMP_VICEHOOK_DIR: vicehook,
+    VMP_WEB_DIR: join(root, 'no-web'),
+    VMP_TEST_ROOT: root
 });

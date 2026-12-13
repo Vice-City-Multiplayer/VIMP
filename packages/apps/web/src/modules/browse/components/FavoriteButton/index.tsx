@@ -1,7 +1,7 @@
 import Tool from '@/shared/components/Tool';
-import { ServerRow } from '@sixm/contracts/browse/domain';
-import { browseRoutes } from '@sixm/contracts/browse/routes';
-import { savedRoutes } from '@sixm/contracts/saved/routes';
+import { ServerRow } from '@vmp/contracts/browse/domain';
+import { browseRoutes } from '@vmp/contracts/browse/routes';
+import { savedRoutes } from '@vmp/contracts/saved/routes';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { Star } from 'lucide-react';
 

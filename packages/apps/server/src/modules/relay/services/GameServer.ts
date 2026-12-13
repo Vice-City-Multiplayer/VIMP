@@ -7,9 +7,9 @@ import Roster from './Roster';
 import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
-import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
-import { higherVersion, MINIMUM_SIXM_VERSION } from '@sixm/contracts/wire/version';
-import { encode } from '@sixm/udp/codec';
+import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@vmp/contracts/wire/messages';
+import { higherVersion, MINIMUM_VMP_VERSION } from '@vmp/contracts/wire/version';
+import { encode } from '@vmp/udp/codec';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
 
@@ -112,7 +112,7 @@ export default class GameServer{
             proto: PROTOCOL_VERSION,
             pw: this.#settings.password !== '',
             names: this.names.slice(0, INFO_NAMES),
-            need: higherVersion(MINIMUM_SIXM_VERSION, this.#settings.need ?? MINIMUM_SIXM_VERSION),
+            need: higherVersion(MINIMUM_VMP_VERSION, this.#settings.need ?? MINIMUM_VMP_VERSION),
             ...(this.#resources.count > 0 ? { res: this.#resources.count } : {})
         };
     }
@@ -198,7 +198,7 @@ export default class GameServer{
     }
 
     #refusalFor(hello: HelloMessage, host: string): string | null{
-        if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update SixM`;
+        if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update VMP`;
         if(this.#settings.password !== '' && hello.pw !== this.#settings.password) return 'wrong password';
         const kicked = this.#votes.refusalFor(host, Date.now());
         if(kicked !== null) return kicked;

@@ -8,7 +8,7 @@ pnpm bots --server rodyherrera.com --count 5 --mode walk --near YourName
 node packages/apps/bots/dist/bots.js --server 127.0.0.1:7788 --mode drive --at=-1034,22,14 --seconds 120
 ```
 
-Build the single file with `pnpm --filter @sixm/bots build` (`dist/bots.js`, needs only Node 22+), so it can also run
+Build the single file with `pnpm --filter @vmp/bots build` (`dist/bots.js`, needs only Node 22+), so it can also run
 on the VPS next to the server. Stop it with Ctrl+C; the bots say `bye` and leave.
 
 | Mode | What the bots do | Tests |

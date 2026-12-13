@@ -1,8 +1,8 @@
 import { FIELD, FieldRow } from '@/shared/components/Field';
 import Section from '@/shared/components/Section';
 import Tool from '@/shared/components/Tool';
-import { Profile } from '@sixm/contracts/profile/domain';
-import { profileRoutes } from '@sixm/contracts/profile/routes';
+import { Profile } from '@vmp/contracts/profile/domain';
+import { profileRoutes } from '@vmp/contracts/profile/routes';
 import { FieldError, Input, Label, SwitchControl, SwitchRoot, SwitchThumb, TextArea, TextField, toast } from '@heroui/react';
 import { useForm } from '@pollium/readable-react/forms/useForm';
 import { useMutation } from '@pollium/readable-react/query/useMutation';

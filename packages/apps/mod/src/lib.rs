@@ -31,7 +31,7 @@ fn data_dir() -> PathBuf {
     let mut buf = vec![0u16; 1024];
     let n = unsafe { GetModuleFileNameW(MODULE.load(Ordering::Relaxed) as *mut c_void, buf.as_mut_ptr(), buf.len() as u32) };
     let path = PathBuf::from(String::from_utf16_lossy(&buf[..n as usize]));
-    path.parent().map(|p| p.join("SixM")).unwrap_or_else(|| PathBuf::from("SixM"))
+    path.parent().map(|p| p.join("VMP")).unwrap_or_else(|| PathBuf::from("VMP"))
 }
 
 extern "C" fn script_main() {
@@ -47,7 +47,7 @@ extern "C" fn script_main() {
             app.panics += 1;
             app.log(&format!("tick panicked ({} so far)", app.panics));
             if app.panics >= 20 {
-                app.log("too many errors: SixM stops until the game restarts");
+                app.log("too many errors: VMP stops until the game restarts");
                 loop {
                     unsafe { vh::scriptWait(1000) };
                 }

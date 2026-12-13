@@ -1,4 +1,4 @@
-import { DEFAULT_GAME_PORT, Vector } from '@sixm/contracts/wire/messages';
+import { DEFAULT_GAME_PORT, Vector } from '@vmp/contracts/wire/messages';
 import { parseArgs } from 'node:util';
 
 export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn'] as const;

@@ -129,13 +129,13 @@ impl App {
             story: Story::default(),
             panics: 0,
         };
-        app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
+        app.log(&format!("VMP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
         app
     }
 
     pub fn log(&self, line: &str) {
         self.files.log(line);
-        nat::log_line(&format!("[SixM] {line}"));
+        nat::log_line(&format!("[VMP] {line}"));
     }
 
     fn now_ms(&self, now: Instant) -> f64 {
@@ -293,7 +293,7 @@ impl App {
                 }
                 let line = spawn::spawn_json(nat::coords(me).arr(), nat::heading(me));
                 self.log(&format!("position: {line}"));
-                self.system(format!("* {line} (also in SixM.log)"));
+                self.system(format!("* {line} (also in VMP.log)"));
             }
             Command::Spawn => {
                 if self.server_spawn().is_some() {
@@ -303,7 +303,7 @@ impl App {
                 }
             }
             Command::Scripts => {
-                let line = format!("* {} script threads at join, {} started since: {:?} (also in SixM.log)", self.story.baseline_len(), self.story.started().len(), self.story.started());
+                let line = format!("* {} script threads at join, {} started since: {:?} (also in VMP.log)", self.story.baseline_len(), self.story.started().len(), self.story.started());
                 self.log(&line);
                 self.system(line);
             }
@@ -430,7 +430,7 @@ impl App {
             }
             Err(e) => {
                 self.log(&format!("cannot connect: {e}"));
-                nat::notify(&format!("SixM: {e}"));
+                nat::notify(&format!("VMP: {e}"));
             }
         }
     }
@@ -464,7 +464,7 @@ impl App {
             }
             In::Deny { reason } => {
                 self.log(&format!("denied: {reason}"));
-                nat::notify(&format!("SixM: refused ({reason})"));
+                nat::notify(&format!("VMP: refused ({reason})"));
                 self.chat.push(format!("* Refused: {reason}"), chat::ERROR);
                 for g in self.ghosts.values_mut() {
                     g.remove();
@@ -518,7 +518,7 @@ impl App {
         if !can_spawn && !self.ghosts.is_empty() && !self.warned_build {
             self.warned_build = true;
             self.log("this game build is not 1.0.2.1: ViceHook cannot spawn players");
-            nat::notify("SixM: this game build cannot spawn players (1.0.2.1 is required)");
+            nat::notify("VMP: this game build cannot spawn players (1.0.2.1 is required)");
         }
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
         let hosts = self.hosts();

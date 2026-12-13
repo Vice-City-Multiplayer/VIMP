@@ -1,4 +1,4 @@
-import { Game, LinkState } from '@sixm/contracts/game/domain';
+import { Game, LinkState } from '@vmp/contracts/game/domain';
 
 export const StatusTone = {
     Good: 'good',

@@ -1,5 +1,5 @@
 {
-  "name": "@sixm/server",
+  "name": "@vmp/server",
   "version": "0.8.1",
   "license": "Apache-2.0",
   "private": true,
@@ -16,8 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@sixm/contracts": "workspace:*",
-    "@sixm/udp": "workspace:*",
+    "@vmp/contracts": "workspace:*",
+    "@vmp/udp": "workspace:*",
     "typia": "^12.1.1"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 {
-  "name": "@sixm/udp",
+  "name": "@vmp/udp",
   "version": "0.0.0",
   "license": "Apache-2.0",
   "private": true,
@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@sixm/contracts": "workspace:*",
+    "@vmp/contracts": "workspace:*",
     "typia": "^12.1.1"
   },
   "devDependencies": {

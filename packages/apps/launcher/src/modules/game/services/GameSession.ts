@@ -4,10 +4,10 @@ import ServerResources from './ServerResources';
 import VodkaInstall from './VodkaInstall';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
-import { Game, Joined, JoinInput, LoaderState, ModsQuery, PluginState, ServerMods } from '@sixm/contracts/game/domain';
+import { Game, Joined, JoinInput, LoaderState, ModsQuery, PluginState, ServerMods } from '@vmp/contracts/game/domain';
 import { config } from '@/shared/config';
-import { GameErrors } from '@sixm/contracts/game/errors';
-import { isOlderThan } from '@sixm/contracts/wire/version';
+import { GameErrors } from '@vmp/contracts/game/errors';
+import { isOlderThan } from '@vmp/contracts/wire/version';
 
 export default class GameSession{
     #install = new VodkaInstall();
@@ -45,7 +45,7 @@ export default class GameSession{
         const vodkaDir = this.#install.require(profile.vodkaDir);
         const running = await this.#install.isRunning();
         const { manifest, hash, need } = await this.#resources.resolve(address);
-        if(need !== null && isOlderThan(config.version, need)) throw GameErrors.UpdateSixM(need);
+        if(need !== null && isOlderThan(config.version, need)) throw GameErrors.UpdateVMP(need);
         if(running){
             if(this.#folder.activeHash(vodkaDir) !== hash) throw GameErrors.CloseGameForMods();
         }else{

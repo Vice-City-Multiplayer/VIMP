@@ -1,5 +1,5 @@
 import SavedServerModel from '../models/SavedServer';
-import { FavoriteInput, SavedServer } from '@sixm/contracts/saved/domain';
+import { FavoriteInput, SavedServer } from '@vmp/contracts/saved/domain';
 
 const RECENT_LIMIT = 12;
 

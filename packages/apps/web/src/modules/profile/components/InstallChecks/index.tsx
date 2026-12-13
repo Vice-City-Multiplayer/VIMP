@@ -1,7 +1,7 @@
 import { useLiveGame } from '@/modules/game/hooks/use-live-game';
 import { gameCopy } from '@/shared/copy/domain-copy';
-import { Game, LoaderState, PluginState } from '@sixm/contracts/game/domain';
-import { gameRoutes } from '@sixm/contracts/game/routes';
+import { Game, LoaderState, PluginState } from '@vmp/contracts/game/domain';
+import { gameRoutes } from '@vmp/contracts/game/routes';
 import Section from '@/shared/components/Section';
 import Tool from '@/shared/components/Tool';
 import { toast } from '@heroui/react';
@@ -31,7 +31,7 @@ const PLUGIN_TEXT: Record<PluginState, [Check, string]> = {
 
 const LOADER_TEXT: Record<LoaderState, [Check, string]> = {
     [LoaderState.Present]: [Check.Ok, 'ViceHook is installed beside vodka.exe'],
-    [LoaderState.Foreign]: [Check.Warn, 'Another mod installed its own xinput1_4.dll or ViceHook.dll: SixM keeps it and uses it'],
+    [LoaderState.Foreign]: [Check.Warn, 'Another mod installed its own xinput1_4.dll or ViceHook.dll: VMP keeps it and uses it'],
     [LoaderState.Missing]: [Check.Warn, 'ViceHook is not installed yet (it installs when you join with the game closed)']
 };
 

@@ -4,7 +4,7 @@ import { webAssets } from './web-assets';
 import { config } from '@/shared/config';
 
 const createApp = () => readable({
-    name: 'sixm',
+    name: 'vmp',
     modules: import.meta.glob('../modules/*/*/*.ts'),
     plugins: async (app) => {
         if(config.webDir !== null) await app.register(webAssets(config.webDir));

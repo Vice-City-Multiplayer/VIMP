@@ -1,7 +1,7 @@
 import BaseGateway, { Channel, OnConnect, Socket } from '@pollium/readable/gateway/Gateway';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { UpdateInstall } from '@sixm/contracts/updates/domain';
-import { UpdateFrame, updateGateway } from '@sixm/contracts/updates/gateway';
+import { UpdateInstall } from '@vmp/contracts/updates/domain';
+import { UpdateFrame, updateGateway } from '@vmp/contracts/updates/gateway';
 import type { WebSocket } from '@fastify/websocket';
 import { updateInstaller } from '../services/UpdateInstaller';
 

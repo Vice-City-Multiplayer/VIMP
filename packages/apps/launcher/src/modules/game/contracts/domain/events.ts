@@ -1,4 +1,4 @@
-import { Game, ModsProgress } from '@sixm/contracts/game/domain';
+import { Game, ModsProgress } from '@vmp/contracts/game/domain';
 
 export interface GameChangedPayload{
     game: Game;

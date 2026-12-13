@@ -1,8 +1,8 @@
 import Profiles from '@/modules/profile/services/Profiles';
-import { Hosting, HostSettings } from '@sixm/contracts/hosting/domain';
-import { HostingErrors } from '@sixm/contracts/hosting/errors';
-import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
-import GameServer from '@sixm/server/modules/relay/services/GameServer';
+import { Hosting, HostSettings } from '@vmp/contracts/hosting/domain';
+import { HostingErrors } from '@vmp/contracts/hosting/errors';
+import { DEFAULT_GAME_PORT } from '@vmp/contracts/wire/messages';
+import GameServer from '@vmp/server/modules/relay/services/GameServer';
 
 const LOG_LINES = 60;
 const LISTEN_EVERYWHERE = '0.0.0.0';

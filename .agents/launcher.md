@@ -2,13 +2,13 @@
 
 ## Launcher api (`packages/apps/launcher`)
 
-A Readable app on SQLite at `%APPDATA%\SixM\launcher.db`, listening on 127.0.0.1:7790 only. In the package it
+A Readable app on SQLite at `%APPDATA%\VMP\launcher.db`, listening on 127.0.0.1:7790 only. In the package it
 serves `web/` too and opens itself as an Edge app window; it quits 20 s after the last window closes.
 
 ```
 src/server.ts                      environment defaults, listen(), the window, hosted server stopped on exit
 src/core/Application.ts            readable({ modules: import.meta.glob(...) }) plus the web assets
-src/shared/config.ts               SIXM_* overrides: data dir, VODKA dir, plugin file, web dir, desktop mode
+src/shared/config.ts               VMP_* overrides: data dir, VODKA dir, plugin file, web dir, desktop mode
 src/modules/profile/               the one Profile row: name, VODKA folder, name tags, master lists, last host settings
 src/modules/saved/                 SavedServer rows: favorites, and the last 12 servers joined
 src/modules/browse/                GET /api/browse?source=internet|lan|saved → rows probed over UDP
@@ -43,5 +43,5 @@ src/shared/copy/                            the app's error copy and the Game an
 ## Checking your work
 
 - `pnpm typecheck`, `pnpm lint`, `npx vite build` in `packages/apps/web`.
-- `pnpm dev`, then open http://localhost:5178. Set `SIXM_VODKA_DIR` to a folder with an empty `vodka.exe` so a test
+- `pnpm dev`, then open http://localhost:5178. Set `VMP_VODKA_DIR` to a folder with an empty `vodka.exe` so a test
   never touches the real VODKA install.

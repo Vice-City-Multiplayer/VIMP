@@ -1,5 +1,5 @@
-import { Listing } from '@sixm/contracts/listing/domain';
-import { listingRoutes } from '@sixm/contracts/listing/routes';
+import { Listing } from '@vmp/contracts/listing/domain';
+import { listingRoutes } from '@vmp/contracts/listing/routes';
 import typia from 'typia';
 
 const MASTER_TIMEOUT_MS = 5000;

@@ -1,15 +1,15 @@
 import { cleanVersion, isNewer } from '../utils/version';
 import { config } from '@/shared/config';
-import { RELEASES_REPOSITORY, Update } from '@sixm/contracts/updates/domain';
-import { UpdateErrors } from '@sixm/contracts/updates/errors';
+import { RELEASES_REPOSITORY, Update } from '@vmp/contracts/updates/domain';
+import { UpdateErrors } from '@vmp/contracts/updates/errors';
 import typia from 'typia';
 
 const LATEST_URL = `https://api.github.com/repos/${RELEASES_REPOSITORY}/releases/latest`;
 const TIMEOUT_MS = 5000;
-const INSTALLER = /^SixM-Setup.*\.exe$/i;
+const INSTALLER = /^VMP-Setup.*\.exe$/i;
 const DIGEST = /^sha256:([0-9a-f]{64})$/i;
 
-export const USER_AGENT = 'SixM-launcher';
+export const USER_AGENT = 'VMP-launcher';
 
 interface GithubAsset{
     name: string;

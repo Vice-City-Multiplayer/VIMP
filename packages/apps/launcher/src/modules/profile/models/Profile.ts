@@ -1,5 +1,5 @@
 import { BaseModel, JsonColumn } from '@pollium/readable/database/models';
-import { HostSettings } from '@sixm/contracts/hosting/domain';
+import { HostSettings } from '@vmp/contracts/hosting/domain';
 import { Column, Entity } from 'typeorm';
 
 @Entity()

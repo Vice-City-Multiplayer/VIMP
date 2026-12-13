@@ -1,8 +1,8 @@
 import { tags } from 'typia';
 
-export const MINIMUM_SIXM_VERSION = '0.5.0';
+export const MINIMUM_VMP_VERSION = '0.5.0';
 
-export type SixmVersion = string & tags.MaxLength<16> & tags.Pattern<'^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$'>;
+export type VmpVersion = string & tags.MaxLength<16> & tags.Pattern<'^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$'>;
 
 const VERSION = /^v?(\d+)\.(\d+)\.(\d+)/;
 

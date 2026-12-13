@@ -1,7 +1,7 @@
 import ProfileModel from '../models/Profile';
 import { playerName } from '../utils/player-name';
-import { DEFAULT_MASTER } from '@sixm/contracts/listing/defaults';
-import { Profile, ProfileUpdate } from '@sixm/contracts/profile/domain';
+import { DEFAULT_MASTER } from '@vmp/contracts/listing/defaults';
+import { Profile, ProfileUpdate } from '@vmp/contracts/profile/domain';
 
 const profileOf = (row: ProfileModel): Profile => ({
     name: row.name,

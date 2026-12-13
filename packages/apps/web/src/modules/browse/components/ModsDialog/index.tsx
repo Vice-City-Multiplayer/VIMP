@@ -1,8 +1,8 @@
 import ModsDownload from '@/modules/game/components/ModsDownload';
 import Tool from '@/shared/components/Tool';
 import { formatSize } from '@/shared/format/size';
-import { ModsProgress } from '@sixm/contracts/game/domain';
-import { gameRoutes } from '@sixm/contracts/game/routes';
+import { ModsProgress } from '@vmp/contracts/game/domain';
+import { gameRoutes } from '@vmp/contracts/game/routes';
 import { ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { Package, TriangleAlert } from 'lucide-react';

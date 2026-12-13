@@ -1,5 +1,5 @@
-import { ModsProgress } from '@sixm/contracts/game/domain';
-import { gameGateway } from '@sixm/contracts/game/gateway';
+import { ModsProgress } from '@vmp/contracts/game/domain';
+import { gameGateway } from '@vmp/contracts/game/gateway';
 import { useChannel } from '@pollium/readable-react/live/useChannel';
 import { useState } from 'react';
 

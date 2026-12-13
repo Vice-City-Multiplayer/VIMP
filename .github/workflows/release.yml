@@ -35,17 +35,17 @@ jobs:
       - name: Build the installer
         shell: pwsh
         run: |
-          pnpm --filter @sixm/desktop build
-          pnpm --filter @sixm/desktop exec electron-builder --win --publish never "-c.extraMetadata.version=$env:VERSION"
+          pnpm --filter @vmp/desktop build
+          pnpm --filter @vmp/desktop exec electron-builder --win --publish never "-c.extraMetadata.version=$env:VERSION"
 
       - name: Attach the files to the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          Copy-Item "package/desktop/SixM-Setup-$env:VERSION.exe" package/desktop/SixM-Setup.exe
-          $zip = (Get-ChildItem package/SixM-*.zip).FullName
-          Copy-Item $zip package/SixM.zip
-          Copy-Item package/SixM/server/server.js package/sixm-server.js
-          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe", "package/desktop/SixM-Setup.exe", $zip, "package/SixM.zip", "package/sixm-server.js")
+          Copy-Item "package/desktop/VMP-Setup-$env:VERSION.exe" package/desktop/VMP-Setup.exe
+          $zip = (Get-ChildItem package/VMP-*.zip).FullName
+          Copy-Item $zip package/VMP.zip
+          Copy-Item package/VMP/server/server.js package/vmp-server.js
+          $files = @("package/desktop/VMP-Setup-$env:VERSION.exe", "package/desktop/VMP-Setup.exe", $zip, "package/VMP.zip", "package/vmp-server.js")
           gh release upload "${{ github.event.release.tag_name }}" @files --clobber

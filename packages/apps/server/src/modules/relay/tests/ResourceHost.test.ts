@@ -14,7 +14,7 @@ const silent = () => undefined;
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
 describe('ResourceHost', () => {
-    const root = mkdtempSync(join(tmpdir(), 'sixm-resources-'));
+    const root = mkdtempSync(join(tmpdir(), 'vmp-resources-'));
     let server: GameServer;
     const url = (path: string) => `http://127.0.0.1:${server.port}${path}`;
 

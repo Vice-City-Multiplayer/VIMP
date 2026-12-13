@@ -14,7 +14,7 @@ describe('settingsFrom', () => {
         expect(settings.publicHost).toBe('play.example.com');
     });
 
-    it('accepts a minimum SixM version and refuses one that is not x.y.z', () => {
+    it('accepts a minimum VMP version and refuses one that is not x.y.z', () => {
         expect(settingsFrom('{ "need": "0.7.0" }', 'server.json').need).toBe('0.7.0');
         expect(() => settingsFrom('{ "need": "latest" }', 'server.json')).toThrow(/server\.json\.need/);
     });

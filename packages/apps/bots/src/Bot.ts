@@ -1,4 +1,4 @@
-import { ClientMessage, PlayerState, ServerMessage, SnapPlayer, SpawnPoint } from '@sixm/contracts/wire/messages';
+import { ClientMessage, PlayerState, ServerMessage, SnapPlayer, SpawnPoint } from '@vmp/contracts/wire/messages';
 import dgram from 'node:dgram';
 
 const HELLO_EVERY_MS = 1000;

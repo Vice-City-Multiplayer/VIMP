@@ -2,7 +2,7 @@ import InstallChecks from '@/modules/profile/components/InstallChecks';
 import NicknameField from '@/modules/profile/components/NicknameField';
 import SettingsForm from '@/modules/profile/components/SettingsForm';
 import Page from '@/shared/components/Page';
-import { profileRoutes } from '@sixm/contracts/profile/routes';
+import { profileRoutes } from '@vmp/contracts/profile/routes';
 import { Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 

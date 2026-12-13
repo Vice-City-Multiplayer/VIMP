@@ -10,11 +10,11 @@ importers:
 
   packages/apps/bots:
     dependencies:
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
     devDependencies:
-      '@sixm/server':
+      '@vmp/server':
         specifier: workspace:*
         version: link:../server
       '@types/node':
@@ -99,13 +99,13 @@ importers:
       '@pollium/readable':
         specifier: ^0.5.3
         version: 0.5.3(@types/node@26.6.12)(better-sqlite3@12.11.1)(fastify@5.12.9)(pg@8.23.1)(typeorm@1.1.4(better-sqlite3@12.11.1)(ioredis@5.11.1)(pg@8.23.1))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)))
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
-      '@sixm/server':
+      '@vmp/server':
         specifier: workspace:*
         version: link:../server
-      '@sixm/udp':
+      '@vmp/udp':
         specifier: workspace:*
         version: link:../../shared/udp
       better-sqlite3:
@@ -154,10 +154,10 @@ importers:
       '@pollium/readable':
         specifier: ^0.5.3
         version: 0.5.3(@types/node@26.6.12)(better-sqlite3@12.11.1)(fastify@5.12.9)(pg@8.23.1)(typeorm@1.1.4(better-sqlite3@12.11.1)(ioredis@5.11.1)(pg@8.23.1))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)))
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
-      '@sixm/udp':
+      '@vmp/udp':
         specifier: workspace:*
         version: link:../../shared/udp
       better-sqlite3:
@@ -179,7 +179,7 @@ importers:
         specifier: ^12.1.1
         version: 12.2.1(@types/node@26.6.12)(typescript@6.0.3)
     devDependencies:
-      '@sixm/server':
+      '@vmp/server':
         specifier: workspace:*
         version: link:../server
       '@types/node':
@@ -208,10 +208,10 @@ importers:
 
   packages/apps/server:
     dependencies:
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
-      '@sixm/udp':
+      '@vmp/udp':
         specifier: workspace:*
         version: link:../../shared/udp
       typia:
@@ -254,7 +254,7 @@ importers:
       '@pollium/readable-react':
         specifier: ^0.5.3
         version: 0.5.3(react-dom@19.3.1(react@19.3.1))(react-router-dom@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typia@12.2.1(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)))
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
       lucide-react:
@@ -322,7 +322,7 @@ importers:
 
   packages/shared/udp:
     dependencies:
-      '@sixm/contracts':
+      '@vmp/contracts':
         specifier: workspace:*
         version: link:../contracts
       typia:
