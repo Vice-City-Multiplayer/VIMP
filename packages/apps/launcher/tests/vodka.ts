@@ -5,9 +5,11 @@ export const testRoot = () => process.env.SIXM_TEST_ROOT ?? '';
 export const vodkaDir = () => process.env.SIXM_VODKA_DIR ?? '';
 export const modsDir = () => join(vodkaDir(), 'mods');
 export const modDir = () => join(modsDir(), 'SixM');
+export const loaderFile = () => join(vodkaDir(), 'xinput1_4.dll');
 
 export const resetVodka = () => {
     rmSync(modsDir(), { recursive: true, force: true });
+    rmSync(loaderFile(), { force: true });
     mkdirSync(modsDir(), { recursive: true });
 };
 
