@@ -41,7 +41,8 @@ A state:
 
 ## Master list (HTTP, Readable)
 
-- `POST /listings` `{ "port": 7788 }`: the address comes from the connection; the master asks the server for `info`
+- `POST /listings` `{ "port": 7788, "host"?: "play.example.com" }`: the address is `host`, or the connection's
+  address when `host` is missing; the master asks the server for `info`
   over UDP before listing it. `502 Listing::Unreachable` when it does not answer, `429 Listing::TooManyFromAddress`
   past eight servers per address.
 - `GET /listings` → `{ "data": [{ "address", "name", "desc", "players", "max", "version", "locked", "seenAt" }] }`,

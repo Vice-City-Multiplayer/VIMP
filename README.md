@@ -49,9 +49,13 @@ cp .env.example .env
 pnpm start
 ```
 
-Game servers announce themselves with `"masters": ["http://your-vps:7787"]` in `server.json`, or with **Announce** in
-the launcher. Players add the same URL under **Settings → Master lists**. A master only lists servers it can reach over
-UDP.
+The public master runs at `http://rodyherrera.com:20038` and is the default in the launcher and in
+`server.example.json`. Game servers announce themselves with `"masters": [...]` in `server.json`, or with **Announce**
+in the launcher. Players can add more URLs under **Settings → Master lists**. A master only lists servers it can reach
+over UDP.
+
+Servers declare the host players should use: `"publicHost"` in `server.json`, or the public IPv4 detected through
+api.ipify.org. Without either, the master lists the address the announcement came from.
 
 ## Development
 
