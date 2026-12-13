@@ -27,7 +27,7 @@ React 19 + Vite + Tailwind v4 on HeroUI, on `@pollium/readable-react`. English c
 
 ```
 src/main.tsx                                mount({ pages, frame: AppFrame, copy: appCopy })
-src/app/frames/AppFrame                     header (name, game status) and the section nav
+src/app/frames/AppFrame                     sidebar (places, game status, name) beside the main panel; G then I/L/S/H/, jumps
 src/modules/browse/pages/public/            /, /lan, /saved: one ServerBrowser each
 src/modules/hosting/pages/public/host       the host form and its log
 src/modules/profile/pages/public/settings   folder, master lists, name tags, install checks
