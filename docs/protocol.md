@@ -12,7 +12,7 @@ JSON in UDP datagrams, default port 7788. Every message has a `t` (type). The so
 | `ping` | `c` (client clock, ms) | every 2 s |
 | `bye` | | on disconnect |
 | `info` | `n?` (nonce) | launchers and master lists |
-| `chat` | `text` (1–120 characters, no control characters) | the player presses Enter in the chat |
+| `chat` | `text` (1–120 characters, no control characters) | the player presses Enter in the chat; a line starting with `/` that the mod does not handle itself is a server command |
 
 A state:
 
@@ -41,9 +41,10 @@ A state:
 | `snap` | `pl`: `{ id, n, ...state }` of the other players, at most six per datagram |
 | `join` / `left` | `id`, `name` |
 | `pong` | `c`, as the client sent it |
-| `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names` |
+| `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?` (server mods, only when > 0), `need?` (the lowest SixM version that may join, `x.y.z`) |
 | `chat` | `id`, `name`, `text`: sent to every player, the sender too |
 | `world` | `clock?` (seconds since midnight), `rate` (game seconds per real second, `0` holds the time), `weather?` (a weather type name): right after `welcome` and every 5 s, only when server.json has a `world` |
+| `sys` | `text`: a system line, shown in the chat in the system color; older mods ignore it |
 
 ## Rules
 
@@ -58,6 +59,25 @@ A state:
   and gives the clock and weather back to the game when the player leaves or the connection drops. A missing `clock` or
   `weather` is left alone; older plugins ignore the message.
 - A player may chat once every 750 ms; faster lines are dropped. Names and chat with control characters are dropped.
+- Clients ignore message types they do not know, and fields they do not know.
+
+## Server commands
+
+A `chat` whose text starts with `/` is never relayed: the server runs it and answers with `sys` lines. The mod keeps
+`/pos`, `/spawn` and `/help` to itself and sends any other slash command. Right after the first `welcome` the server
+sends `sys` lines listing its commands; an unknown command gets the same list.
+
+- `/vote-kick <name or id>` starts a vote against a player, or agrees with the running one. One vote runs at a time and
+  needs at least three players. It passes with a majority of the players other than the target, at least two votes,
+  within 60 s; the target gets `deny` `kicked by vote`, is dropped, and new `hello`s from its host are refused for 15
+  minutes. A player may start a vote once every 2 minutes. Every step is a `sys` line to everyone, e.g.
+  `Ana wants to kick Bo (1/3). Type /vote-kick Bo to agree.`
+
+## Versions
+
+`need` in `info` is `MINIMUM_SIXM_VERSION` (`packages/shared/contracts/src/wire/version.ts`, 0.5.0) or the `need` in
+`server.json` when that is higher. The launcher marks a server whose `need` is above its own version and refuses to
+join it with `426 Game::UpdateSixM`. A server without `need` takes any version.
 
 ## Master list (HTTP, Readable)
 
