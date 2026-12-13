@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Free for all: kills counter, scoreboard and respawn",
+    "author": "VIMP",
+    "server": ["main.js"]
+}

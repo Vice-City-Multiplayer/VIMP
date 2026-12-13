@@ -1,0 +1,6 @@
+{
+    "weapon": "1b06d571",
+    "ammo": 120,
+    "respawnMs": 3000,
+    "spawn": [0, 0, 70]
+}
