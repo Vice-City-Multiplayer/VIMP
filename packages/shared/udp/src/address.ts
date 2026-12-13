@@ -1,4 +1,4 @@
-import { DEFAULT_GAME_PORT } from '@vodka-mp/contracts/wire/messages';
+import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
 
 export interface GameAddress{
     host: string;

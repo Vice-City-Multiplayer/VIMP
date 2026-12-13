@@ -1,8 +1,8 @@
 {
-  "name": "vodka-mp",
+  "name": "sixm",
   "private": true,
   "scripts": {
-    "dev": "pnpm --parallel --filter @vodka-mp/launcher --filter @vodka-mp/web dev",
+    "dev": "pnpm --parallel --filter @sixm/launcher --filter @sixm/web dev",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present --workspace-concurrency=1 test",

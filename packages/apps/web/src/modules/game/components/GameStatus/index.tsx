@@ -1,6 +1,6 @@
 import { summarize, StatusTone } from '@/modules/game/utils/summary';
 import { useLiveGame } from '@/modules/game/hooks/use-live-game';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import { gameRoutes } from '@sixm/contracts/game/routes';
 import { Button } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 

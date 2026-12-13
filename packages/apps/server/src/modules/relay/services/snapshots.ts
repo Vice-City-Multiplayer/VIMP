@@ -1,5 +1,5 @@
 import { Player } from '../contracts/player';
-import { SnapMessage, SnapPlayer } from '@vodka-mp/contracts/wire/messages';
+import { SnapMessage, SnapPlayer } from '@sixm/contracts/wire/messages';
 
 const PLAYERS_PER_PACKET = 6;
 

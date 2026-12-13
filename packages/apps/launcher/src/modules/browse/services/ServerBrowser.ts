@@ -1,11 +1,11 @@
 import MasterLists from './MasterLists';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
-import { Browse, BrowseSource, ServerRow } from '@vodka-mp/contracts/browse/domain';
-import { SavedServer } from '@vodka-mp/contracts/saved/domain';
-import { DEFAULT_GAME_PORT } from '@vodka-mp/contracts/wire/messages';
-import { parseAddress } from '@vodka-mp/udp/address';
-import { discoverLan, queryServer, ServerProbe } from '@vodka-mp/udp/query';
+import { Browse, BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
+import { SavedServer } from '@sixm/contracts/saved/domain';
+import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
+import { parseAddress } from '@sixm/udp/address';
+import { discoverLan, queryServer, ServerProbe } from '@sixm/udp/query';
 
 export const LAN_PORTS = [DEFAULT_GAME_PORT, DEFAULT_GAME_PORT + 1];
 

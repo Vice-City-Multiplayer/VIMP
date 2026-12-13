@@ -1,8 +1,8 @@
 import Profiles from '@/modules/profile/services/Profiles';
-import { Hosting, HostSettings } from '@vodka-mp/contracts/hosting/domain';
-import { HostingErrors } from '@vodka-mp/contracts/hosting/errors';
-import { DEFAULT_GAME_PORT } from '@vodka-mp/contracts/wire/messages';
-import GameServer from '@vodka-mp/server/modules/relay/services/GameServer';
+import { Hosting, HostSettings } from '@sixm/contracts/hosting/domain';
+import { HostingErrors } from '@sixm/contracts/hosting/errors';
+import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
+import GameServer from '@sixm/server/modules/relay/services/GameServer';
 
 const LOG_LINES = 60;
 const LISTEN_EVERYWHERE = '0.0.0.0';

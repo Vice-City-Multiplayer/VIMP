@@ -1,5 +1,5 @@
 {
-  "name": "@vodka-mp/server",
+  "name": "@sixm/server",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vodka-mp/contracts": "workspace:*",
-    "@vodka-mp/udp": "workspace:*",
+    "@sixm/contracts": "workspace:*",
+    "@sixm/udp": "workspace:*",
     "typia": "^12.1.1"
   },
   "devDependencies": {

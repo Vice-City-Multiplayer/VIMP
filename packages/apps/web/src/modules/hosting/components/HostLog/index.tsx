@@ -1,4 +1,4 @@
-import { Hosting } from '@vodka-mp/contracts/hosting/domain';
+import { Hosting } from '@sixm/contracts/hosting/domain';
 
 interface HostLogProps{
     hosting: Hosting;

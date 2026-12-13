@@ -1,5 +1,5 @@
-import { hostingRoutes } from '@vodka-mp/contracts/hosting/routes';
-import { queryServer } from '@vodka-mp/udp/query';
+import { hostingRoutes } from '@sixm/contracts/hosting/routes';
+import { queryServer } from '@sixm/udp/query';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import dgram from 'node:dgram';

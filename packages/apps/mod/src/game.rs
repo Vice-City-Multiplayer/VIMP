@@ -68,13 +68,13 @@ impl App {
             warned_build: false,
             panics: 0,
         };
-        app.log(&format!("VODKA-MP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
+        app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
         app
     }
 
     pub fn log(&self, line: &str) {
         self.files.log(line);
-        nat::log_line(&format!("[VODKA-MP] {line}"));
+        nat::log_line(&format!("[SixM] {line}"));
     }
 
     fn now_ms(&self, now: Instant) -> f64 {
@@ -148,7 +148,7 @@ impl App {
             }
             Err(e) => {
                 self.log(&format!("cannot connect: {e}"));
-                nat::notify(&format!("VODKA-MP: {e}"));
+                nat::notify(&format!("SixM: {e}"));
             }
         }
     }
@@ -168,14 +168,14 @@ impl App {
         match m {
             In::Welcome { server, motd, .. } => {
                 self.log(&format!("joined {server}"));
-                nat::notify(&format!("VODKA-MP: connected to {server}"));
+                nat::notify(&format!("SixM: connected to {server}"));
                 if !motd.is_empty() {
                     nat::notify(&motd);
                 }
             }
             In::Deny { reason } => {
                 self.log(&format!("denied: {reason}"));
-                nat::notify(&format!("VODKA-MP: refused ({reason})"));
+                nat::notify(&format!("SixM: refused ({reason})"));
             }
             In::Join { name, .. } => nat::notify(&format!("{name} joined")),
             In::Left { id, name } => {
@@ -216,7 +216,7 @@ impl App {
         if !can_spawn && !self.ghosts.is_empty() && !self.warned_build {
             self.warned_build = true;
             self.log("this game build is not 1.0.2.1: ViceHook cannot spawn players");
-            nat::notify("VODKA-MP: this game build cannot spawn players (1.0.2.1 is required)");
+            nat::notify("SixM: this game build cannot spawn players (1.0.2.1 is required)");
         }
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
         for id in ids {

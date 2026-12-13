@@ -1,5 +1,5 @@
-import { DEFAULT_MASTER } from '@vodka-mp/contracts/listing/defaults';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
+import { DEFAULT_MASTER } from '@sixm/contracts/listing/defaults';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { describe, expect, it } from 'vitest';

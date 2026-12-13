@@ -1,4 +1,4 @@
-import { ServerRow } from '@vodka-mp/contracts/browse/domain';
+import { ServerRow } from '@sixm/contracts/browse/domain';
 import { Button } from '@heroui/react';
 
 interface ServerDetailsProps{

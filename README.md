@@ -1,7 +1,7 @@
-# VODKA-MP
+# SixM
 
-Multiplayer for **VODKA**, the Xbox Series compatibility layer for Windows. VODKA-MP is a separate project and never
-changes VODKA: it drops one plugin (`VodkaMP.asi`) into VODKA's `mods` folder and ships a launcher with a server list.
+Multiplayer for **VODKA**, the Xbox Series compatibility layer for Windows. SixM is a separate project and never
+changes VODKA: it drops one plugin (`SixM.asi`) into VODKA's `mods` folder and ships a launcher with a server list.
 
 ```
 ┌──────────── Launcher window (React) ─────────┐  /api   ┌──── Launcher (Readable, 127.0.0.1) ──┐
@@ -9,24 +9,24 @@ changes VODKA: it drops one plugin (`VodkaMP.asi`) into VODKA's `mods` folder an
 └──────────────────────────────────────────────┘         └──────┬──────────────────────┬────────┘
                                          connect.json / status.json                    │ GET /listings
 ┌──────────── Game (VODKA + ViceHook) ─────────┐         ┌──────▼───────┐       ┌──────▼──────────┐
-│ VodkaMP.asi: sends you, draws everyone else  │◄─ UDP ─►│ Game server  │──────►│ Master list     │
+│ SixM.asi: sends you, draws everyone else  │◄─ UDP ─►│ Game server  │──────►│ Master list     │
 └──────────────────────────────────────────────┘         └──────────────┘ POST  └─────────────────┘
 ```
 
 ## How it hooks into VODKA
 
 - VODKA loads `.asi` files from its `mods` folder through **ViceHook**, the same loader Kerosene uses.
-- `VodkaMP.asi` uses ViceHook's API (`nativeCall`, `spawnPed`, `spawnVehicle`, `drawText`, …). It touches no game or
+- `SixM.asi` uses ViceHook's API (`nativeCall`, `spawnPed`, `spawnVehicle`, `drawText`, …). It touches no game or
   VODKA files.
-- The launcher only copies `VodkaMP.asi` into `mods`, writes `mods\VodkaMP\connect.json` and reads
-  `mods\VodkaMP\status.json`.
+- The launcher only copies `SixM.asi` into `mods`, writes `mods\SixM\connect.json` and reads
+  `mods\SixM\status.json`.
 - The plugin re-reads `connect.json` every second, so you can **switch servers while the game runs**. Only installing or
   updating the plugin needs the game closed.
 
 ## Playing
 
-1. Unzip `VODKA-MP-x.y.z.zip` anywhere.
-2. Open `VODKA-MP.vbs`. A window with the server list opens.
+1. Unzip `SixM-x.y.z.zip` anywhere.
+2. Open `SixM.vbs`. A window with the server list opens.
 3. Type your name, pick a server and press **Join**. If the game is closed, the VODKA launcher opens: press **Play** as
    usual and you join once the world loads.
 
@@ -65,7 +65,7 @@ Requirements: Node 22+, pnpm 10, Rust (MSVC).
 pnpm install
 pnpm dev                                    # launcher api + web on http://localhost:5178
 pnpm typecheck && pnpm lint && pnpm test    # the gates
-pnpm package                                # package\VODKA-MP + zip, with Node bundled
+pnpm package                                # package\SixM + zip, with Node bundled
 ```
 
 | Package | What it is |

@@ -4,8 +4,8 @@ import Announcer from './Announcer';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
-import { HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@vodka-mp/contracts/wire/messages';
-import { encode } from '@vodka-mp/udp/codec';
+import { HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
+import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
 
 export const RELAY_VERSION = '0.2.0';
@@ -143,7 +143,7 @@ export default class GameServer{
     }
 
     #refusalFor(hello: HelloMessage): string | null{
-        if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update VODKA-MP`;
+        if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update SixM`;
         if(this.#settings.password !== '' && hello.pw !== this.#settings.password) return 'wrong password';
         if(this.#roster.size >= this.#settings.max) return 'server full';
         return null;

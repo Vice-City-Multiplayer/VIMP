@@ -2,8 +2,8 @@ import ModFiles from './ModFiles';
 import VodkaInstall from './VodkaInstall';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
-import { Game, Joined, JoinInput, PluginState } from '@vodka-mp/contracts/game/domain';
-import { GameErrors } from '@vodka-mp/contracts/game/errors';
+import { Game, Joined, JoinInput, PluginState } from '@sixm/contracts/game/domain';
+import { GameErrors } from '@sixm/contracts/game/errors';
 
 export default class GameSession{
     #install = new VodkaInstall();

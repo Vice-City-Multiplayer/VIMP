@@ -1,17 +1,17 @@
-# VODKA-MP — agent guide
+# SixM — agent guide
 
-VODKA-MP is multiplayer for VODKA, the Xbox Series compatibility layer for Windows. It never changes VODKA: a ViceHook
+SixM is multiplayer for VODKA, the Xbox Series compatibility layer for Windows. It never changes VODKA: a ViceHook
 plugin goes into VODKA's `mods` folder, and a desktop launcher lists servers and points the plugin at one. pnpm monorepo:
 
 | Package | What it is | Port |
 |---|---|---|
-| `packages/apps/mod` (`@vodka-mp/mod`) | the in-game plugin, Rust `cdylib` shipped as `VodkaMP.asi`: reads the local player, sends it to the server, keeps one ghost ped per remote player | — |
-| `packages/apps/server` (`@vodka-mp/server`) | the game server: relays player states over UDP at 15 Hz, announces itself to master lists | UDP 7788 |
-| `packages/apps/master` (`@vodka-mp/master`) | the master list on `@pollium/readable`: servers announce, launchers read | 7787 |
-| `packages/apps/launcher` (`@vodka-mp/launcher`) | the desktop backend on `@pollium/readable`: profile, saved servers, browsing, hosting, the game link; serves the web | 7790 (127.0.0.1) |
-| `packages/apps/web` (`@vodka-mp/web`) | the launcher window: React + Vite + Tailwind on HeroUI, mounted by `@pollium/readable-react` | 5178 in dev |
-| `packages/shared/contracts` (`@vodka-mp/contracts`) | the UDP wire messages, every route, error table and gateway | — |
-| `packages/shared/udp` (`@vodka-mp/udp`) | addresses, the JSON codec, server info queries and LAN discovery | — |
+| `packages/apps/mod` (`@sixm/mod`) | the in-game plugin, Rust `cdylib` shipped as `SixM.asi`: reads the local player, sends it to the server, keeps one ghost ped per remote player | — |
+| `packages/apps/server` (`@sixm/server`) | the game server: relays player states over UDP at 15 Hz, announces itself to master lists | UDP 7788 |
+| `packages/apps/master` (`@sixm/master`) | the master list on `@pollium/readable`: servers announce, launchers read | 7787 |
+| `packages/apps/launcher` (`@sixm/launcher`) | the desktop backend on `@pollium/readable`: profile, saved servers, browsing, hosting, the game link; serves the web | 7790 (127.0.0.1) |
+| `packages/apps/web` (`@sixm/web`) | the launcher window: React + Vite + Tailwind on HeroUI, mounted by `@pollium/readable-react` | 5178 in dev |
+| `packages/shared/contracts` (`@sixm/contracts`) | the UDP wire messages, every route, error table and gateway | — |
+| `packages/shared/udp` (`@sixm/udp`) | addresses, the JSON codec, server info queries and LAN discovery | — |
 
 The HTTP apps follow Readable's guide at `node_modules/@pollium/readable/AGENTS.md`; the web follows
 `node_modules/@pollium/readable-react/AGENTS.md`.
@@ -19,9 +19,9 @@ The HTTP apps follow Readable's guide at `node_modules/@pollium/readable/AGENTS.
 ## How data flows
 
 ```
-launcher web ── /api ──▶ launcher ── writes ──▶ <VODKA>\mods\VodkaMP\connect.json ──▶ VodkaMP.asi (re-reads every second)
-             ◀─ /api/game/live ── GameWatch ◀── reads ── <VODKA>\mods\VodkaMP\status.json ◀── VodkaMP.asi
-VodkaMP.asi ◀── UDP JSON ──▶ game server ── POST /listings ──▶ master ◀── GET /listings ── launcher
+launcher web ── /api ──▶ launcher ── writes ──▶ <VODKA>\mods\SixM\connect.json ──▶ SixM.asi (re-reads every second)
+             ◀─ /api/game/live ── GameWatch ◀── reads ── <VODKA>\mods\SixM\status.json ◀── SixM.asi
+SixM.asi ◀── UDP JSON ──▶ game server ── POST /listings ──▶ master ◀── GET /listings ── launcher
 ```
 
 - The plugin is the only part inside the game. Joining another server while the game runs is a write to
@@ -36,7 +36,7 @@ VodkaMP.asi ◀── UDP JSON ──▶ game server ── POST /listings ─�
 pnpm install
 pnpm dev                                      # launcher api + web on http://localhost:5178
 pnpm typecheck && pnpm lint && pnpm test      # the gates a change must pass
-pnpm package                                  # package\VODKA-MP + zip, Node bundled
+pnpm package                                  # package\SixM + zip, Node bundled
 cd packages/apps/<name> && npx vitest run     # one package; never from the repo root
 ```
 

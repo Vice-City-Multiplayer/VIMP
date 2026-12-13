@@ -1,6 +1,6 @@
 import ProfileModel from '../models/Profile';
-import { DEFAULT_MASTER } from '@vodka-mp/contracts/listing/defaults';
-import { Profile, ProfileUpdate } from '@vodka-mp/contracts/profile/domain';
+import { DEFAULT_MASTER } from '@sixm/contracts/listing/defaults';
+import { Profile, ProfileUpdate } from '@sixm/contracts/profile/domain';
 
 const profileOf = (row: ProfileModel): Profile => ({
     name: row.name,

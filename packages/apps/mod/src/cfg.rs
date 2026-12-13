@@ -68,9 +68,9 @@ impl Files {
     }
 
     pub fn log(&self, line: &str) {
-        let path = self.dir.join("VodkaMP.log");
+        let path = self.dir.join("SixM.log");
         if fs::metadata(&path).map(|m| m.len() > 4 << 20).unwrap_or(false) {
-            let _ = fs::rename(&path, self.dir.join("VodkaMP.previous.log"));
+            let _ = fs::rename(&path, self.dir.join("SixM.previous.log"));
         }
         if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
             let _ = writeln!(f, "[{}] {}", unix_time(), line);

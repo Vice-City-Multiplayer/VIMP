@@ -1,4 +1,4 @@
-import { Game } from '@vodka-mp/contracts/game/domain';
+import { Game } from '@sixm/contracts/game/domain';
 
 export interface GameChangedPayload{
     game: Game;

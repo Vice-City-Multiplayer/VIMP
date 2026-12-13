@@ -1,7 +1,7 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Body } from '@pollium/readable/http/params';
-import { JoinInput } from '@vodka-mp/contracts/game/domain';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import { JoinInput } from '@sixm/contracts/game/domain';
+import { gameRoutes } from '@sixm/contracts/game/routes';
 import GameSession from '../services/GameSession';
 import { gameWatch } from '../services/GameWatch';
 

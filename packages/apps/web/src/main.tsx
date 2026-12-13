@@ -5,7 +5,7 @@ import { Toast } from '@heroui/react';
 import { mount } from '@pollium/readable-react/app/mount';
 
 mount({
-    name: 'vodka-mp',
+    name: 'sixm',
     apiUrl: window.location.origin,
     pages: import.meta.glob('/src/modules/*/pages/**/index.tsx'),
     frame: AppFrame,

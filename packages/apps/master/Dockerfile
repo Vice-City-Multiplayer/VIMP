@@ -13,7 +13,7 @@ COPY packages/apps/launcher/package.json packages/apps/launcher/
 COPY packages/apps/web/package.json packages/apps/web/
 COPY packages/apps/mod/package.json packages/apps/mod/
 
-RUN pnpm install --frozen-lockfile --filter @vodka-mp/master...
+RUN pnpm install --frozen-lockfile --filter @sixm/master...
 
 COPY packages/shared/contracts packages/shared/contracts
 COPY packages/shared/udp packages/shared/udp

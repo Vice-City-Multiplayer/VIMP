@@ -1,7 +1,7 @@
 import { useJoin } from '@/modules/browse/hooks/use-join';
 import { hostingCopy } from '@/shared/copy/domain-copy';
-import { Hosting } from '@vodka-mp/contracts/hosting/domain';
-import { hostingRoutes } from '@vodka-mp/contracts/hosting/routes';
+import { Hosting } from '@sixm/contracts/hosting/domain';
+import { hostingRoutes } from '@sixm/contracts/hosting/routes';
 import { Button, FieldError, Input, Label, NumberFieldGroup, NumberFieldInput, NumberFieldRoot, SwitchContent, SwitchControl, SwitchRoot, SwitchThumb, TextField } from '@heroui/react';
 import { useForm } from '@pollium/readable-react/forms/useForm';
 import { useMutation } from '@pollium/readable-react/query/useMutation';

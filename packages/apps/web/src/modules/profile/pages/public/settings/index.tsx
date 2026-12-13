@@ -1,6 +1,6 @@
 import InstallChecks from '@/modules/profile/components/InstallChecks';
 import SettingsForm from '@/modules/profile/components/SettingsForm';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
 import { Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 

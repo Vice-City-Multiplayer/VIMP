@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot
 $version = (Get-Content "$root\packages\apps\launcher\package.json" -Raw | ConvertFrom-Json).version
-$out = "$root\package\VODKA-MP"
+$out = "$root\package\SixM"
 
 function Invoke-Step($name, [scriptblock]$step){
     Write-Host "== $name"
@@ -15,23 +15,23 @@ function Invoke-Step($name, [scriptblock]$step){
 
 Push-Location $root
 Invoke-Step 'install' { pnpm install --frozen-lockfile }
-Invoke-Step 'mod' { pnpm --filter @vodka-mp/mod build }
-Invoke-Step 'web' { pnpm --filter @vodka-mp/web build }
-Invoke-Step 'launcher' { pnpm --filter @vodka-mp/launcher build }
-Invoke-Step 'server' { pnpm --filter @vodka-mp/server build }
+Invoke-Step 'mod' { pnpm --filter @sixm/mod build }
+Invoke-Step 'web' { pnpm --filter @sixm/web build }
+Invoke-Step 'launcher' { pnpm --filter @sixm/launcher build }
+Invoke-Step 'server' { pnpm --filter @sixm/server build }
 
 if(Test-Path $out){ Remove-Item -Recurse -Force $out }
-Invoke-Step 'launcher runtime' { pnpm --filter @vodka-mp/launcher deploy --prod --legacy --config.node-linker=hoisted "$out\app" }
+Invoke-Step 'launcher runtime' { pnpm --filter @sixm/launcher deploy --prod --legacy --config.node-linker=hoisted "$out\app" }
 Pop-Location
 
 New-Item -ItemType Directory -Force "$out\node", "$out\mod", "$out\server" | Out-Null
 Copy-Item "$NodeDir\node.exe" "$out\node\node.exe"
 Copy-Item -Recurse "$root\packages\apps\web\dist" "$out\web"
-Copy-Item "$root\packages\apps\mod\target\release\vodka_mp.dll" "$out\mod\VodkaMP.asi"
+Copy-Item "$root\packages\apps\mod\target\release\sixm.dll" "$out\mod\SixM.asi"
 Copy-Item "$root\packages\apps\server\dist\server.js" "$out\server\server.js"
 Copy-Item "$root\packages\apps\launcher\release\*" $out
 
-$zip = "$root\package\VODKA-MP-$version.zip"
+$zip = "$root\package\SixM-$version.zip"
 if(Test-Path $zip){ Remove-Item -Force $zip }
 Compress-Archive -Path $out -DestinationPath $zip
 Write-Host "== done: $zip"

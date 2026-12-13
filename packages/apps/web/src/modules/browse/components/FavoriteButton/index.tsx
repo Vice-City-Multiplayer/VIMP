@@ -1,6 +1,6 @@
-import { ServerRow } from '@vodka-mp/contracts/browse/domain';
-import { browseRoutes } from '@vodka-mp/contracts/browse/routes';
-import { savedRoutes } from '@vodka-mp/contracts/saved/routes';
+import { ServerRow } from '@sixm/contracts/browse/domain';
+import { browseRoutes } from '@sixm/contracts/browse/routes';
+import { savedRoutes } from '@sixm/contracts/saved/routes';
 import { Button } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { Star } from 'lucide-react';

@@ -1,6 +1,6 @@
 import { gameCopy } from '@/shared/copy/domain-copy';
-import { browseRoutes } from '@vodka-mp/contracts/browse/routes';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import { browseRoutes } from '@sixm/contracts/browse/routes';
+import { gameRoutes } from '@sixm/contracts/game/routes';
 import { toast } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 

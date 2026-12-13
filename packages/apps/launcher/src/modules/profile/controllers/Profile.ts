@@ -1,7 +1,7 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Body } from '@pollium/readable/http/params';
-import { ProfileUpdate } from '@vodka-mp/contracts/profile/domain';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
+import { ProfileUpdate } from '@sixm/contracts/profile/domain';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
 import Profiles from '../services/Profiles';
 
 export default class ProfileController extends BaseController{

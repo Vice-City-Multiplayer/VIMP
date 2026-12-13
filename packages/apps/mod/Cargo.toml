@@ -1,8 +1,8 @@
 [package]
-name = "vodka_mp"
+name = "sixm"
 version = "0.2.0"
 edition = "2021"
-description = "VODKA-MP in-game client (ViceHook ASI plugin)"
+description = "SixM in-game client (ViceHook ASI plugin)"
 
 [lib]
 crate-type = ["cdylib"]

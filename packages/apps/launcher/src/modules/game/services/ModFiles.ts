@@ -1,6 +1,6 @@
 import { ConnectFile, StatusFile } from '../contracts/files';
 import { modDataDirOf } from './VodkaInstall';
-import { ModLink } from '@vodka-mp/contracts/game/domain';
+import { ModLink } from '@sixm/contracts/game/domain';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import typia from 'typia';

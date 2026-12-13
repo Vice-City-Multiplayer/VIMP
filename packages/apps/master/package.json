@@ -1,5 +1,5 @@
 {
-  "name": "@vodka-mp/master",
+  "name": "@sixm/master",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@pollium/readable": "^0.5.3",
-    "@vodka-mp/contracts": "workspace:*",
-    "@vodka-mp/udp": "workspace:*",
+    "@sixm/contracts": "workspace:*",
+    "@sixm/udp": "workspace:*",
     "better-sqlite3": "^12.0.0",
     "dotenv": "17.4.2",
     "fastify": "^5.12.5",
@@ -25,7 +25,7 @@
   "devDependencies": {
     "@types/node": "^26.1.1",
     "@typia/unplugin": "^12.1.1",
-    "@vodka-mp/server": "workspace:*",
+    "@sixm/server": "workspace:*",
     "oxlint": "^1.71.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.5",

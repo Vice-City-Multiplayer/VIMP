@@ -1,13 +1,14 @@
 import { config } from '@/shared/config';
-import { PluginState } from '@vodka-mp/contracts/game/domain';
-import { GameErrors } from '@vodka-mp/contracts/game/errors';
+import { PluginState } from '@sixm/contracts/game/domain';
+import { GameErrors } from '@sixm/contracts/game/errors';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const PLUGIN_NAME = 'VodkaMP.asi';
-export const MOD_FOLDER = 'VodkaMP';
+export const PLUGIN_NAME = 'SixM.asi';
+export const MOD_FOLDER = 'SixM';
+export const LEGACY_PLUGIN_NAME = 'VodkaMP.asi';
 
 const GAME_PROCESS = 'vodka.exe';
 const VODKA_LAUNCHER = 'vodka-launcher.exe';
@@ -42,6 +43,7 @@ export default class VodkaInstall{
         if(config.pluginFile === null) throw GameErrors.PluginNotBundled();
         mkdirSync(modDataDirOf(vodkaDir), { recursive: true });
         copyFileSync(config.pluginFile, join(modsDirOf(vodkaDir), PLUGIN_NAME));
+        rmSync(join(modsDirOf(vodkaDir), LEGACY_PLUGIN_NAME), { force: true });
     }
 
     isRunning(): Promise<boolean>{

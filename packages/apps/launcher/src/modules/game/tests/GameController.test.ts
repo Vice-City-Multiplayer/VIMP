@@ -1,12 +1,12 @@
 import VodkaInstall from '../services/VodkaInstall';
 import SavedServer from '@/modules/saved/models/SavedServer';
-import { LinkState, PluginState } from '@vodka-mp/contracts/game/domain';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
+import { LinkState, PluginState } from '@sixm/contracts/game/domain';
+import { gameRoutes } from '@sixm/contracts/game/routes';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { modsDir, readConnect, resetVodka, writeStatus } from '@tests/vodka';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -58,10 +58,21 @@ describe('GameController', () => {
         const res = await request(ctx.app, gameRoutes.join, { body: { address: '10.0.0.2:7788', password: 'pw' } });
 
         expect(res.data()).toEqual({ openedVodka: true });
-        expect(existsSync(join(modsDir(), 'VodkaMP.asi'))).toBe(true);
+        expect(existsSync(join(modsDir(), 'SixM.asi'))).toBe(true);
         expect(readConnect()).toEqual({ server: '10.0.0.2:7788', name: 'Ana', password: 'pw', nametags: true, session: 1 });
         expect(opened).toBe(1);
         expect(await SavedServer.findOneBy({ address: '10.0.0.2:7788' })).toMatchObject({ favorite: false, joinedAt: expect.any(Date) });
+    });
+
+    it('removes the plugin it shipped under its old name', async () => {
+        await named();
+        mkdirSync(modsDir(), { recursive: true });
+        writeFileSync(join(modsDir(), 'VodkaMP.asi'), 'old plugin');
+
+        await request(ctx.app, gameRoutes.join, { body: { address: '10.0.0.2:7788', password: null } });
+
+        expect(existsSync(join(modsDir(), 'VodkaMP.asi'))).toBe(false);
+        expect(existsSync(join(modsDir(), 'SixM.asi'))).toBe(true);
     });
 
     it('switches server in a running game without opening VODKA again', async () => {
@@ -78,13 +89,13 @@ describe('GameController', () => {
 
     it('will not replace the plugin while the game runs', async () => {
         await named();
-        writeFileSync(join(modsDir(), 'VodkaMP.asi'), 'plugin v1');
+        writeFileSync(join(modsDir(), 'SixM.asi'), 'plugin v1');
         running = true;
 
         const res = await request(ctx.app, gameRoutes.join, { body: { address: '10.0.0.2:7788', password: null } });
 
         expectError(res, 409, 'Game::GameRunning');
-        expect(existsSync(join(modsDir(), 'VodkaMP', 'connect.json'))).toBe(false);
+        expect(existsSync(join(modsDir(), 'SixM', 'connect.json'))).toBe(false);
     });
 
     it('tells the mod to leave', async () => {
@@ -98,7 +109,7 @@ describe('GameController', () => {
     });
 
     it('reports a plugin that differs from the bundled one', async () => {
-        writeFileSync(join(modsDir(), 'VodkaMP.asi'), 'plugin v1');
+        writeFileSync(join(modsDir(), 'SixM.asi'), 'plugin v1');
 
         const res = await request(ctx.app, gameRoutes.read);
 

@@ -1,8 +1,8 @@
 import Listing from '../models/Listing';
 import { LISTING_TTL_MS, MAX_LISTINGS_PER_HOST } from '../services/Listings';
-import { listingRoutes } from '@vodka-mp/contracts/listing/routes';
-import GameServer from '@vodka-mp/server/modules/relay/services/GameServer';
-import { defaultSettings } from '@vodka-mp/server/shared/settings';
+import { listingRoutes } from '@sixm/contracts/listing/routes';
+import GameServer from '@sixm/server/modules/relay/services/GameServer';
+import { defaultSettings } from '@sixm/server/shared/settings';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

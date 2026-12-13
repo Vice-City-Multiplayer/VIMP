@@ -1,5 +1,5 @@
-import { Listing } from '@vodka-mp/contracts/listing/domain';
-import { listingRoutes } from '@vodka-mp/contracts/listing/routes';
+import { Listing } from '@sixm/contracts/listing/domain';
+import { listingRoutes } from '@sixm/contracts/listing/routes';
 import typia from 'typia';
 
 const MASTER_TIMEOUT_MS = 5000;

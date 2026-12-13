@@ -1,6 +1,6 @@
-import { Game } from '@vodka-mp/contracts/game/domain';
-import { gameGateway } from '@vodka-mp/contracts/game/gateway';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import { Game } from '@sixm/contracts/game/domain';
+import { gameGateway } from '@sixm/contracts/game/gateway';
+import { gameRoutes } from '@sixm/contracts/game/routes';
 import { useChannel } from '@pollium/readable-react/live/useChannel';
 import { Query, useQuery } from '@pollium/readable-react/query/useQuery';
 

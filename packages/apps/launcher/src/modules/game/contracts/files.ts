@@ -1,4 +1,4 @@
-import { LinkState } from '@vodka-mp/contracts/game/domain';
+import { LinkState } from '@sixm/contracts/game/domain';
 
 export interface ConnectFile{
     server: string | null;

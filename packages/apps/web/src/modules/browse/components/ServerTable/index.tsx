@@ -1,5 +1,5 @@
 import FavoriteButton from '@/modules/browse/components/FavoriteButton';
-import { ServerRow } from '@vodka-mp/contracts/browse/domain';
+import { ServerRow } from '@sixm/contracts/browse/domain';
 import { TableBody, TableCell, TableColumn, TableContent, TableHeader, TableRoot, TableRow, TableScrollContainer } from '@heroui/react';
 import { Lock } from 'lucide-react';
 import { ComponentProps } from 'react';

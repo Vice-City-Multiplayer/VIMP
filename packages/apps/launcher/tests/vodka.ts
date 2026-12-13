@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const testRoot = () => process.env.VMP_TEST_ROOT ?? '';
-export const vodkaDir = () => process.env.VMP_VODKA_DIR ?? '';
+export const testRoot = () => process.env.SIXM_TEST_ROOT ?? '';
+export const vodkaDir = () => process.env.SIXM_VODKA_DIR ?? '';
 export const modsDir = () => join(vodkaDir(), 'mods');
-export const modDir = () => join(modsDir(), 'VodkaMP');
+export const modDir = () => join(modsDir(), 'SixM');
 
 export const resetVodka = () => {
     rmSync(modsDir(), { recursive: true, force: true });

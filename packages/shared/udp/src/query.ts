@@ -1,6 +1,6 @@
 import { formatAddress, GameAddress } from './address';
 import { decodeInfo, encode } from './codec';
-import { InfoMessage } from '@vodka-mp/contracts/wire/messages';
+import { InfoMessage } from '@sixm/contracts/wire/messages';
 import dgram from 'node:dgram';
 
 export interface ServerProbe{

@@ -1,7 +1,7 @@
 import { useLiveGame } from '@/modules/game/hooks/use-live-game';
 import { gameCopy } from '@/shared/copy/domain-copy';
-import { Game, PluginState } from '@vodka-mp/contracts/game/domain';
-import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import { Game, PluginState } from '@sixm/contracts/game/domain';
+import { gameRoutes } from '@sixm/contracts/game/routes';
 import { Button, toast } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { CircleAlert, CircleCheck, CircleX } from 'lucide-react';

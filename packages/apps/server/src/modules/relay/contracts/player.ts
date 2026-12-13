@@ -1,4 +1,4 @@
-import { PlayerState } from '@vodka-mp/contracts/wire/messages';
+import { PlayerState } from '@sixm/contracts/wire/messages';
 
 export interface Player{
     id: number;

@@ -1,9 +1,9 @@
-import { browseRoutes } from '@vodka-mp/contracts/browse/routes';
-import { BrowseSource } from '@vodka-mp/contracts/browse/domain';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
-import { savedRoutes } from '@vodka-mp/contracts/saved/routes';
-import GameServer from '@vodka-mp/server/modules/relay/services/GameServer';
-import { defaultSettings } from '@vodka-mp/server/shared/settings';
+import { browseRoutes } from '@sixm/contracts/browse/routes';
+import { BrowseSource } from '@sixm/contracts/browse/domain';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
+import { savedRoutes } from '@sixm/contracts/saved/routes';
+import GameServer from '@sixm/server/modules/relay/services/GameServer';
+import { defaultSettings } from '@sixm/server/shared/settings';
 import { request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

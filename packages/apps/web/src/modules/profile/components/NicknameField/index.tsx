@@ -1,5 +1,5 @@
-import { Profile } from '@vodka-mp/contracts/profile/domain';
-import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
+import { Profile } from '@sixm/contracts/profile/domain';
+import { profileRoutes } from '@sixm/contracts/profile/routes';
 import { Input, Label, TextField } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { useQuery } from '@pollium/readable-react/query/useQuery';

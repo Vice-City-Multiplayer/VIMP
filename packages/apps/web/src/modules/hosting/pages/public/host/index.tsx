@@ -1,6 +1,6 @@
 import HostForm from '@/modules/hosting/components/HostForm';
 import HostLog from '@/modules/hosting/components/HostLog';
-import { hostingRoutes } from '@vodka-mp/contracts/hosting/routes';
+import { hostingRoutes } from '@sixm/contracts/hosting/routes';
 import { Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 
