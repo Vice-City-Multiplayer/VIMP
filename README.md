@@ -6,16 +6,17 @@ Play online with other people on **VODKA**, the Xbox Series compatibility layer 
 
 ## Hosting a server
 
-On a Linux VPS with [Node.js 22+](https://nodejs.org):
+On a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, one command installs the server, opens port 7788 in
+ufw and starts it as a service (it also updates an existing install and keeps your `server.json`):
 
 ```sh
-curl -s https://api.github.com/repos/rodyherrera/SixM/releases/latest | grep -o 'https://[^"]*/SixM-[0-9.]*\.zip' | xargs curl -LO
-unzip SixM-*.zip && cd SixM
-cp server.example.json server.json   # edit "name"; add "publicHost" if you use a domain
-sudo ufw allow 7788/udp
-sudo ufw allow 7788/tcp            # only if you ship mods from resources/
-node server/server.js
+curl -fsSL https://raw.githubusercontent.com/rodyherrera/SixM/main/scripts/install-server.sh | sudo SIXM_NAME="My server" SIXM_HOST=play.example.com bash
 ```
+
+All settings are optional: `SIXM_NAME`, `SIXM_HOST` (your domain or IP), `SIXM_PORT`, `SIXM_MAX` (up to 2000),
+`SIXM_PASSWORD`, `SIXM_DIR` (default `/opt/sixm-server`), `SIXM_VERSION` (e.g. `v0.8.1`) and `SIXM_START`
+(`service`, `foreground` or `no`). Logs: `journalctl -u sixm-server -f`, or `docker logs -f sixm-server` when it
+runs in Docker.
 
 `server.json`:
 
