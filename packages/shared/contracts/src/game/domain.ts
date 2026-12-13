@@ -18,6 +18,14 @@ export const PluginState = {
 
 export type PluginState = typeof PluginState[keyof typeof PluginState];
 
+export const LoaderState = {
+    Missing: 'missing',
+    Present: 'present',
+    Foreign: 'foreign'
+} as const;
+
+export type LoaderState = typeof LoaderState[keyof typeof LoaderState];
+
 export interface ModLink{
     state: LinkState;
     server: string | null;
@@ -32,6 +40,7 @@ export interface ModLink{
 export interface Game{
     vodkaDir: string | null;
     plugin: PluginState;
+    loader?: LoaderState;
     running: boolean;
     target: string | null;
     link: ModLink | null;

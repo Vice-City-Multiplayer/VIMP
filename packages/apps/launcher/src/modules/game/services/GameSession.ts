@@ -4,7 +4,7 @@ import ServerResources from './ServerResources';
 import VodkaInstall from './VodkaInstall';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
-import { Game, Joined, JoinInput, ModsQuery, PluginState, ServerMods } from '@sixm/contracts/game/domain';
+import { Game, Joined, JoinInput, LoaderState, ModsQuery, PluginState, ServerMods } from '@sixm/contracts/game/domain';
 import { GameErrors } from '@sixm/contracts/game/errors';
 
 export default class GameSession{
@@ -19,12 +19,13 @@ export default class GameSession{
         const profile = await this.#profiles.read();
         const vodkaDir = this.#install.find(profile.vodkaDir);
         const running = await this.#install.isRunning();
-        if(vodkaDir === null) return { vodkaDir, plugin: PluginState.Missing, running, target: null, link: null };
+        if(vodkaDir === null) return { vodkaDir, plugin: PluginState.Missing, loader: LoaderState.Missing, running, target: null, link: null };
         this.#folder.track(vodkaDir, running);
 
         return {
             vodkaDir,
             plugin: this.#install.pluginState(vodkaDir),
+            loader: this.#install.loaderState(vodkaDir),
             running,
             target: this.#files.readConnect(vodkaDir)?.server ?? null,
             link: this.#files.readLink(vodkaDir)
@@ -51,6 +52,7 @@ export default class GameSession{
             this.#folder.apply(vodkaDir, files, hash);
         }
         if(this.#install.pluginState(vodkaDir) !== PluginState.Current) await this.#installClosed(vodkaDir, running);
+        if(!running) this.#install.installLoader(vodkaDir);
 
         this.#files.writeConnect(vodkaDir, { server: address, name: profile.name, password, nametags: profile.nametags });
         await this.#saved.joined(address);
@@ -81,5 +83,6 @@ export default class GameSession{
     async #installClosed(vodkaDir: string, running: boolean){
         if(running) throw GameErrors.GameRunning();
         this.#install.install(vodkaDir);
+        this.#install.installLoader(vodkaDir);
     }
 }

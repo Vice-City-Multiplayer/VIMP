@@ -7,6 +7,7 @@ import launcherPackage from '../../package.json';
 const LAUNCHER_PORT = 7790;
 const BUNDLED_PLUGIN = 'mod/SixM.asi';
 const BUILT_PLUGIN = '../mod/target/release/sixm.dll';
+const BUNDLED_VICEHOOK = 'vicehook';
 const BUNDLED_WEB = 'web';
 const BUILT_WEB = '../web/dist';
 
@@ -21,6 +22,7 @@ export const config = {
     port: LAUNCHER_PORT,
     vodkaDefaultDir: optionalEnv('SIXM_VODKA_DIR') ?? join(local(), 'VODKA'),
     pluginFile: firstExisting([optionalEnv('SIXM_PLUGIN') ?? BUNDLED_PLUGIN, BUILT_PLUGIN]),
+    vicehookDir: firstExisting([optionalEnv('SIXM_VICEHOOK_DIR') ?? BUNDLED_VICEHOOK]),
     webDir: firstExisting([optionalEnv('SIXM_WEB_DIR') ?? BUNDLED_WEB, BUILT_WEB]),
     desktop: optionalEnv('SIXM_DESKTOP') === '1',
     version: optionalEnv('SIXM_VERSION') ?? launcherPackage.version
