@@ -13,7 +13,7 @@ import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
 
-export const RELAY_VERSION = '0.6.1';
+export const RELAY_VERSION = '0.8.0';
 
 const TICK_HZ = 15;
 const SWEEP_MS = 1000;
