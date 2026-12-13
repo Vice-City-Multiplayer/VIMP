@@ -1,0 +1,30 @@
+---
+title: Introduction
+description: VIMP is multiplayer for GTA VI on VODKA, the Xbox Series compatibility layer for Windows.
+---
+
+VIMP lets you play online with other people on **VODKA**. You install a launcher, pick a server and press Join. VIMP never changes VODKA: a plugin goes into VODKA's `mods` folder, and the launcher points that plugin at the server you chose.
+
+## What you can do
+
+- **Join servers.** Browse the public list, your local network or your saved servers, and join with one click. See [Play](/docs/play).
+- **Host your own.** One command installs a server on a Linux VPS, or you can host from the launcher. See [Host a server](/docs/host).
+- **Ship mods with your server.** Players download the mods you list and VIMP sets their own mods aside while they play. See [Server mods](/docs/host/mods).
+- **Run a community.** Spawn point, world clock and weather, a message of the day, a password and `/vote-kick`. See [Configuration](/docs/host/configuration).
+- **Build on it.** The wire protocol, the master list API and the whole monorepo are open source. See [Develop](/docs/develop).
+
+## The pieces
+
+<Cards>
+  <Card title="The plugin" description="VIMP.asi runs inside the game, reads your player, sends it to the server and draws every other player as a ghost." href="/docs/architecture/plugin" />
+  <Card title="The game server" description="A small UDP relay that tracks players and sends each one their nearest neighbours at 15 Hz." href="/docs/architecture/server" />
+  <Card title="The master list" description="Servers announce themselves here and launchers read the list. A server is listed only after it answers a UDP query." href="/docs/architecture/master" />
+  <Card title="The launcher" description="A desktop app with the server browser, your profile and the link to the plugin." href="/docs/architecture/launcher" />
+</Cards>
+
+## Next steps
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart" description="Install VIMP and join a server in a few minutes." />
+  <Card title="Core concepts" href="/docs/concepts" description="Servers, the master list, ghosts and how they relate." />
+</Cards>

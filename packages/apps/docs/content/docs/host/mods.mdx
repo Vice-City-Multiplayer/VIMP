@@ -1,0 +1,38 @@
+---
+title: Server mods
+description: Ship mods with your server so players get them on Join.
+---
+
+Put each mod in its own folder inside the server's `resources` folder, next to `server.json`. Its files are copied into the player's `VODKA\mods` when they join.
+
+<Files>
+  <Folder name="resources" defaultOpen>
+    <Folder name="Weather" defaultOpen>
+      <File name="resource.json" />
+      <File name="Weather.asi" />
+      <Folder name="Weather">
+        <File name="config.ini" />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
+
+`resource.json` holds the version:
+
+```json
+{ "version": "1.0.0" }
+```
+
+## What players see
+
+Players accept the list once per version. Downloads are cached by hash in `%APPDATA%\VIMP\resources`, checked against each file's SHA-256, and copied into `VODKA\mods` with the game closed.
+
+While they play on your server, the player's own `.asi` files move to `mods\.vimp-disabled`. They come back when the game closes or the player leaves; `mods\VIMP\mods-state.json` records what moved.
+
+<Callout type="warn">
+  Mods are native code. Only ship ones you trust, and only ones that players should run on their PC.
+</Callout>
+
+## How it is served
+
+When `resources` has at least one resource, the server serves it over HTTP on the game port (TCP): `GET /resources` lists the resources and files with their hashes, and `GET /resources/<name>/<path>` returns one listed file. The `info` reply carries `res`, the count, so the launcher knows to ask.

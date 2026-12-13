@@ -1,0 +1,34 @@
+---
+title: Test bots
+description: Fill a server with fake players to test the server and the plugin.
+---
+
+`packages/apps/bots` connects fake players to a server over the normal game protocol. In game they look like real players: nametags, minimap blips and the Shift list.
+
+```sh
+pnpm bots --server rodyherrera.com --count 5 --mode walk --near YourName
+node packages/apps/bots/dist/bots.js --server 127.0.0.1:7788 --mode drive --at=-1034,22,14 --seconds 120
+```
+
+Build the single file with `pnpm --filter @vimp/bots build`. `dist/bots.js` needs only Node 22+, so it can run on the VPS next to the server. Stop with `Ctrl+C`; the bots say `bye` and leave.
+
+## Modes
+
+| Mode | What the bots do | Tests |
+|---|---|---|
+| `walk`, `run`, `sprint` | Go round a circle at that gait | animations, interpolation |
+| `idle` | Stand on a ring | nametags, blips, the player list |
+| `drive` | Pairs: one drives a circle, the other rides as passenger | vehicles, shared vehicles, `/tp` to a driver |
+| `follow` | Stay around a player; up to 3 get in their vehicle | shared vehicles from your own car |
+| `chat` | Walk and talk every 15 s | chat, rate limits |
+| `churn` | Leave after 8 to 20 s and come back | join and left lines, reconnects |
+| `chaos` | Run and sprint with jumps, then take a car and drive off | jump animation, vehicles appearing |
+
+`idle` with `--count 2000` fills the server to test load and the 2000 player cap.
+
+## Where and how
+
+- `--at=x,y,z` picks where they gather (use `=` when x is negative). Else the server's spawn point, else the player named by `--near`, else the first real player.
+- `--ped <hex>` picks the ped model. The default `0` makes the mod draw bots with your own character.
+- `--vehicle <hex>` picks the car. Without it, bots take the model of any car a real player drives.
+- `--count` (1 to 2000; above 16 the joins are not listed one by one), `--radius` (default 12 m), `--name` (prefix, default `Bot`), `--password`, `--seconds`.

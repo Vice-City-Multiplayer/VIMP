@@ -1,0 +1,77 @@
+---
+title: Wire protocol
+description: The UDP messages between the plugin and the game server (version 1).
+---
+
+JSON in UDP datagrams, default port `7788`. Every message has a `t` (type). The source of truth is `packages/shared/contracts/src/wire/messages.ts`; `packages/apps/mod/src/proto.rs` mirrors it. Clients ignore message types and fields they do not know, so old plugins keep working on new servers.
+
+## Client to server
+
+| `t` | Fields | When |
+|---|---|---|
+| `hello` | `v` (protocol version), `name`, `pw?` | Every second until `welcome`. |
+| `st` | `s` (sequence), `st` (state) | 15 Hz. |
+| `ping` | `c` (client clock, ms) | Every 2 s. |
+| `bye` | | On disconnect. |
+| `info` | `n?` (nonce) | Launchers and master lists. |
+| `chat` | `text` (1 to 120 characters, no control characters) | The player sends a chat line. A line starting with `/` that the mod does not handle is a server command. |
+
+### A state
+
+```json
+{ "p": [x, y, z], "h": 90.0, "m": "<ped model, hex>", "a": "run", "sp": 4.2,
+  "veh": { "m": "<vehicle model, hex>", "p": [x, y, z], "r": [pitch, roll, yaw], "o": 3, "s": 0 } }
+```
+
+`veh` is left out on foot. Every other field is optional.
+
+- `a`: what the player is doing on foot: `idle`, `walk`, `run`, `sprint`, `jump`, `fall`, `swim` or `climb`. Ghosts with an `a` are walked toward their position and only teleported past 3 m; without it they are placed every frame.
+- `sp`: the speed in m/s (0 to 1000).
+- `veh.s`: the seat, `-1` for the driver, `0` and up for passengers (at most 15).
+- `veh.o`: the id of the player whose vehicle this player sits in as a passenger.
+
+## Server to client
+
+| `t` | Fields |
+|---|---|
+| `welcome` | `id`, `server`, `motd`, `spawn?` (`{ p, h }`) |
+| `deny` | `reason`, an English sentence shown to the player |
+| `snap` | `pl`: `{ id, n, ...state }` of the nearest other players, at most six per datagram |
+| `join` / `left` | `id`, `name` |
+| `pong` | `c`, as the client sent it |
+| `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?`, `need?` |
+| `chat` | `id`, `name`, `text`, sent to every player including the sender |
+| `world` | `clock?`, `rate`, `weather?`, right after `welcome` and every 5 s, only when `server.json` has a `world` |
+| `sys` | `text`, a system line shown in the chat |
+
+## Rules
+
+- A player silent for 10 s is dropped. Each may send 60 messages a second.
+- States with coordinates outside ±100000, non-hex models, an unknown `a`, a seat outside −1 to 15 or unknown shapes are dropped.
+- Repeated names get a suffix: `Ana`, `ana#2`.
+- A player may chat once every 750 ms. Names and chat with control characters are dropped.
+
+## Server commands
+
+A `chat` whose text starts with `/` is never relayed: the server runs it and answers with `sys` lines. The mod keeps `/pos`, `/spawn`, `/tp` and `/help` to itself and sends any other slash command. Right after the first `welcome` the server sends `sys` lines listing its commands.
+
+## Versions
+
+`need` in `info` is the minimum VIMP version that may join: `MINIMUM_VIMP_VERSION` (0.5.0) or the `need` in `server.json` when that is higher. The launcher refuses to join a server whose `need` is above its own version with `426 Game::UpdateVIMP`.
+
+## Combat, actions and UI
+
+In progress for 0.9. New optional state fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`, `aim` and `fire`.
+
+| Client sends | Meaning |
+|---|---|
+| `hit` `{ id, w, dmg, head? }` | My game saw my shot or blow hurt player `id`'s ghost. The server checks it and forwards it. |
+| `dead` `{ by?, w? }` | I died, killed by player `by` with weapon `w` if known. |
+| `uie` `{ id, item?, closed? }` | The player picked `item` in UI menu `id`, or closed it. |
+
+| Server sends | Meaning |
+|---|---|
+| `dmg` `{ by, w, dmg, head? }` | To the victim: apply this damage. |
+| `kill` `{ id, by?, w? }` | To everyone: player `id` died. |
+| `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `revive`, `kill`. |
+| `ui` `{ op: 'set', id, el }`, `{ op: 'del', id }`, `{ op: 'clear' }` | Show, replace or remove a script UI element: `text`, `rect`, `bar`, `menu` or `toast`. Coordinates are fractions of the screen; colours are `RRGGBBAA` hex. |

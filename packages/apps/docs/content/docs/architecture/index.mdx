@@ -1,0 +1,49 @@
+---
+title: Architecture
+description: How the plugin, the game server, the master list and the launcher fit together.
+---
+
+VIMP is a pnpm monorepo. Four programs make up a running system.
+
+```mermaid
+flowchart LR
+    subgraph PC["Player's PC"]
+        L["VIMP launcher"]
+        subgraph G["GTA VI on VODKA"]
+            P["VIMP.asi plugin"]
+        end
+        L -- "connect.json: server to join" --> P
+        P -- "status.json: game state" --> L
+    end
+
+    S["Game server<br/>UDP 7788"]
+    M["Master list"]
+
+    P <-- "positions and chat (UDP)" --> S
+    S -- "announces itself (HTTPS)" --> M
+    M -. "checks it is reachable (UDP)" .-> S
+    L -- "gets the server list (HTTPS)" --> M
+    L -. "asks name and players (UDP)" .-> S
+```
+
+## Packages
+
+| Package | What it is | Port |
+|---|---|---|
+| `@vimp/mod` | The in-game plugin, a Rust `cdylib` shipped as `VIMP.asi` | none |
+| `@vimp/server` | The game server: relays player states over UDP at 15 Hz | UDP 7788 |
+| `@vimp/master` | The master list: servers announce, launchers read | 7787 |
+| `@vimp/launcher` | The desktop backend: profile, saved servers, browsing, hosting, the game link | 7790 (127.0.0.1) |
+| `@vimp/web` | The launcher window: React, Vite and Tailwind on HeroUI | 5178 in dev |
+| `@vimp/desktop` | The Electron shell with its own title bar, built into an NSIS installer | none |
+| `@vimp/landing` | The public landing page | 5179 in dev |
+| `@vimp/docs` | This site | 5180 in dev |
+| `@vimp/contracts` | The UDP wire messages, every route, error table and gateway | none |
+| `@vimp/udp` | Addresses, the JSON codec, server info queries and LAN discovery | none |
+
+## How data flows
+
+- The plugin is the only part inside the game. Joining another server while the game runs is a write to `connect.json`; the plugin re-reads it every second.
+- The launcher reads `status.json` once a second while a window is connected. A `status.json` older than five seconds means the game is not running the plugin.
+- The master lists a server only after it answered an info query over UDP.
+- `packages/shared/contracts/src/wire/messages.ts` and `packages/apps/mod/src/proto.rs` must stay identical.

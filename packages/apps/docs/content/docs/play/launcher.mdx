@@ -1,0 +1,35 @@
+---
+title: The launcher
+description: Browse servers, save favorites, host from the app and tune your settings.
+---
+
+## Server tabs
+
+The browser lists servers from three sources:
+
+- **Internet**: servers announced to the master lists you have configured.
+- **Local network**: servers answering LAN discovery.
+- **Saved**: your favorites and the last 12 servers you joined.
+
+Each row shows the name, players, version and whether it needs a password. A server that asks for a newer VIMP than yours is marked, and joining it is refused with `426 Game::UpdateVIMP` until you update. A server shipping mods shows a mods column and asks you to accept the list once per version.
+
+You can also join by address with direct join.
+
+## Hosting from the app
+
+The **Host** page runs a game server inside the launcher with the settings you choose and shows its last 60 log lines. It is good for playing with friends. For a public, always-on server use a [VPS](/docs/host).
+
+## Settings
+
+- **Nickname** and the **VODKA folder**.
+- **Name tags** on or off.
+- **Master lists**: where the Internet tab gets servers.
+- **Install checks**: whether VODKA, the plugin and ViceHook are in place.
+
+## Updates
+
+The launcher checks GitHub for the latest release and shows a banner when there is a newer version. The installer is an NSIS build from the release workflow.
+
+## Keyboard
+
+Press `G` and then `S` for Settings, `H` for Host, or `,` to jump between pages.

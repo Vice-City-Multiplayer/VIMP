@@ -5,3 +5,5 @@
 **/.env
 package
 .git
+**/.next
+**/.source
