@@ -87,6 +87,10 @@ mod id {
     pub const SET_VEHICLE_DOORS_LOCKED: u64 = 0xF8A2AA2669087595;
     pub const SET_PED_CONFIG_FLAG: u64 = 0x40BE3B9CE6EC01B3;
     pub const SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE: u64 = 0xE4B883B7859ACA96;
+    pub const SET_ENTITY_VISIBLE: u64 = 0x37B27ED0E86B4B03;
+    pub const SET_ENTITY_ALPHA: u64 = 0xE2618458F20896D4;
+    pub const IS_ENTITY_VISIBLE: u64 = 0x805BFB3500369134;
+    pub const IS_ENTITY_ON_SCREEN: u64 = 0x272487E09EC3EA2A;
 }
 
 const DOORS_UNLOCKED: i32 = 1;
@@ -204,12 +208,20 @@ pub fn set_velocity(e: Ent, v: V3) {
 pub fn make_ghost(e: Ent, is_ped: bool) {
     Call::new(id::SET_ENTITY_AS_MISSION_ENTITY).e(e).b(true).b(true).run();
     Call::new(id::SET_ENTITY_INVINCIBLE).e(e).b(true).run();
+    Call::new(id::SET_ENTITY_VISIBLE).e(e).b(true).run();
+    Call::new(id::SET_ENTITY_ALPHA).e(e).i(255).b(false).run();
     if is_ped {
         Call::new(id::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS).e(e).b(true).run();
         Call::new(id::SET_PED_CAN_RAGDOLL).e(e).b(false).run();
         Call::new(id::SET_PED_CONFIG_FLAG).e(e).i(DONT_DRAG_ME_OUT_CAR).b(true).run();
         Call::new(id::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE).e(e).i(NEVER_KNOCKED_OFF).run();
     }
+}
+pub fn visible(e: Ent) -> bool {
+    Call::new(id::IS_ENTITY_VISIBLE).e(e).run().bool()
+}
+pub fn on_screen(e: Ent) -> bool {
+    Call::new(id::IS_ENTITY_ON_SCREEN).e(e).run().bool()
 }
 pub fn put_in_vehicle(ped: Ent, veh: Ent, seat: i32) {
     Call::new(id::SET_PED_INTO_VEHICLE).e(ped).e(veh).i(seat).run();

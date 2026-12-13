@@ -55,11 +55,12 @@ struct Ghost {
     motion: Option<Action>,
     task_at: Option<Instant>,
     shared: Option<(Ent, i32)>,
+    probe_at: Option<Instant>,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None }
     }
 
     fn remove(&mut self) {
@@ -629,12 +630,23 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
                 g.ped = p;
                 g.ped_model = want;
                 g.retry_at = None;
+                g.probe_at = Some(now + Duration::from_secs(3));
+                nat::log_line(&format!("VIMP ghost {} spawned: model {want:x} at {:.1},{:.1},{:.1}", g.name, pos.x, pos.y, pos.z));
             }
             None => {
                 g.retry_at = Some(now + SPAWN_RETRY);
                 return;
             }
         }
+    }
+
+    if g.probe_at.is_some_and(|t| now >= t) {
+        g.probe_at = None;
+        let at = nat::coords(g.ped);
+        nat::log_line(&format!(
+            "VIMP ghost {} probe: exists {} visible {} on_screen {} at {:.1},{:.1},{:.1} (wanted {:.1},{:.1},{:.1})",
+            g.name, nat::exists(g.ped), nat::visible(g.ped), nat::on_screen(g.ped), at.x, at.y, at.z, pos.x, pos.y, pos.z
+        ));
     }
 
     match (&st.veh, ride) {
