@@ -58,6 +58,24 @@ describe('ListingController', () => {
         expect(await Listing.count()).toBe(0);
     });
 
+    it('lists a server under the host it declares', async () => {
+        const res = await request(ctx.app, listingRoutes.announce, { body: { port: game.port, host: 'localhost' } });
+
+        expect(res.data()).toEqual({ address: `localhost:${game.port}` });
+    });
+
+    it('refuses a declared host it cannot reach', async () => {
+        const res = await request(ctx.app, listingRoutes.announce, { body: { port: UNUSED_PORT, host: 'localhost' } });
+
+        expectError(res, 502, `Listing::Unreachable:localhost:${UNUSED_PORT}`);
+    });
+
+    it('refuses a malformed host', async () => {
+        const res = await request(ctx.app, listingRoutes.announce, { body: { port: game.port, host: 'a b/c' } });
+
+        expectError(res, 400, 'Request::ValidationFailed');
+    });
+
     it('refuses a port outside the range', async () => {
         const res = await request(ctx.app, listingRoutes.announce, { body: { port: 70000 } });
 

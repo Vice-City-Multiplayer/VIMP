@@ -14,6 +14,6 @@ export default class ListingController extends BaseController{
 
     @Route(listingRoutes.announce)
     announce(@Ip() ip: string, @Body() input: AnnounceInput){
-        return this.#listings.announce(ip, input.port);
+        return this.#listings.announce(input.host ?? ip, input.port);
     }
 }
