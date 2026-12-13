@@ -20,7 +20,19 @@ const FILES_EVERY: Duration = Duration::from_millis(1000);
 const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
-const NAMETAG_SCALE: f32 = 0.017;
+const ENTER_RANGE: f32 = 8.0;
+const RADAR_EDGE: f32 = 70.0;
+
+fn radar_edge(me: Option<V3>, at: V3) -> V3 {
+    let Some(m) = me else { return at };
+    let (dx, dy) = (at.x - m.x, at.y - m.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    if len <= RADAR_EDGE {
+        return at;
+    }
+    let k = RADAR_EDGE / len;
+    V3::new(m.x + dx * k, m.y + dy * k, at.z)
+}
 const SPAWN_LOAD_FOR: Duration = Duration::from_secs(8);
 const SPAWN_LOAD_RADIUS: f32 = 120.0;
 const RETASK_EVERY: Duration = Duration::from_millis(250);
@@ -525,7 +537,8 @@ impl App {
         let hosts = self.hosts();
         for id in ids {
             let Some(s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
-            self.update_blip(id, V3::from_arr(s.st.p));
+            let blip_at = radar_edge(me, V3::from_arr(s.st.p));
+            self.update_blip(id, blip_at);
             let fallback = self.local_model;
             let mut spawned = self.spawned_this_tick;
             let g = self.ghosts.get_mut(&id).unwrap();
