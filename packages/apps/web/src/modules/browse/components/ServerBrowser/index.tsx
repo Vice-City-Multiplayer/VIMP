@@ -4,11 +4,9 @@ import DirectJoin from '@/modules/browse/components/DirectJoin';
 import PasswordDialog from '@/modules/browse/components/PasswordDialog';
 import ServerDetails from '@/modules/browse/components/ServerDetails';
 import ServerList from '@/modules/browse/components/ServerList';
-import ViewTabs from '@/modules/browse/components/ViewTabs';
+import ViewSelect from '@/modules/browse/components/ViewSelect';
 import { JoinTarget, useJoin } from '@/modules/browse/hooks/use-join';
 import { countIn, filterServers, ServerView, serverViews } from '@/modules/browse/utils/servers';
-import Bar from '@/shared/components/Bar';
-import Crumb from '@/shared/components/Crumb';
 import Search from '@/shared/components/Search';
 import Tool from '@/shared/components/Tool';
 import { BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
@@ -90,19 +88,16 @@ const ServerBrowser = ({ source }: ServerBrowserProps) => {
     return (
         <div className='flex min-h-0 flex-1'>
             <section aria-label={place.label} className='flex min-w-0 flex-1 flex-col'>
-                <Bar
-                    actions={(
-                        <>
-                            <Search value={search} label='Search servers' inputRef={searchRef} onChange={(value) => { setSearch(value); setFocus(-1); }} />
-                            <Tool icon={RefreshCw} hint='Refresh (R)' isDisabled={browse.fetching} iconClass={browse.fetching ? 'animate-spin' : ''} onPress={browse.reload} />
-                            <DirectJoin onJoin={start} />
-                        </>
-                    )}
-                >
-                    <Crumb icon={place.icon} label={place.label} count={browse.data === null ? '' : String(all.length)} />
-                    <span className='w-2' />
-                    <ViewTabs value={view} options={views} onChange={(next) => { setView(next); setFocus(-1); }} />
-                </Bar>
+                <header className='grid h-11 shrink-0 grid-cols-[1fr_minmax(0,26rem)_1fr] items-center gap-3 border-b border-line px-3'>
+                    <div className='flex min-w-0 items-center'>
+                        <ViewSelect value={view} options={views} onChange={(next) => { setView(next); setFocus(-1); }} />
+                    </div>
+                    <Search value={search} label='Search servers' inputRef={searchRef} onChange={(value) => { setSearch(value); setFocus(-1); }} />
+                    <div className='flex min-w-0 items-center justify-end gap-1'>
+                        <Tool icon={RefreshCw} hint='Refresh (R)' isDisabled={browse.fetching} iconClass={browse.fetching ? 'animate-spin' : ''} onPress={browse.reload} />
+                        <DirectJoin onJoin={start} />
+                    </div>
+                </header>
                 {(browse.data?.problems ?? []).map((problem) => (
                     <div key={problem} role='alert' className='flex h-9 shrink-0 items-center gap-2 border-b border-line px-4 text-[12.5px] text-warning'>
                         <TriangleAlert className='size-3.5 shrink-0' aria-hidden='true' />
