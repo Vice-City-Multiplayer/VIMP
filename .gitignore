@@ -1,0 +1,12 @@
+# Rust
+client/target/
+
+# TypeScript
+ts/node_modules/
+ts/dist/
+
+# Build output
+package/
+
+# Local notes
+*.log
