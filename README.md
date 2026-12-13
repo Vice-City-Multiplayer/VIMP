@@ -42,6 +42,9 @@ want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods
 In game, `/tp <name>` takes you to a player, or into their vehicle as a passenger when they are driving.
 `/help` lists every command.
 
+To test a server alone, `pnpm bots --server <host> --mode walk --near <your name>` fills it with bots; see
+[docs/bots.md](docs/bots.md).
+
 Leave `masters` as it is: it is the central list the launcher uses by default to find servers, so changing it hides
 your server from players.
 
