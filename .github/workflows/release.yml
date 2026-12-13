@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Read the version from the tag
+        shell: pwsh
+        run: echo "VERSION=$('${{ github.event.release.tag_name }}'.TrimStart('v'))" >> $env:GITHUB_ENV
+
+      - name: Build the runtime
+        shell: pwsh
+        run: ./scripts/package.ps1
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          pnpm --filter @sixm/desktop build
+          pnpm --filter @sixm/desktop exec electron-builder --win --publish never "-c.extraMetadata.version=$env:VERSION"
+
+      - name: Attach the files to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe") + (Get-ChildItem package/SixM-*.zip).FullName
+          gh release upload "${{ github.event.release.tag_name }}" @files --clobber
