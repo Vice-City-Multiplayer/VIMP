@@ -38,3 +38,26 @@ Leave `masters` as it is: it is the central list the launcher uses by default to
 your server from players.
 
 Your server shows up in the **Internet** tab of every player.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph PC["Player's PC"]
+        L["SixM launcher"]
+        subgraph G["GTA VI on VODKA"]
+            P["SixM.asi plugin"]
+        end
+        L -- "connect.json: server to join" --> P
+        P -- "status.json: game state" --> L
+    end
+
+    S["Game server<br/>UDP 7788"]
+    M["Master list"]
+
+    P <-- "positions and chat (UDP)" --> S
+    S -- "announces itself (HTTPS)" --> M
+    M -. "checks it is reachable (UDP)" .-> S
+    L -- "gets the server list (HTTPS)" --> M
+    L -. "asks name and players (UDP)" .-> S
+```
