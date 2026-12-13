@@ -684,10 +684,10 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
                 }
             }
             if !g.veh.is_null() {
-                if !g.seated {
+                if nat::ped_in_seat(g.veh, seat) != g.ped {
                     nat::put_in_vehicle(g.ped, g.veh, seat);
-                    g.seated = true;
                 }
+                g.seated = true;
                 nat::set_coords(g.veh, vp);
                 nat::set_rotation(g.veh, V3::from_arr(v.r));
                 nat::set_velocity(g.veh, vel);
