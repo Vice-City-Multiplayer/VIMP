@@ -2,6 +2,7 @@ mod cfg;
 mod chat;
 mod element;
 mod game;
+mod host;
 mod hud;
 mod input;
 mod interp;
@@ -30,6 +31,16 @@ extern "system" {
     fn DisableThreadLibraryCalls(module: *mut c_void) -> i32;
 }
 
+fn select() -> Option<Box<dyn host::Host>> {
+    match host::vicehook::load() {
+        Ok(h) => Some(Box::new(h)),
+        Err(e) => {
+            cfg::Files::new(data_dir()).log(&e.to_string());
+            None
+        }
+    }
+}
+
 fn data_dir() -> PathBuf {
     let mut buf = vec![0u16; 1024];
     let n = unsafe { GetModuleFileNameW(MODULE.load(Ordering::Relaxed) as *mut c_void, buf.as_mut_ptr(), buf.len() as u32) };
@@ -42,9 +53,12 @@ extern "C" fn script_main() {
     let mut app = match catch_unwind(|| game::App::new(data_dir())) {
         Ok(a) => a,
         Err(_) => loop {
-            unsafe { vh::scriptWait(1000) };
+            host::current().script_wait(1000);
         },
     };
+    for line in host::handshake_lines(host::current()) {
+        app.log(&line);
+    }
     loop {
         if catch_unwind(AssertUnwindSafe(|| app.tick())).is_err() {
             app.panics += 1;
@@ -52,11 +66,11 @@ extern "C" fn script_main() {
             if app.panics >= 20 {
                 app.log("too many errors: VIMP stops until the game restarts");
                 loop {
-                    unsafe { vh::scriptWait(1000) };
+                    host::current().script_wait(1000);
                 }
             }
         }
-        unsafe { vh::scriptWait(0) };
+        host::current().script_wait(0);
     }
 }
 
@@ -68,12 +82,13 @@ extern "system" fn DllMain(module: *mut c_void, reason: u32, _reserved: *mut c_v
     match reason {
         PROCESS_ATTACH => {
             MODULE.store(module as usize, Ordering::Relaxed);
-            unsafe {
-                DisableThreadLibraryCalls(module);
-                vh::scriptRegister(module, script_main);
+            unsafe { DisableThreadLibraryCalls(module) };
+            if let Some(h) = select() {
+                host::install(h);
+                host::current().script_register(module, script_main);
             }
         }
-        PROCESS_DETACH => unsafe { vh::scriptUnregister(module) },
+        PROCESS_DETACH => host::current().script_unregister(module),
         _ => {}
     }
     1

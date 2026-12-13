@@ -1,13 +1,14 @@
 # The plugin
 
 `packages/apps/mod` is a Rust `cdylib` that ViceHook (VODKA's ScriptHook-style loader) loads from `<VODKA>\mods`.
-It links ViceHook with `raw-dylib` and the static CRT, so the DLL needs nothing else on the player's PC.
+It resolves ViceHook's exports at load time (a missing or old ViceHook logs a line and leaves the mod inactive) and uses the static CRT, so the DLL needs nothing else on the player's PC. Hosts: see `docs/hosts.md`.
 
 ## Layout
 
 ```
 src/lib.rs      DllMain: scriptRegister(script_main); the loop catches panics and gives up after 20
-src/vh.rs       ViceHook's exports, stubbed under cfg(test)
+src/host/       the Host trait, the ViceHook binding (host/vicehook.rs) and a fake host for tests
+src/vh.rs       re-export of Ent
 src/nat.rs      typed wrappers over the natives the plugin uses (ids from ViceHook's NativeDB)
 src/game.rs     the tick: files, local state, network, ghosts, name tags
 src/net.rs      non-blocking UDP: hello until welcomed, pings, loss after 10 s

@@ -586,8 +586,8 @@ impl App {
         let can_spawn = nat::can_spawn();
         if !can_spawn && !self.ghosts.is_empty() && !self.warned_build {
             self.warned_build = true;
-            self.log("this game build is not 1.0.2.1: ViceHook cannot spawn players");
-            nat::notify("VIMP: this game build cannot spawn players (1.0.2.1 is required)");
+            self.log(&crate::host::spawn_warning(crate::host::current()));
+            nat::notify("VIMP: this game build cannot spawn players");
         }
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
         let hosts = self.hosts();
