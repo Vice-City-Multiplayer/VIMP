@@ -12,4 +12,7 @@ export default class SavedServer extends BaseModel{
 
     @Column({ type: 'datetime', nullable: true })
     joinedAt!: Date | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    acceptedMods!: string | null;
 }
