@@ -127,6 +127,18 @@ entries at most per datagram. Positions are rounded to 0.1 m. The period is 2 s 
 crowd to keep the roster under about 8000 datagrams a second (about 5 s at 1000 players, 20 s at 2000). Clients use
 it for the player list, `/tp` and map blips of players that have no `snap` state; a `snap` always wins over it.
 
+### Client behaviour: roster
+
+The mod keeps every roster entry in memory and drops one that no roster datagram refreshed for three periods (at least
+6 s) or that a `left` message named; it skips its own id and clears everything on `welcome` and on disconnect. An older
+generation never overwrites a newer entry. The Shift player list shows every known player (the `snap` players merged
+with the roster), nearest first with you pinned on top, headed by the total count; while Shift is held PageUp and
+PageDown (8 rows) or Up and Down (1 row) scroll it, and no key is swallowed. `/tp <name or id>` also matches roster
+players; a player without `snap` state is reached at the roster position, 1 m up, with the line "Teleporting to Name
+(far away)", and once the player's `snap` state arrives it behaves as usual. Roster players that have no `snap` state
+get a minimap blip, limited to the 64 nearest to you, refreshed twice a second and removed when the player leaves the
+roster or starts arriving in `snap`.
+
 ## Combat, actions and UI (0.9)
 
 New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`,
