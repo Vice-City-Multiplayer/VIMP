@@ -50,3 +50,15 @@ A state:
   past eight servers per address.
 - `GET /listings` → `{ "data": [{ "address", "name", "desc", "players", "max", "version", "locked", "seenAt" }] }`,
   only servers seen in the last 90 s.
+
+## Server mods (HTTP on the game port, TCP)
+
+Only served when the server's `resources` folder has at least one resource; `info` carries `res`, their count.
+
+- `GET /resources`: `{ "resources": [{ "name", "version", "files": [{ "path", "sha256", "size" }] }] }`.
+- `GET /resources/<name>/<path>`: one listed file; anything else is `404`.
+
+The launcher hashes the list, asks the player to accept it once per hash, downloads files into
+`%APPDATA%\SixM\resources\<sha256>` (checked against the digest) and copies them into `VODKA\mods` with the game
+closed. The player's other `.asi` files move to `mods\.sixm-disabled` and come back when the game closes or the player
+leaves; `mods\SixM\mods-state.json` records what moved.
