@@ -4,7 +4,7 @@ import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
-import { snapshotsFor } from './snapshots';
+import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
 import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
@@ -16,6 +16,7 @@ import { performance } from 'node:perf_hooks';
 export const RELAY_VERSION = '0.8.1';
 
 const TICK_HZ = 15;
+const INFO_NAMES = 64;
 const SWEEP_MS = 1000;
 const SILENCE_LIMIT_MS = 10_000;
 const MESSAGES_PER_SECOND = 60;
@@ -42,6 +43,8 @@ export default class GameServer{
     #resources: ResourceHost;
     #world: WorldClock;
     #timers: NodeJS.Timeout[] = [];
+    #ticks = 0;
+    #snapshots = new Snapshots();
     #port = 0;
     #votes = new VoteKick({
         announce: (text) => this.#broadcast({ t: 'sys', text }),
@@ -106,7 +109,7 @@ export default class GameServer{
             ver: RELAY_VERSION,
             proto: PROTOCOL_VERSION,
             pw: this.#settings.password !== '',
-            names: this.names,
+            names: this.names.slice(0, INFO_NAMES),
             need: higherVersion(MINIMUM_SIXM_VERSION, this.#settings.need ?? MINIMUM_SIXM_VERSION),
             ...(this.#resources.count > 0 ? { res: this.#resources.count } : {})
         };
@@ -227,8 +230,9 @@ export default class GameServer{
 
     #tick(){
         const players = this.#roster.players;
-        for(const recipient of players){
-            for(const packet of snapshotsFor(recipient, players)) this.#send(packet, recipient.host, recipient.port);
+        this.#ticks = (this.#ticks + 1) >>> 0;
+        for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks)){
+            for(const packet of packets) this.#socket.send(packet, recipient.port, recipient.host);
         }
     }
 }

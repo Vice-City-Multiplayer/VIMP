@@ -1,0 +1,68 @@
+import { Player } from '../contracts/player';
+import Snapshots, { CELL_METERS, FAR_EVERY_TICKS, FAR_PLAYERS, Interest, NEAR_PLAYERS, RESELECT_TICKS, snapshotsFor } from '../services/snapshots';
+import { describe, expect, it } from 'vitest';
+
+const at = (id: number, x: number, y: number): Player => ({
+    id, key: `k${id}`, name: `P${id}`, host: '10.0.0.1', port: 7000 + id, seenAt: 0, lastSeq: 0, tokens: 0, chattedAt: 0,
+    state: { p: [x, y, 0], h: 0, m: '1' }
+});
+
+const idsOf = (packets: ReturnType<typeof snapshotsFor>) => packets.flatMap((packet) => packet.pl.map((player) => player.id));
+
+describe('snapshot interest', () => {
+    it('sends the nearest players first and never the recipient', () => {
+        const players = [at(1, 0, 0), at(2, 50, 0), at(3, 10, 0), at(4, 5000, 0)];
+
+        expect(idsOf(snapshotsFor(players[0], players, 1))).toEqual([3, 2]);
+    });
+
+    it('sends the nearest every tick and the next ring every few ticks', () => {
+        const players = Array.from({ length: 200 }, (_, index) => at(index + 1, index, 0));
+        const me = players[0];
+
+        expect(idsOf(snapshotsFor(me, players, 1))).toHaveLength(NEAR_PLAYERS);
+        expect(idsOf(snapshotsFor(me, players, FAR_EVERY_TICKS))).toHaveLength(NEAR_PLAYERS + FAR_PLAYERS);
+        expect(idsOf(snapshotsFor(me, players, 1)).slice(0, 3)).toEqual([2, 3, 4]);
+    });
+
+    it('fits six players per packet', () => {
+        const players = Array.from({ length: 14 }, (_, index) => at(index + 1, index, 0));
+
+        expect(snapshotsFor(players[0], players, 1).map((packet) => packet.pl.length)).toEqual([6, 6, 1]);
+    });
+
+    it('finds players across cell borders', () => {
+        const players = [at(1, CELL_METERS - 1, 0), at(2, CELL_METERS + 1, 0), at(3, -1, -1)];
+
+        expect(new Interest(players).nearest(players[0], 5).map((player) => player.id)).toEqual([2, 3]);
+    });
+
+    it('still sends some players to a recipient without a position', () => {
+        const players = [{ ...at(1, 0, 0), state: null }, at(2, 0, 0), { ...at(3, 0, 0), state: null }];
+
+        expect(idsOf(snapshotsFor(players[0], players, 1))).toEqual([2]);
+    });
+
+    it('handles 2000 players fast enough for a 15 Hz tick', () => {
+        const players = Array.from({ length: 2000 }, (_, index) => at(index + 1, (index * 7919) % 6000, (index * 104729) % 6000));
+        const snapshots = new Snapshots();
+        snapshots.plan(players, 0);
+        const started = performance.now();
+        let packets = 0;
+        for(let tick = 1; tick <= 15; tick++) for(const [, each] of snapshots.plan(players, tick)) packets += each.length;
+        expect(packets).toBeGreaterThan(0);
+        expect((performance.now() - started) / 15).toBeLessThan(40);
+    });
+
+    it('plans the same picks as JSON packets and refreshes them over a few ticks', () => {
+        const players = [at(1, 0, 0), at(2, 50, 0), at(3, 10, 0)];
+        const snapshots = new Snapshots();
+        const ids = (tick: number) => JSON.parse(snapshots.plan(players, tick)[0][1][0]).pl.map((player: { id: number }) => player.id);
+
+        expect(ids(1)).toEqual([3, 2]);
+        players[2] = at(3, 900, 0);
+        let tick = 2;
+        while((1 + tick) % RESELECT_TICKS !== 0) expect(ids(tick++)).toEqual([3, 2]);
+        expect(ids(tick)).toEqual([2, 3]);
+    });
+});
