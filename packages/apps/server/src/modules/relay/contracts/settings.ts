@@ -10,6 +10,7 @@ export interface RelaySettings{
     password: string & tags.MaxLength<64>;
     masters: (string & tags.Pattern<'^https?://[^\\s]+$'>)[];
     publicHost: string & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]*$'>;
+    resources: string & tags.MaxLength<260>;
 }
 
 export type RelayLog = (line: string) => void;

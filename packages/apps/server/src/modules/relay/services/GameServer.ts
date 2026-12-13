@@ -1,6 +1,7 @@
 import { Player } from '../contracts/player';
 import { RelayLog, RelaySettings } from '../contracts/settings';
 import Announcer from './Announcer';
+import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
@@ -27,6 +28,7 @@ export default class GameServer{
     #socket = dgram.createSocket('udp4');
     #roster = new Roster();
     #announcer: Announcer;
+    #resources: ResourceHost;
     #timers: NodeJS.Timeout[] = [];
     #port = 0;
 
@@ -34,6 +36,7 @@ export default class GameServer{
         this.#settings = settings;
         this.#log = log;
         this.#announcer = new Announcer(settings, log);
+        this.#resources = new ResourceHost(settings.resources, log);
     }
 
     get port(){
@@ -48,10 +51,11 @@ export default class GameServer{
         return new Promise((resolve, reject) => {
             this.#socket.once('error', reject);
             this.#socket.on('message', (packet, remote) => this.#receive(packet, remote.address, remote.port));
-            this.#socket.bind(this.#settings.port, this.#settings.host, () => {
+            this.#socket.bind(this.#settings.port, this.#settings.host, async () => {
                 this.#socket.off('error', reject);
                 this.#socket.on('error', (error) => this.#log(`socket error: ${error.message}`));
                 this.#port = this.#socket.address().port;
+                await this.#resources.start(this.#settings.host, this.#port);
                 this.#timers.push(setInterval(() => this.#tick(), Math.round(1000 / TICK_HZ)));
                 this.#timers.push(setInterval(() => this.#sweep(), SWEEP_MS));
                 this.#announcer.start(this.#port);
@@ -61,11 +65,12 @@ export default class GameServer{
         });
     }
 
-    stop(): Promise<void>{
+    async stop(): Promise<void>{
         this.#announcer.stop();
         for(const timer of this.#timers) clearInterval(timer);
         this.#timers = [];
-        return new Promise((resolve) => this.#socket.close(() => resolve()));
+        await this.#resources.stop();
+        await new Promise<void>((resolve) => this.#socket.close(() => resolve()));
     }
 
     info(n?: number): InfoMessage{
@@ -79,7 +84,8 @@ export default class GameServer{
             ver: RELAY_VERSION,
             proto: PROTOCOL_VERSION,
             pw: this.#settings.password !== '',
-            names: this.names
+            names: this.names,
+            res: this.#resources.count
         };
     }
 
