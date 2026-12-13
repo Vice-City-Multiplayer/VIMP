@@ -1,3 +1,4 @@
+import { CONFIG_FILE, serverFilesOf } from '../../scripting/services/definition';
 import { RelayLog } from '../contracts/settings';
 import { isSafePath, Resource, RESOURCE_FILE, ResourceManifest, RESOURCES_PATH } from '@vimp/contracts/resources/domain';
 import { createHash } from 'node:crypto';
@@ -39,13 +40,16 @@ export const scanResources = (root: string, log: RelayLog): { manifest: Resource
             continue;
         }
         const dir = join(root, entry.name);
+        const hidden = new Set(serverFilesOf(dir));
+        if(hidden.size > 0) hidden.add(CONFIG_FILE);
         const files = filesUnder(dir)
             .map((path) => ({ path, inside: relative(dir, path).split(sep).join('/') }))
-            .filter(({ inside }) => inside !== RESOURCE_FILE && isSafePath(inside))
+            .filter(({ inside }) => inside !== RESOURCE_FILE && !hidden.has(inside) && isSafePath(inside))
             .map(({ path, inside }) => {
                 paths.set(`${entry.name}/${inside}`, path);
                 return { path: inside, sha256: digestOf(path), size: statSync(path).size };
             });
+        if(hidden.size > 0 && files.length === 0) continue;
         resources.push({ name: entry.name, version: versionOf(dir), files });
     }
     return { manifest: { resources }, paths };

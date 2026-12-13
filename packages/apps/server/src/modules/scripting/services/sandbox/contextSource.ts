@@ -1,0 +1,321 @@
+export const CONTEXT_SOURCE = String.raw`(function(native, initJson){
+'use strict';
+const init = JSON.parse(initJson);
+const send = (message) => { native(JSON.stringify(message)); };
+const MAX_TIMERS = 256;
+const listeners = new Map();
+const commands = new Map();
+const players = new Map();
+const timers = new Map();
+const store = init.storage;
+let timerSeq = 0;
+
+const render = (value) => {
+    if(typeof value === 'string') return value;
+    if(value instanceof Error) return String(value.stack || value.message);
+    try{
+        const json = JSON.stringify(value);
+        return json === undefined ? String(value) : json;
+    }catch{
+        return String(value);
+    }
+};
+
+const report = (error) => {
+    send({ op: 'log', level: 'error', text: render(error) });
+};
+
+const clone = (value) => {
+    const json = JSON.stringify(value);
+    return json === undefined ? undefined : JSON.parse(json);
+};
+
+const hex = (value) => {
+    if(typeof value === 'number') return Math.trunc(value >>> 0).toString(16);
+    return String(value).replace(/^0x/i, '');
+};
+
+const apply = (player, snapshot) => {
+    player.id = snapshot.id;
+    player.name = snapshot.name;
+    player.position = snapshot.position;
+    player.heading = snapshot.heading;
+    player.model = snapshot.model;
+    player.health = snapshot.health;
+    player.armour = snapshot.armour;
+    player.weapon = snapshot.weapon;
+    player.dead = snapshot.dead;
+    player.vehicle = snapshot.vehicle;
+};
+
+class PlayerUi{
+    #id;
+
+    constructor(id){
+        this.#id = id;
+    }
+
+    set(id, element){
+        send({ op: 'ui', id: this.#id, message: { t: 'ui', op: 'set', id: String(id), el: clone(element) } });
+    }
+
+    remove(id){
+        send({ op: 'ui', id: this.#id, message: { t: 'ui', op: 'del', id: String(id) } });
+    }
+
+    clear(){
+        send({ op: 'ui', id: this.#id, message: { t: 'ui', op: 'clear' } });
+    }
+
+    menu(id, title, items, selected){
+        this.set(id, { k: 'menu', title: String(title), items: Array.from(items, String), sel: selected });
+    }
+
+    toast(text, ms, color){
+        this.set('toast', { k: 'toast', text: String(text), ms, color });
+    }
+}
+
+class Player{
+    #ui;
+
+    constructor(snapshot){
+        apply(this, snapshot);
+        this.#ui = new PlayerUi(snapshot.id);
+    }
+
+    get ui(){
+        return this.#ui;
+    }
+
+    #act(action){
+        send({ op: 'act', id: this.id, action });
+    }
+
+    message(text){
+        send({ op: 'msg', id: this.id, text: String(text) });
+    }
+
+    notify(text){
+        this.#act({ a: 'notify', text: String(text) });
+    }
+
+    teleport(x, y, z, heading){
+        this.#act({ a: 'tp', p: [x, y, z], h: heading });
+    }
+
+    setHealth(hp){
+        this.#act({ a: 'health', hp });
+    }
+
+    setArmour(armour){
+        this.#act({ a: 'health', ar: armour });
+    }
+
+    giveWeapon(weapon, ammo){
+        this.#act({ a: 'weapon', w: hex(weapon), ammo: ammo === undefined ? 100 : ammo, equip: true });
+    }
+
+    removeWeapons(){
+        this.#act({ a: 'strip' });
+    }
+
+    freeze(on){
+        this.#act({ a: 'freeze', on: on === undefined ? true : Boolean(on) });
+    }
+
+    spawnVehicle(model, position, heading){
+        this.#act({ a: 'vehicle', m: hex(model), p: position, h: heading });
+    }
+
+    revive(position, heading){
+        this.#act({ a: 'revive', p: position, h: heading });
+    }
+
+    kill(){
+        this.#act({ a: 'kill' });
+    }
+
+    kick(reason){
+        send({ op: 'kick', id: this.id, reason: reason === undefined ? 'Kicked' : String(reason) });
+    }
+
+    toJSON(){
+        return { id: this.id, name: this.name };
+    }
+}
+
+const upsert = (snapshot) => {
+    const known = players.get(snapshot.id);
+    if(known !== undefined){
+        apply(known, snapshot);
+        return known;
+    }
+    const created = new Player(snapshot);
+    players.set(snapshot.id, created);
+    return created;
+};
+
+const sync = (snapshots) => {
+    const alive = new Set();
+    for(const snapshot of snapshots){
+        alive.add(snapshot.id);
+        upsert(snapshot);
+    }
+    for(const id of Array.from(players.keys())){
+        if(!alive.has(id)) players.delete(id);
+    }
+};
+
+const revive = (value) => {
+    if(value !== null && typeof value === 'object' && !Array.isArray(value) && value.__player !== undefined) return upsert(value.__player);
+    return value;
+};
+
+const fire = (event, args) => {
+    for(const handler of Array.from(listeners.get(event) || [])){
+        try{
+            handler(...args);
+        }catch(error){
+            report(error);
+        }
+    }
+};
+
+const find = (key) => {
+    if(typeof key === 'number') return players.get(key);
+    const text = String(key);
+    if(/^[0-9]+$/.test(text) && players.has(Number(text))) return players.get(Number(text));
+    const lower = text.toLowerCase();
+    const all = Array.from(players.values());
+    const exact = all.find((player) => player.name.toLowerCase() === lower);
+    if(exact !== undefined) return exact;
+    const partial = all.filter((player) => player.name.toLowerCase().startsWith(lower));
+    return partial.length === 1 ? partial[0] : undefined;
+};
+
+const addTimer = (callback, ms, repeat, extra) => {
+    if(typeof callback !== 'function') throw new TypeError('timer callback must be a function');
+    if(timers.size >= MAX_TIMERS) throw new Error('too many timers');
+    const id = ++timerSeq;
+    timers.set(id, { callback, extra, repeat });
+    send({ op: 'timer', id, ms: Number(ms) || 0, repeat });
+    return id;
+};
+
+const clearTimer = (id) => {
+    if(timers.delete(id)) send({ op: 'clear', id });
+};
+
+const storage = {
+    get: (key) => (Object.prototype.hasOwnProperty.call(store, String(key)) ? clone(store[String(key)]) : undefined),
+    set: (key, value) => {
+        const json = JSON.stringify(value);
+        if(json === undefined){
+            delete store[String(key)];
+            send({ op: 'store', key: String(key), value: null });
+            return;
+        }
+        store[String(key)] = JSON.parse(json);
+        send({ op: 'store', key: String(key), value: json });
+    },
+    delete: (key) => {
+        delete store[String(key)];
+        send({ op: 'store', key: String(key), value: null });
+    },
+    keys: () => Object.keys(store)
+};
+
+const vimp = {
+    resource: Object.freeze({ name: init.name }),
+    on: (event, handler) => {
+        if(typeof handler !== 'function') throw new TypeError('handler must be a function');
+        const key = String(event);
+        if(!listeners.has(key)) listeners.set(key, new Set());
+        listeners.get(key).add(handler);
+    },
+    off: (event, handler) => {
+        const set = listeners.get(String(event));
+        if(set !== undefined) set.delete(handler);
+    },
+    emit: (event, ...args) => {
+        send({ op: 'emit', name: String(event), args: args.map(clone) });
+    },
+    registerCommand: (name, handler, options) => {
+        if(typeof handler !== 'function') throw new TypeError('handler must be a function');
+        const key = String(name).toLowerCase().replace(/^\//, '');
+        commands.set(key, handler);
+        send({ op: 'command', name: key, help: options && options.help ? String(options.help) : '' });
+    },
+    players: () => Array.from(players.values()),
+    getPlayer: (key) => find(key),
+    broadcast: (text) => { send({ op: 'broadcast', text: String(text) }); },
+    setTime: (time, speed) => { send({ op: 'world', change: { time: String(time), speed } }); },
+    setWeather: (name) => { send({ op: 'world', change: { weather: String(name) } }); },
+    getConfig: (name) => {
+        const config = init.configs[name === undefined ? init.name : String(name)];
+        return config === undefined ? null : clone(config);
+    },
+    storage: Object.freeze(storage)
+};
+
+const write = (level) => (...args) => { send({ op: 'log', level, text: args.map(render).join(' ') }); };
+
+const scope = globalThis;
+const expose = (key, value) => {
+    Object.defineProperty(scope, key, { value, writable: false, configurable: false, enumerable: true });
+};
+
+expose('vimp', Object.freeze(vimp));
+expose('console', Object.freeze({ log: write('log'), info: write('log'), warn: write('warn'), error: write('error'), debug: write('log') }));
+expose('setTimeout', (callback, ms, ...extra) => addTimer(callback, ms, false, extra));
+expose('setInterval', (callback, ms, ...extra) => addTimer(callback, ms, true, extra));
+expose('clearTimeout', clearTimer);
+expose('clearInterval', clearTimer);
+Object.freeze(Error);
+Object.freeze(Error.prototype);
+
+const dispatch = (raw) => {
+    const message = JSON.parse(raw);
+    if(message.k === 'timer'){
+        const timer = timers.get(message.id);
+        if(timer === undefined) return '{}';
+        if(!timer.repeat) timers.delete(message.id);
+        try{
+            timer.callback(...timer.extra);
+        }catch(error){
+            report(error);
+        }
+        return '{}';
+    }
+    if(message.k === 'tick'){
+        sync(message.players);
+        fire('tick', [message.dt]);
+        return '{}';
+    }
+    if(message.players !== undefined) for(const snapshot of message.players) upsert(snapshot);
+    const args = message.args.map(revive);
+    let cancelled = false;
+    const cancel = () => { cancelled = true; };
+    if(message.cancellable){
+        fire(message.ev, [...args, cancel]);
+        if(message.ev === 'playerCommand' && !cancelled){
+            const command = commands.get(args[1]);
+            if(command !== undefined){
+                cancelled = true;
+                try{
+                    command(args[0], args[2], args[1]);
+                }catch(error){
+                    report(error);
+                }
+            }
+        }
+    }else{
+        fire(message.ev, args);
+    }
+    if(message.ev === 'playerLeave') players.delete(args[0].id);
+    return cancelled ? '{"c":true}' : '{}';
+};
+
+return dispatch;
+})`;
