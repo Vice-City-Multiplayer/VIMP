@@ -1,0 +1,50 @@
+---
+title: Events
+description: What a script can react to, and how to cancel the default handling.
+---
+
+Use `vimp.on(event, handler)` to listen and `vimp.off(event, handler)` to stop.
+
+```js
+vimp.on('playerChat', (player, text, cancel) => {
+    if(text.includes('spoiler')){
+        cancel();
+        player.message('Please keep spoilers out of chat.');
+    }
+});
+```
+
+## Built-in events
+
+| Event | Handler arguments |
+|---|---|
+| `playerJoin` | `(player)` |
+| `playerLeave` | `(player, why)` |
+| `playerChat` | `(player, text, cancel)`. Cancel hides the message. |
+| `playerCommand` | `(player, name, args, cancel)`. `name` is lower case without the slash; `args` is an array of words. |
+| `playerHit` | `(attacker, victim, weapon, damage, head)`. `attacker` can be `null`. |
+| `playerDeath` | `(victim, killer, weapon)`. `killer` and `weapon` can be `null`. |
+| `playerUiEvent` | `(player, id, item, closed)`. `item` is the chosen menu index, `null` when closed. |
+| `tick` | `(dt)` in milliseconds since the previous tick. At most one is in flight per resource. |
+| `resourceStart` | `(name)` for every resource that starts, itself included. |
+| `resourceStop` | `(name)` before a resource stops, itself included. |
+
+## Cancelling
+
+`playerChat` and `playerCommand` get a `cancel` function as their last argument. Call it to stop the default handling.
+
+<Callout type="warn">
+  Cancelling is synchronous. A handler that cancels after an `await` or a timer is too late: the server waits at most 500 ms for scripts before it applies the default.
+</Callout>
+
+## Custom events
+
+Any other name is a custom event raised with `vimp.emit(name, ...args)`. It reaches every resource, so resources can talk to each other. Arguments must be JSON-serialisable, and built-in event names are refused.
+
+```js
+vimp.emit('score:changed', player.id, 10);
+
+vimp.on('score:changed', (id, score) => {
+    console.log(id, score);
+});
+```

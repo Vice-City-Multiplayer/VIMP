@@ -42,6 +42,7 @@ JSON in UDP datagrams, default port `7788`. Every message has a `t` (type). The 
 | `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?`, `need?` |
 | `chat` | `id`, `name`, `text`, sent to every player including the sender |
 | `world` | `clock?`, `rate`, `weather?`, right after `welcome` and every 5 s, only when `server.json` has a `world` |
+| `roster` | `g`, `ms`, `n`, `o`, `pl`: every player's id, name and position, see below |
 | `sys` | `text`, a system line shown in the chat |
 
 ## Rules
@@ -59,9 +60,20 @@ A `chat` whose text starts with `/` is never relayed: the server runs it and ans
 
 `need` in `info` is the minimum VIMP version that may join: `MINIMUM_VIMP_VERSION` (0.5.0) or the `need` in `server.json` when that is higher. The launcher refuses to join a server whose `need` is above its own version with `426 Game::UpdateVIMP`.
 
+## Roster
+
+`snap` carries the nearest players with their full state. Every client also learns about all players through `roster`: `{ t: 'roster', g, ms, n, o, pl }`.
+
+- `pl` is a slice of `[id, name, x, y, z]` entries sorted by id, with positions rounded to 0.1 m. At most 40 entries fit in a datagram.
+- `o` is the index of the first entry, `n` the total number of players and `g` the roster generation, which grows with each full send.
+- `ms` is how often the server repeats the whole roster. A client drops an entry it has not seen for about three periods.
+- The period is 2 s up to 200 players and grows with the crowd to keep the roster under about 8000 datagrams a second: about 5 s at 1000 players and 20 s at 2000.
+
+The plugin uses it for the Shift player list, `/tp` and minimap blips of players that have no `snap` state. A `snap` always wins over a roster entry, and an older generation never overwrites a newer one.
+
 ## Combat, actions and UI
 
-In progress for 0.9. New optional state fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`, `aim` and `fire`.
+New optional state fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`, `aim` and `fire`.
 
 | Client sends | Meaning |
 |---|---|
@@ -75,3 +87,10 @@ In progress for 0.9. New optional state fields: `hp` and `ar` (health and armour
 | `kill` `{ id, by?, w? }` | To everyone: player `id` died. |
 | `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `revive`, `kill`. |
 | `ui` `{ op: 'set', id, el }`, `{ op: 'del', id }`, `{ op: 'clear' }` | Show, replace or remove a script UI element: `text`, `rect`, `bar`, `menu` or `toast`. Coordinates are fractions of the screen; colours are `RRGGBBAA` hex. |
+
+### What the server enforces
+
+- A `hit` is dropped unless the attacker is alive, is not the victim and has sent a state, the victim exists, is alive and has sent a state, `dmg` is at most 200, the two last known positions are within 400 m, the attacker has spent fewer than 30 hits in the last second, and `pvp` is not `false` in `server.json`. A [script](/docs/scripting/events) may still cancel it; otherwise `dmg` goes to the victim only.
+- `dead` marks the player dead once. Repeats are ignored until a state at least one second later shows the player alive. `kill` goes to everyone, or only to the victim and the killer when more than 100 players are connected.
+- Dead players stay in snapshots with `dead: true`.
+- `act`, `ui` and the extra `sys` lines come from server scripts only; clients cannot send them.

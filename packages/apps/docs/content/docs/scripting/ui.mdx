@@ -1,0 +1,36 @@
+---
+title: UI elements
+description: Draw text, rectangles, bars, menus and toasts on a player's screen.
+---
+
+Scripts draw interfaces with `player.ui.set(id, element)`. Coordinates and sizes are fractions of the screen: `0` is left or top, `1` is right or bottom. Text `size` is a fraction of the screen height; `0.016` is the size of the chat. Colours are `RRGGBBAA` hex (eight digits, alpha last). An `id` matches `[A-Za-z0-9_.:-]{1,64}`.
+
+An element with any invalid field is ignored as a whole, and at most **64** elements exist at once.
+
+| `k` | Fields | Notes |
+|---|---|---|
+| `text` | `x`, `y` in 0 to 1; `text` up to 240 chars; `size?` 0.005 to 0.1 (0.016); `color?` (`FFFFFFFF`); `align?` `l`, `c` or `r` (`l`) | `x` is the left, centre or right edge according to `align`; `y` is the top. |
+| `rect` | `x`, `y`, `w`, `h` in 0 to 1; `color` | A filled rectangle. |
+| `bar` | `x`, `y`, `w`, `h` in 0 to 1; `v` 0 to 1; `color?` (`3B82F6FF`); `back?` (`00000099`) | A background rectangle with a filled part `w * v` wide. |
+| `menu` | `title` up to 240 chars; `items` 1 to 20 strings of up to 80 chars; `sel?` 0 to 19 | A centred list. A `sel` past the last item selects the last one. |
+| `toast` | `text`; `ms?` 500 to 30000 (4000); `color?` (`FFFFFFFF`) | Top right, expires by itself. `color` tints the text and the edge. |
+
+Elements draw in the order they were first set (replacing keeps the place), so set backgrounds before their text. Toasts always draw last.
+
+```js
+player.ui.set('hud.back', { k: 'rect', x: 0.3, y: 0.01, w: 0.4, h: 0.04, color: '000000a0' });
+player.ui.set('hud.text', { k: 'text', x: 0.5, y: 0.018, text: 'Hello', size: 0.02, align: 'c' });
+player.ui.set('hud.hp', { k: 'bar', x: 0.02, y: 0.95, w: 0.2, h: 0.02, v: 0.5 });
+```
+
+## Menus
+
+While a menu is open the player's Up, Down, Enter and Esc go to it, and Up and Down wrap around. Enter closes the menu and raises `playerUiEvent` with the 0-based `item`. Esc closes it and raises it with `closed` set and `item` `null`. The menu is gone locally either way, so set it again if the script wants to keep it open.
+
+If the chat is open the menu gets no keys, and the newest menu has the keys when several are open.
+
+## Local test
+
+`/ui-test` in the in-game chat shows a demo menu, a bar and a toast. Its ids start with `~`, which a server can never use, and its events are not sent to the server.
+
+Images are not part of the element set yet.
