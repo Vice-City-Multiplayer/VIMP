@@ -40,7 +40,7 @@ your server from players.
 
 Your server shows up in the **Internet** tab of every player.
 
-### Uploading mods to a server
+## Uploading mods to a server
 
 Put each mod in its own folder next to `server.json`; its files are copied into the player's `VODKA\mods` on Join:
 
