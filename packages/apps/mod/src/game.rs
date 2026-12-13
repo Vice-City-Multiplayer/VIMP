@@ -10,6 +10,7 @@ use crate::net::{self, Conn};
 use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
 use crate::roster::{self, Roster};
 use crate::spawn::{self, Command};
+use crate::perf::Perf;
 use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
@@ -129,6 +130,7 @@ pub struct App {
     spawn_job: Option<SpawnJob>,
     world: World,
     story: Story,
+    perf: Perf,
     sync: sync::Local,
     pub panics: u32,
 }
@@ -161,6 +163,7 @@ impl App {
             spawn_job: None,
             world: World::default(),
             story: Story::default(),
+            perf: Perf::new(now),
             sync: sync::Local::default(),
             panics: 0,
         };
@@ -179,6 +182,7 @@ impl App {
 
     pub fn tick(&mut self) {
         let now = Instant::now();
+        self.perf.begin(now);
         self.spawned_this_tick = false;
         if now - self.last_files >= FILES_EVERY {
             self.last_files = now;
@@ -188,6 +192,7 @@ impl App {
             self.files.write_status(&self.status());
         }
 
+        self.perf.mark("files", Instant::now());
         let me = nat::player_ped();
         let was_in_world = self.in_world;
         self.in_world = nat::exists(me);
@@ -196,6 +201,7 @@ impl App {
         }
         let local = if self.in_world { Some(self.read_local(me)) } else { None };
 
+        self.perf.mark("local", Instant::now());
         let mut msgs = Vec::new();
         if let Some(conn) = self.conn.as_mut() {
             conn.tick(now);
@@ -208,9 +214,11 @@ impl App {
                 }
             }
         }
+        self.perf.mark("net", Instant::now());
         for m in msgs {
             self.on_message(m, now);
         }
+        self.perf.mark("messages", Instant::now());
         self.roster.expire(self.now_ms(now));
         if self.connected().is_none() {
             self.world.release();
@@ -222,6 +230,7 @@ impl App {
             }
         }
 
+        self.perf.mark("world", Instant::now());
         input::set_menu_open(ui::menu_open());
         let keys = input::take();
         for nav in keys.nav.iter().copied() {
@@ -238,11 +247,18 @@ impl App {
             self.ride_with_nearest();
         }
 
+        self.perf.mark("keys", Instant::now());
         if self.in_world {
+            self.draw_hud(&keys, now);
+            self.perf.mark("hud", Instant::now());
             self.update_spawn(me, now);
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
+            self.perf.mark("ghosts", Instant::now());
             self.update_roster_blips(now, local.as_ref().map(|s| V3::from_arr(s.p)));
-            self.draw_hud(&keys, now);
+            self.perf.mark("blips", Instant::now());
+        }
+        if let Some(line) = self.perf.finish(Instant::now()) {
+            self.log(&line);
         }
     }
 
