@@ -535,10 +535,11 @@ impl App {
             }
             self.spawned_this_tick = spawned;
             if self.connect.nametags && !g.ped.is_null() {
-                let head = V3::from_arr(s.st.p);
-                if me.is_some_and(|m| m.dist(head) < TAG_RANGE) {
-                    if let Some((x, y)) = nat::to_screen(V3::new(head.x, head.y, head.z + 1.1)) {
-                        nat::draw_text(&g.name, x, y, NAMETAG_SCALE, 0xFFFF_FFE6);
+                let at = nat::coords(g.ped);
+                if let Some(dist) = me.map(|m| m.dist(at)).filter(|d| *d < TAG_RANGE) {
+                    let lift = if g.seated || g.shared.is_some() { 1.15 } else { 0.95 };
+                    if let Some((x, y)) = nat::to_screen(V3::new(at.x, at.y, at.z + lift)) {
+                        hud::draw_nametag(&g.name, x, y, dist);
                     }
                 }
             }

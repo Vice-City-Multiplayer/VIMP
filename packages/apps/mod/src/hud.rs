@@ -61,6 +61,31 @@ pub fn draw_mark() {
     nat::draw_text_at(MARK, 0.5, MARK_Y, MARK_SCALE, MARK_COLOR, true);
 }
 
+const TAG_BASE: f32 = 0.0155;
+const TAG_NEAR: f32 = 25.0;
+const TAG_FAR: f32 = 120.0;
+const TAG_BACK: u32 = 0x0000_0070;
+const TAG_TEXT: u32 = 0xFFFF_FFEB;
+const TAG_GAP: f32 = 0.004;
+
+fn fade(rgba: u32, k: f32) -> u32 {
+    let alpha = ((rgba & 0xFF) as f32 * k.clamp(0.0, 1.0)) as u32;
+    (rgba & !0xFF) | alpha
+}
+
+pub fn draw_nametag(name: &str, x: f32, y: f32, dist: f32) {
+    let near = (1.0 - dist / TAG_FAR).clamp(0.0, 1.0);
+    let scale = TAG_BASE * (0.7 + 0.4 * near);
+    let k = if dist <= TAG_NEAR { 1.0 } else { ((TAG_FAR - dist) / (TAG_FAR - TAG_NEAR)).clamp(0.2, 1.0) };
+    let pad_x = scale * 0.75;
+    let pad_y = scale * 0.3;
+    let w = name.chars().count() as f32 * scale * 0.325 + pad_x * 2.0;
+    let h = scale * 1.45 + pad_y * 2.0;
+    let top = y - h - TAG_GAP;
+    nat::draw_rect(x - w / 2.0, top, w, h, fade(TAG_BACK, k));
+    nat::draw_text_at(name, x, top + pad_y, scale, fade(TAG_TEXT, k), true);
+}
+
 pub fn draw_chat(lines: &[(String, u32)], draft: Option<&str>, clock_ms: u128) {
     let height = CHAT_LINE * VISIBLE as f32 + PAD * 2.0;
     nat::draw_rect(CHAT_X, CHAT_Y, CHAT_W, height, CHAT_BACK);
