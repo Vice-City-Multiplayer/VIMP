@@ -6,13 +6,35 @@ const VK_BACK: u32 = 0x08;
 const VK_RETURN: u32 = 0x0D;
 const VK_SHIFT: u32 = 0x10;
 const VK_ESCAPE: u32 = 0x1B;
+const VK_UP: u32 = 0x26;
+const VK_DOWN: u32 = 0x28;
 const VK_T: u32 = 0x54;
 const VK_H: u32 = 0x48;
 const VK_LSHIFT: u32 = 0xA0;
 const VK_RSHIFT: u32 = 0xA1;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Nav {
+    Up,
+    Down,
+    Enter,
+    Esc,
+}
+
+pub fn nav_of(vk: u32) -> Option<Nav> {
+    match vk {
+        VK_UP => Some(Nav::Up),
+        VK_DOWN => Some(Nav::Down),
+        VK_RETURN => Some(Nav::Enter),
+        VK_ESCAPE => Some(Nav::Esc),
+        _ => None,
+    }
+}
+
 #[derive(Default)]
 pub struct Keys {
+    pub menu_open: bool,
+    nav: Vec<Nav>,
     pub chat_open: bool,
     pub draft: String,
     sent: Vec<String>,
@@ -27,6 +49,7 @@ pub struct Snapshot {
     pub sent: Vec<String>,
     pub scoreboard: bool,
     pub enter: bool,
+    pub nav: Vec<Nav>,
 }
 
 impl Keys {
@@ -34,6 +57,14 @@ impl Keys {
         if matches!(vk, VK_SHIFT | VK_LSHIFT | VK_RSHIFT) {
             self.shift = down;
             return self.chat_open && down;
+        }
+        if !self.chat_open && self.menu_open {
+            if let Some(nav) = nav_of(vk) {
+                if down {
+                    self.nav.push(nav);
+                }
+                return true;
+            }
         }
         if !self.chat_open {
             if down && vk == VK_T {
@@ -88,6 +119,7 @@ impl Keys {
             sent: std::mem::take(&mut self.sent),
             scoreboard: self.shift && !self.chat_open,
             enter: std::mem::take(&mut self.enter),
+            nav: std::mem::take(&mut self.nav),
         }
     }
 }
@@ -95,6 +127,12 @@ impl Keys {
 fn keys() -> &'static Mutex<Keys> {
     static KEYS: OnceLock<Mutex<Keys>> = OnceLock::new();
     KEYS.get_or_init(|| Mutex::new(Keys::default()))
+}
+
+pub fn set_menu_open(open: bool) {
+    if let Ok(mut k) = keys().lock() {
+        k.menu_open = open;
+    }
 }
 
 pub fn take() -> Snapshot {
@@ -279,6 +317,39 @@ mod tests {
         press(&mut keys, VK_T, "t");
         keys.on_key(VK_LSHIFT, true, "");
         assert!(!keys.take().scoreboard);
+    }
+
+    #[test]
+    fn maps_menu_keys() {
+        assert_eq!(nav_of(VK_UP), Some(Nav::Up));
+        assert_eq!(nav_of(VK_DOWN), Some(Nav::Down));
+        assert_eq!(nav_of(VK_RETURN), Some(Nav::Enter));
+        assert_eq!(nav_of(VK_ESCAPE), Some(Nav::Esc));
+        assert_eq!(nav_of(0x57), None);
+    }
+
+    #[test]
+    fn menu_swallows_its_keys_only_while_open() {
+        let mut keys = Keys::default();
+        assert!(!press(&mut keys, VK_DOWN, ""));
+        assert!(keys.take().nav.is_empty());
+        keys.menu_open = true;
+        assert!(press(&mut keys, VK_DOWN, ""));
+        assert!(press(&mut keys, VK_RETURN, ""));
+        assert!(!press(&mut keys, 0x57, "w"));
+        assert_eq!(keys.take().nav, vec![Nav::Down, Nav::Enter]);
+        assert!(keys.take().nav.is_empty());
+    }
+
+    #[test]
+    fn open_chat_wins_over_the_menu() {
+        let mut keys = Keys { menu_open: true, ..Default::default() };
+        press(&mut keys, VK_T, "t");
+        assert!(keys.chat_open);
+        press(&mut keys, VK_ESCAPE, "");
+        let snap = keys.take();
+        assert!(snap.nav.is_empty());
+        assert!(!snap.chat_open);
     }
 
     #[test]

@@ -112,6 +112,12 @@ impl Conn {
         true
     }
 
+    pub fn send_ui_event(&self, id: &str, item: Option<u32>, closed: bool) {
+        if self.state == State::Connected {
+            self.send(&Out::Uie { id, item, closed: closed.then_some(true) });
+        }
+    }
+
     pub fn receive(&mut self, now: Instant) -> Vec<In> {
         let mut out = Vec::new();
         let mut buf = [0u8; 65536];

@@ -65,6 +65,13 @@ pub enum Out<'a> {
         text: &'a str,
     },
     Bye,
+    Uie {
+        id: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        item: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        closed: Option<bool>,
+    },
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -118,6 +125,13 @@ pub enum In {
     },
     Sys {
         text: String,
+    },
+    Ui {
+        op: String,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        el: Option<serde_json::Value>,
     },
     #[serde(other)]
     Other,
@@ -239,6 +253,20 @@ mod tests {
     #[test]
     fn system_lines() {
         assert_eq!(decode(br#"{"t":"sys","text":"Ana wants to kick Bo (1/2)"}"#), Some(In::Sys { text: "Ana wants to kick Bo (1/2)".into() }));
+    }
+
+    #[test]
+    fn ui_shapes() {
+        match decode(br#"{"t":"ui","op":"set","id":"a","el":{"k":"toast","text":"x"}}"#) {
+            Some(In::Ui { op, id, el }) => {
+                assert_eq!((op.as_str(), id.as_deref()), ("set", Some("a")));
+                assert_eq!(el.unwrap()["k"], "toast");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(decode(br#"{"t":"ui","op":"clear"}"#), Some(In::Ui { op: "clear".into(), id: None, el: None }));
+        assert_eq!(std::str::from_utf8(&encode(&Out::Uie { id: "m", item: Some(2), closed: None })).unwrap(), r#"{"t":"uie","id":"m","item":2}"#);
+        assert_eq!(std::str::from_utf8(&encode(&Out::Uie { id: "m", item: None, closed: Some(true) })).unwrap(), r#"{"t":"uie","id":"m","closed":true}"#);
     }
 
     #[test]

@@ -1,9 +1,11 @@
 mod cfg;
 mod chat;
+mod element;
 mod game;
 mod hud;
 mod input;
 mod interp;
+mod layout;
 mod motion;
 mod nat;
 mod net;
@@ -11,6 +13,7 @@ mod proto;
 mod spawn;
 mod story;
 mod tp;
+mod ui;
 mod vh;
 mod world;
 
