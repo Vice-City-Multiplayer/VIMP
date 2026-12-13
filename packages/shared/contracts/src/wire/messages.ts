@@ -163,6 +163,17 @@ export interface WorldMessage{
     weather?: WeatherName;
 }
 
+export type RosterEntry = [Counter, string & tags.MaxLength<32>, Coordinate, Coordinate, Coordinate];
+
+export interface RosterMessage{
+    t: 'roster';
+    g: Counter;
+    ms: Counter;
+    n: Counter;
+    o: Counter;
+    pl: RosterEntry[] & tags.MaxItems<40>;
+}
+
 export interface SystemMessage{
     t: 'sys';
     text: string;
@@ -225,4 +236,4 @@ export type UiMessage =
     | { t: 'ui'; op: 'del'; id: UiId }
     | { t: 'ui'; op: 'clear' };
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | DamageMessage | KillMessage | ActionMessage | UiMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | RosterMessage | DamageMessage | KillMessage | ActionMessage | UiMessage;

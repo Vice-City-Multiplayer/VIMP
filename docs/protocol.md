@@ -116,6 +116,17 @@ fewer others (24 at 500, 12 at 1000), and past 1000 players each gets them every
 players the server stops sending `join` and `left` to everyone. Measured on the 8-core VPS: 2000 bots in one spot
 for 30 s with no timeouts, the server using one full core.
 
+## Roster: everyone knows everyone
+
+`snap` only carries the nearest players with their full state, but every client also learns about all players through
+`roster`: `{ t: 'roster', g, ms, n, o, pl }`. `pl` is a slice of `[id, name, x, y, z]` entries sorted by id, `o` is the
+index of the first entry, `n` the total number of players and `g` the roster generation (it grows with each full
+send). `ms` is how often the server repeats the whole roster, so a client can drop an entry it has not seen for about
+three of those periods. A server builds the roster once per generation and sends the same datagrams to everyone, 40
+entries at most per datagram. Positions are rounded to 0.1 m. The period is 2 s up to 200 players and grows with the
+crowd to keep the roster under about 8000 datagrams a second (about 5 s at 1000 players, 20 s at 2000). Clients use
+it for the player list, `/tp` and map blips of players that have no `snap` state; a `snap` always wins over it.
+
 ## Combat, actions and UI (0.9)
 
 New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`,
