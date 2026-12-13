@@ -32,5 +32,8 @@ node server/server.js
 }
 ```
 
+`publicHost`, `desc` and `password` are optional. Without `publicHost`, the server uses the VPS public IP; without
+`password`, anyone can join.
+
 Your server shows up in the **Internet** tab of every player. To keep it running after you log out, use a systemd
 service, `tmux` or `pm2`.
