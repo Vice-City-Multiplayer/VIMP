@@ -5,9 +5,11 @@ import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
+import WorldClock from './world';
 import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
 import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
+import { performance } from 'node:perf_hooks';
 
 export const RELAY_VERSION = '0.6.1';
 
@@ -17,6 +19,7 @@ const SILENCE_LIMIT_MS = 10_000;
 const MESSAGES_PER_SECOND = 60;
 const SEQUENCE_HALF = 0x7fffffff;
 const CHAT_GAP_MS = 750;
+const WORLD_EVERY_MS = 5000;
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
@@ -29,6 +32,7 @@ export default class GameServer{
     #roster = new Roster();
     #announcer: Announcer;
     #resources: ResourceHost;
+    #world: WorldClock;
     #timers: NodeJS.Timeout[] = [];
     #port = 0;
 
@@ -37,6 +41,7 @@ export default class GameServer{
         this.#log = log;
         this.#announcer = new Announcer(settings, log);
         this.#resources = new ResourceHost(settings.resources, log);
+        this.#world = new WorldClock(settings.world, performance.now());
     }
 
     get port(){
@@ -58,6 +63,7 @@ export default class GameServer{
                 await this.#resources.start(this.#settings.host, this.#port);
                 this.#timers.push(setInterval(() => this.#tick(), Math.round(1000 / TICK_HZ)));
                 this.#timers.push(setInterval(() => this.#sweep(), SWEEP_MS));
+                if(this.#world.active) this.#timers.push(setInterval(() => this.#broadcastWorld(), WORLD_EVERY_MS));
                 this.#announcer.start(this.#port);
                 this.#log(`"${this.#settings.name}" listening on udp ${this.#settings.host}:${this.#port}, up to ${this.#settings.max} players`);
                 resolve(this.#port);
@@ -170,6 +176,11 @@ export default class GameServer{
     #welcome(player: Player){
         const spawn = this.#settings.spawn;
         this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd, ...(spawn === null ? {} : { spawn }) }, player.host, player.port);
+        if(this.#world.active) this.#send(this.#world.messageAt(performance.now()), player.host, player.port);
+    }
+
+    #broadcastWorld(){
+        this.#broadcast(this.#world.messageAt(performance.now()));
     }
 
     #drop(key: string, why: string){

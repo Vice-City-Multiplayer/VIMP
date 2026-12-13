@@ -16,7 +16,8 @@ export const defaultSettings: RelaySettings = {
     masters: [],
     publicHost: '',
     resources: 'resources',
-    spawn: null
+    spawn: null,
+    world: null
 };
 
 const validate = typia.createValidateEquals<Partial<RelaySettings>>();

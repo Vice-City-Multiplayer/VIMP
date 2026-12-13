@@ -1,5 +1,11 @@
-import { SpawnPoint } from '@sixm/contracts/wire/messages';
+import { ClockSpeed, ClockTime, SpawnPoint, WeatherName } from '@sixm/contracts/wire/messages';
 import { tags } from 'typia';
+
+export interface WorldSettings{
+    time?: ClockTime | null;
+    speed?: ClockSpeed;
+    weather?: WeatherName | null;
+}
 
 export interface RelaySettings{
     name: string & tags.MinLength<1> & tags.MaxLength<48>;
@@ -13,6 +19,7 @@ export interface RelaySettings{
     publicHost: string & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]*$'>;
     resources: string & tags.MaxLength<260>;
     spawn: SpawnPoint | null;
+    world: WorldSettings | null;
 }
 
 export type RelayLog = (line: string) => void;
