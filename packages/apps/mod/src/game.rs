@@ -8,6 +8,7 @@ use crate::nat::{self, V3};
 use crate::net::{self, Conn};
 use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
 use crate::spawn::{self, Command};
+use crate::tp::{self, Miss};
 use crate::vh::Ent;
 use crate::world::{self, World};
 use std::collections::HashMap;
@@ -222,13 +223,57 @@ impl App {
         }
         self.want_spawn = false;
         let Some(spawn) = self.server_spawn() else { return };
+        self.warp(me, V3::from_arr(spawn::lifted(&spawn)), spawn.h, now);
+    }
+
+    fn warp(&mut self, me: Ent, at: V3, heading: f32, now: Instant) {
         let target = if nat::on_foot(me) { me } else { Some(nat::vehicle_using(me)).filter(|v| nat::exists(*v)).unwrap_or(me) };
-        let at = V3::from_arr(spawn::lifted(&spawn));
         nat::freeze(target, true);
         nat::set_coords(target, at);
-        nat::set_heading(target, spawn.h);
+        nat::set_heading(target, heading);
         nat::load_scene_start(at, SPAWN_LOAD_RADIUS);
-        self.spawn_job = Some(SpawnJob { target, at, heading: spawn.h, deadline: now + SPAWN_LOAD_FOR });
+        self.spawn_job = Some(SpawnJob { target, at, heading, deadline: now + SPAWN_LOAD_FOR });
+    }
+
+    fn teleport_to(&mut self, query: &str) {
+        let me = nat::player_ped();
+        if !nat::exists(me) || self.connected().is_none() {
+            self.chat.push("* Join a server and enter the world first".into(), chat::ERROR);
+            return;
+        }
+        let names: Vec<(u32, &str)> = self.ghosts.iter().map(|(id, g)| (*id, g.name.as_str())).collect();
+        let id = match tp::find_player(query, &names) {
+            Ok(id) => id,
+            Err(miss) => {
+                let line = match miss {
+                    Miss::Empty => "* Usage: /tp <name or id>".to_string(),
+                    Miss::NotFound => format!("* No player named {}", query.trim()),
+                    Miss::Ambiguous(names) => format!("* More than one player matches: {}", names.join(", ")),
+                };
+                self.chat.push(line, chat::ERROR);
+                return;
+            }
+        };
+        let now = Instant::now();
+        let t = self.now_ms(now);
+        let Some(g) = self.ghosts.get(&id) else { return };
+        let name = g.name.clone();
+        let car = g.shared.map(|(veh, _)| veh).or(g.seated.then_some(g.veh)).filter(|v| !v.is_null() && nat::exists(*v));
+        if let Some(car) = car {
+            if let Some(seat) = tp::free_seat(nat::max_passengers(car), |s| nat::seat_free(car, s)) {
+                nat::put_in_vehicle(me, car, seat);
+                self.system(format!("* Riding with {name}"));
+                return;
+            }
+        }
+        let Some(sample) = g.buf.sample(t) else {
+            self.chat.push(format!("* {name} has no position yet"), chat::ERROR);
+            return;
+        };
+        let at = V3::from_arr(tp::beside(sample.st.p, sample.st.h));
+        self.warp(me, at, sample.st.h, now);
+        let full = if car.is_some() { " (their vehicle is full)" } else { "" };
+        self.system(format!("* Teleported to {name}{full}"));
     }
 
     fn run_command(&mut self, command: Command) {
@@ -250,6 +295,7 @@ impl App {
                     self.chat.push("* This server has no spawn point".into(), chat::ERROR);
                 }
             }
+            Command::Teleport(query) => self.teleport_to(&query),
             Command::Help => {
                 for line in spawn::HELP {
                     self.system(line.into());
