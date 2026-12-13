@@ -1,61 +1,117 @@
-use crate::chat::{self, with_alpha};
+use crate::chat::{self, VISIBLE};
 use crate::nat;
 
-const CHAT_X: f32 = 0.012;
-const CHAT_TOP: f32 = 0.02;
-const CHAT_LINE: f32 = 0.026;
-const CHAT_SCALE: f32 = 0.32;
-const SHADOW: f32 = 0.0012;
-const SHADOW_RGBA: u32 = 0x0000_00B0;
+const TEXT_SCALE: f32 = 0.016;
+const TITLE_SCALE: f32 = 0.019;
+const CHAR_WIDTH: f32 = 0.0052;
+const PAD: f32 = 0.006;
 const CARET_EVERY_MS: u128 = 500;
 
-const BOARD_X: f32 = 0.5;
-const BOARD_TOP: f32 = 0.2;
-const BOARD_LINE: f32 = 0.03;
-const BOARD_TITLE_SCALE: f32 = 0.42;
-const BOARD_SCALE: f32 = 0.34;
-const BOARD_ROWS: usize = 16;
-const BOARD_TITLE_RGBA: u32 = 0xFFFF_FFFF;
-const BOARD_ROW_RGBA: u32 = 0xE6E6_E6FF;
-const BOARD_ME_RGBA: u32 = 0x8FD1_FFFF;
+const CHAT_X: f32 = 0.012;
+const CHAT_Y: f32 = 0.03;
+const CHAT_W: f32 = 0.3;
+const CHAT_LINE: f32 = 0.022;
+const CHAT_BACK: u32 = 0x0000_0066;
+const INPUT_BACK: u32 = 0x0000_00B4;
 
-fn text(line: &str, x: f32, y: f32, scale: f32, rgba: u32, centered: bool) {
-    let shadow = with_alpha(SHADOW_RGBA, (rgba & 0xff) as f32 / 255.0);
-    nat::draw_text_at(line, x + SHADOW, y + SHADOW, scale, shadow, centered);
-    nat::draw_text_at(line, x, y, scale, rgba, centered);
+const BOARD_W: f32 = 0.36;
+const BOARD_X: f32 = 0.5 - BOARD_W / 2.0;
+const BOARD_Y: f32 = 0.2;
+const BOARD_HEAD: f32 = 0.036;
+const BOARD_ROW: f32 = 0.026;
+const BOARD_ROWS: usize = 16;
+const BOARD_BACK: u32 = 0x0B0C_0EDC;
+const BOARD_HEAD_BACK: u32 = 0x1A1B_1EF0;
+const BOARD_STRIPE: u32 = 0xFFFF_FF0A;
+const BOARD_ME_BACK: u32 = 0x3B82_F640;
+const ID_COLUMN: f32 = 0.03;
+const PING_COLUMN: f32 = 0.07;
+const MUTED: u32 = 0x9AA0_A8FF;
+
+fn fit(text: &str, width: f32) -> String {
+    let room = (width / CHAR_WIDTH).floor().max(1.0) as usize;
+    if text.chars().count() <= room {
+        return text.to_string();
+    }
+    let mut cut: String = text.chars().take(room.saturating_sub(1)).collect();
+    cut.push('…');
+    cut
+}
+
+fn text(line: &str, x: f32, y: f32, scale: f32, rgba: u32) {
+    nat::draw_text_at(line, x, y, scale, rgba, false);
 }
 
 pub fn draw_chat(lines: &[(String, u32)], draft: Option<&str>, clock_ms: u128) {
-    let mut y = CHAT_TOP;
-    for (line, rgba) in lines {
-        text(line, CHAT_X, y, CHAT_SCALE, *rgba, false);
-        y += CHAT_LINE;
+    let height = CHAT_LINE * VISIBLE as f32 + PAD * 2.0;
+    nat::draw_rect(CHAT_X, CHAT_Y, CHAT_W, height, CHAT_BACK);
+    let first = VISIBLE.saturating_sub(lines.len());
+    for (index, (line, rgba)) in lines.iter().enumerate() {
+        let y = CHAT_Y + PAD + CHAT_LINE * (first + index) as f32;
+        text(&fit(line, CHAT_W - PAD * 2.0), CHAT_X + PAD, y, TEXT_SCALE, *rgba);
     }
-    if let Some(draft) = draft {
-        let caret = if (clock_ms / CARET_EVERY_MS).is_multiple_of(2) { "_" } else { "" };
-        text(&format!("Say: {draft}{caret}"), CHAT_X, y, CHAT_SCALE, chat::WHITE, false);
-    }
+    let Some(draft) = draft else { return };
+    let y = CHAT_Y + height + PAD / 2.0;
+    nat::draw_rect(CHAT_X, y, CHAT_W, CHAT_LINE + PAD, INPUT_BACK);
+    let caret = if (clock_ms / CARET_EVERY_MS).is_multiple_of(2) { "_" } else { "" };
+    let shown = format!("Say: {draft}{caret}");
+    let room = ((CHAT_W - PAD * 2.0) / CHAR_WIDTH) as usize;
+    let tail: String = if shown.chars().count() > room { shown.chars().skip(shown.chars().count() - room).collect() } else { shown };
+    text(&tail, CHAT_X + PAD, y + PAD / 2.0, TEXT_SCALE, chat::WHITE);
 }
 
 pub struct BoardRow {
+    pub id: u32,
     pub name: String,
-    pub note: Option<String>,
+    pub ping: Option<String>,
     pub is_me: bool,
 }
 
 pub fn draw_scoreboard(server: &str, rows: &[BoardRow]) {
-    let title = format!("{server}  ·  {} {}", rows.len(), if rows.len() == 1 { "player" } else { "players" });
-    text(&title, BOARD_X, BOARD_TOP, BOARD_TITLE_SCALE, BOARD_TITLE_RGBA, true);
-    let mut y = BOARD_TOP + BOARD_LINE * 1.6;
-    for row in rows.iter().take(BOARD_ROWS) {
-        let line = match &row.note {
-            Some(note) => format!("{}  ({note})", row.name),
-            None => row.name.clone(),
-        };
-        text(&line, BOARD_X, y, BOARD_SCALE, if row.is_me { BOARD_ME_RGBA } else { BOARD_ROW_RGBA }, true);
-        y += BOARD_LINE;
+    let shown = rows.len().min(BOARD_ROWS);
+    let more = rows.len() > BOARD_ROWS;
+    let body = BOARD_ROW * (shown + 1 + usize::from(more)) as f32;
+    nat::draw_rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_HEAD + body + PAD, BOARD_BACK);
+    nat::draw_rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_HEAD, BOARD_HEAD_BACK);
+
+    let count = format!("{} {}", rows.len(), if rows.len() == 1 { "player" } else { "players" });
+    let count_x = BOARD_X + BOARD_W - PAD - CHAR_WIDTH * count.chars().count() as f32;
+    text(&fit(server, count_x - BOARD_X - PAD * 3.0), BOARD_X + PAD * 1.5, BOARD_Y + PAD, TITLE_SCALE, chat::WHITE);
+    text(&count, count_x, BOARD_Y + PAD * 1.3, TEXT_SCALE, MUTED);
+
+    let name_x = BOARD_X + PAD * 1.5 + ID_COLUMN;
+    let ping_x = BOARD_X + BOARD_W - PAD * 1.5 - PING_COLUMN;
+    let mut y = BOARD_Y + BOARD_HEAD + PAD / 2.0;
+    text("#", BOARD_X + PAD * 1.5, y, TEXT_SCALE, MUTED);
+    text("Player", name_x, y, TEXT_SCALE, MUTED);
+    text("Ping", ping_x, y, TEXT_SCALE, MUTED);
+    y += BOARD_ROW;
+
+    for (index, row) in rows.iter().take(BOARD_ROWS).enumerate() {
+        if row.is_me {
+            nat::draw_rect(BOARD_X, y - PAD / 3.0, BOARD_W, BOARD_ROW, BOARD_ME_BACK);
+        } else if index % 2 == 1 {
+            nat::draw_rect(BOARD_X, y - PAD / 3.0, BOARD_W, BOARD_ROW, BOARD_STRIPE);
+        }
+        text(&row.id.to_string(), BOARD_X + PAD * 1.5, y, TEXT_SCALE, MUTED);
+        text(&fit(&row.name, ping_x - name_x - PAD), name_x, y, TEXT_SCALE, chat::WHITE);
+        text(row.ping.as_deref().unwrap_or("–"), ping_x, y, TEXT_SCALE, if row.ping.is_some() { chat::WHITE } else { MUTED });
+        y += BOARD_ROW;
     }
-    if rows.len() > BOARD_ROWS {
-        text(&format!("and {} more", rows.len() - BOARD_ROWS), BOARD_X, y, BOARD_SCALE, BOARD_ROW_RGBA, true);
+    if more {
+        text(&format!("and {} more", rows.len() - BOARD_ROWS), name_x, y, TEXT_SCALE, MUTED);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn cuts_long_text_to_the_box() {
+        assert_eq!(fit("short", 0.3), "short");
+        let cut = fit(&"x".repeat(200), 0.052);
+        assert_eq!(cut.chars().count(), 10);
+        assert!(cut.ends_with('…'));
     }
 }
