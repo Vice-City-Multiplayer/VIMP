@@ -29,8 +29,18 @@ export default class SavedServers{
         await this.#forgetOldRecents();
     }
 
+    async acceptsMods(address: string, hash: string){
+        return (await SavedServerModel.findOneBy({ address }))?.acceptedMods === hash;
+    }
+
+    async acceptMods(address: string, hash: string){
+        const row = await this.#rowFor(address);
+        row.acceptedMods = hash;
+        await row.save();
+    }
+
     async #rowFor(address: string){
-        return await SavedServerModel.findOneBy({ address }) ?? SavedServerModel.create({ address, favorite: false, joinedAt: null });
+        return await SavedServerModel.findOneBy({ address }) ?? SavedServerModel.create({ address, favorite: false, joinedAt: null, acceptedMods: null });
     }
 
     async #forgetOldRecents(){
