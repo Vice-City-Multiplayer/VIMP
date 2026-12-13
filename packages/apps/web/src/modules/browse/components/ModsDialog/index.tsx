@@ -1,5 +1,7 @@
+import ModsDownload from '@/modules/game/components/ModsDownload';
 import Tool from '@/shared/components/Tool';
 import { formatSize } from '@/shared/format/size';
+import { ModsProgress } from '@sixm/contracts/game/domain';
 import { gameRoutes } from '@sixm/contracts/game/routes';
 import { ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
@@ -9,11 +11,12 @@ interface ModsDialogProps{
     address: string;
     serverName: string;
     isJoining: boolean;
+    progress: ModsProgress | null;
     onAccept: (hash: string) => void;
     onCancel: () => void;
 }
 
-const ModsDialog = ({ address, serverName, isJoining, onAccept, onCancel }: ModsDialogProps) => {
+const ModsDialog = ({ address, serverName, isJoining, progress, onAccept, onCancel }: ModsDialogProps) => {
     const mods = useQuery(gameRoutes.mods, { query: { address } });
     const data = mods.data;
 
@@ -37,6 +40,7 @@ const ModsDialog = ({ address, serverName, isJoining, onAccept, onCancel }: Mods
                                         </li>
                                     ))}
                                 </ul>
+                                {progress === null ? null : <ModsDownload progress={progress} />}
                                 <p className='flex gap-2 text-[12.5px] text-ping-fair'>
                                     <TriangleAlert className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
                                     These are native mods: they run with full access to your PC. Only accept them from servers you trust.
@@ -50,7 +54,7 @@ const ModsDialog = ({ address, serverName, isJoining, onAccept, onCancel }: Mods
                     <ModalFooter>
                         <Tool label='Cancel' onPress={onCancel} />
                         <Tool
-                            label={data === null ? 'Install and join' : `Install ${formatSize(data.size)} and join`}
+                            label={isJoining ? 'Installing…' : data === null ? 'Install and join' : `Install ${formatSize(data.size)} and join`}
                             tone='solid'
                             isDisabled={data === null || data.hash === null || isJoining}
                             onPress={() => { if(data?.hash) onAccept(data.hash); }}

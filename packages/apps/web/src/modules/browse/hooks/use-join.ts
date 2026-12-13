@@ -22,8 +22,10 @@ export interface PendingJoin{
 export const useJoin = () => {
     const join = useMutation(gameRoutes.join, { invalidates: [gameRoutes.read, browseRoutes.list] });
     const [pending, setPending] = useState<PendingJoin | null>(null);
+    const [joining, setJoining] = useState<JoinTarget | null>(null);
 
     const run = async (target: JoinTarget, password: string | null, acceptMods: string | null = null) => {
+        setJoining(target);
         try{
             const joined = await join.run({ body: { address: target.address, password, acceptMods } });
             setPending(null);
@@ -37,6 +39,8 @@ export const useJoin = () => {
             }
             setPending(null);
             toast.danger(gameCopy(cause instanceof Error ? cause : null) ?? 'Could not join.');
+        }finally{
+            setJoining(null);
         }
     };
 
@@ -44,5 +48,5 @@ export const useJoin = () => {
         if(pending !== null) void run(pending.target, pending.password, hash);
     };
 
-    return { run, accept, pending, dismiss: () => setPending(null), loading: join.loading };
+    return { run, accept, pending, joining, dismiss: () => setPending(null), loading: join.loading };
 };

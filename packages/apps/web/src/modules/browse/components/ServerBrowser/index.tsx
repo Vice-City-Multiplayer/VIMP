@@ -1,5 +1,6 @@
 import { isTyping } from '@/app/hooks/use-go-keys';
 import DirectJoin from '@/modules/browse/components/DirectJoin';
+import JoinProgress from '@/modules/browse/components/JoinProgress';
 import ModsDialog from '@/modules/browse/components/ModsDialog';
 import PasswordDialog from '@/modules/browse/components/PasswordDialog';
 import ServerDetails from '@/modules/browse/components/ServerDetails';
@@ -7,6 +8,7 @@ import ServerList from '@/modules/browse/components/ServerList';
 import ViewSelect from '@/modules/browse/components/ViewSelect';
 import { JoinTarget, useJoin } from '@/modules/browse/hooks/use-join';
 import { filterServers, ServerView, serverViews, sourceOf } from '@/modules/browse/utils/servers';
+import { useModsProgress } from '@/modules/game/hooks/use-mods-progress';
 import Search from '@/shared/components/Search';
 import TitleSlot from '@/shared/components/TitleSlot';
 import Tool from '@/shared/components/Tool';
@@ -28,6 +30,7 @@ const ServerBrowser = () => {
     const [view, setView] = useState<ServerView>(ServerView.All);
     const browse = useQuery(browseRoutes.list, { query: { source: sourceOf(view) } }, { pollMs: REFRESH_MS });
     const join = useJoin();
+    const progress = useModsProgress(join.joining?.address ?? null);
     const [search, setSearch] = useState('');
     const [focus, setFocus] = useState(-1);
     const [openAddress, setOpenAddress] = useState<string | null>(null);
@@ -109,10 +112,12 @@ const ServerBrowser = () => {
                     address={join.pending.target.address}
                     serverName={join.pending.target.name}
                     isJoining={join.loading}
+                    progress={progress}
                     onAccept={join.accept}
                     onCancel={join.dismiss}
                 />
             )}
+            {join.joining === null || join.pending !== null || progress === null ? null : <JoinProgress serverName={join.joining.name} progress={progress} />}
             {asking === null ? null : (
                 <PasswordDialog
                     serverName={asking.name}
