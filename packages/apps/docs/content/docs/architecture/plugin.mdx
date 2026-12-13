@@ -1,0 +1,48 @@
+---
+title: The plugin
+description: VIMP.asi, the Rust plugin that runs inside the game.
+---
+
+`packages/apps/mod` is a Rust `cdylib` that ViceHook, VODKA's ScriptHook-style loader, loads from `<VODKA>\mods`. It links ViceHook with `raw-dylib` and the static CRT, so the DLL needs nothing else on the player's PC.
+
+## Layout
+
+<Files>
+  <Folder name="packages/apps/mod/src" defaultOpen>
+    <File name="lib.rs" />
+    <File name="vh.rs" />
+    <File name="nat.rs" />
+    <File name="game.rs" />
+    <File name="net.rs" />
+    <File name="proto.rs" />
+    <File name="interp.rs" />
+    <File name="motion.rs" />
+    <File name="cfg.rs" />
+  </Folder>
+</Files>
+
+| File | Role |
+|---|---|
+| `lib.rs` | `DllMain` registers `script_main`. The loop catches panics and gives up after 20. |
+| `vh.rs` | ViceHook's exports, stubbed under `cfg(test)`. |
+| `nat.rs` | Typed wrappers over the natives the plugin uses. |
+| `game.rs` | The tick: files, local state, network, ghosts, nametags. |
+| `net.rs` | Non-blocking UDP: `hello` until welcomed, pings, loss after 10 s. |
+| `proto.rs` | The wire messages, the same as the TypeScript contracts. |
+| `interp.rs` | Snapshots drawn 140 ms in the past, blended, snapped past 25 m. |
+| `motion.rs` | Pure movement and seat logic. |
+| `cfg.rs` | `connect.json` in; `status.json` and `VIMP.log` out. |
+
+## The ViceHook ABI
+
+- A native takes 64-bit cells. An entity is 16 bytes (two cells); a vector is `{x, y}` then `{z, 0}`; a float is the low 32 bits of a cell.
+- A returned vector is three packed floats; a returned entity is two cells.
+- `spawnPed` and `spawnVehicle(model, &pos, heading, &mut entity) -> ok` wait for the model inside the call, and only work on build 1.0.2.1 (`getGameVersion() == 0x6af783d4`).
+- `drawText(text, x, y, scale, rgba, flags)` takes the alpha in the low byte of `rgba`.
+
+## Rules
+
+- **Never spawn threads.** The layer runs title callbacks on new threads; everything runs on the ViceHook script fiber with non-blocking sockets.
+- No blocking calls on the fiber except resolving the server name once per join.
+- A ghost spawns at most one entity per tick.
+- `cargo test` covers the protocol, interpolation, movement and seat logic and the files. The natives are only exercised in the game.

@@ -1,0 +1,29 @@
+---
+title: Master list
+description: The HTTP service servers announce to and launchers read.
+---
+
+`packages/apps/master` is a Readable app with one module, `listing`, on SQLite. `.env.example` holds its environment; `DATABASE_URL=sqlite:master.db` is enough, because listings are rebuilt from heartbeats within a minute after a restart.
+
+## API
+
+### `POST /listings`
+
+```json
+{ "port": 7788, "host": "play.example.com" }
+```
+
+The address is `host`, or the connection's address when `host` is missing. The master asks the server for `info` over UDP before listing it.
+
+| Status | Error | When |
+|---|---|---|
+| `502` | `Listing::Unreachable` | The server did not answer the UDP query. |
+| `429` | `Listing::TooManyFromAddress` | More than eight servers from one address. |
+
+### `GET /listings`
+
+```json
+{ "data": [{ "address": "…", "name": "…", "desc": "…", "players": 3, "max": 16, "version": "0.8.1", "locked": false, "seenAt": "…" }] }
+```
+
+Only servers seen in the last 90 seconds are returned.

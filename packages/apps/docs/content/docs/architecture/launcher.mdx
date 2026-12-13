@@ -1,0 +1,39 @@
+---
+title: Launcher and web
+description: The launcher API, the web window and the desktop shell.
+---
+
+## Launcher API
+
+`packages/apps/launcher` is a Readable app on SQLite at `%APPDATA%\VIMP\launcher.db`, listening on `127.0.0.1:7790` only. In the package it serves the web and opens itself as an app window, and quits 20 s after the last window closes.
+
+| Module | Role |
+|---|---|
+| `profile` | The one profile row: name, VODKA folder, nametags, master lists, last host settings. |
+| `saved` | Favorites and the last 12 servers joined. |
+| `browse` | `GET /api/browse?source=internet`, `lan` or `saved`; rows probed over UDP. |
+| `game` | The link to the plugin: install, join, leave, open VODKA, `/api/game/live`. |
+| `hosting` | One in-process `GameServer` with the last 60 log lines. |
+| `updates` | Checks GitHub releases and installs updates. |
+
+`GameWatch` reads the game state every second only while a window is connected and emits `game.changed` when it changes.
+
+### Environment overrides
+
+| Variable | Meaning |
+|---|---|
+| `VIMP_DATA_DIR` | Data folder, `%APPDATA%\VIMP` by default. |
+| `VIMP_VODKA_DIR` | VODKA folder, `%LOCALAPPDATA%\VODKA` by default. |
+| `VIMP_PLUGIN` | The `VIMP.asi` to install. |
+| `VIMP_VICEHOOK_DIR` | The bundled ViceHook folder. |
+| `VIMP_WEB_DIR` | The built web. |
+| `VIMP_DESKTOP` | `1` in the desktop shell. |
+| `VIMP_VERSION` | Overrides the package version. |
+
+## Web
+
+`packages/apps/web` is React 19, Vite and Tailwind v4 on HeroUI, mounted by `@pollium/readable-react`. It follows the system light or dark scheme.
+
+## Desktop
+
+`packages/apps/desktop` is an Electron shell: a frameless window with its own title bar. It spawns the bundled Node and launcher from `resources\vimp` and loads it. Publishing a GitHub release runs the release workflow, which builds the NSIS installer `VIMP-Setup.exe`.
