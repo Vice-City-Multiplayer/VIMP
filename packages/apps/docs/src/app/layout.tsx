@@ -4,7 +4,7 @@ import { Inter } from 'next/font/google';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    metadataBase: new URL('https://docs.sixm.rodyherrera.com'),
+    metadataBase: new URL('https://vimp-docs.rodyherrera.com'),
     title: {
         default: 'VIMP docs',
         template: '%s | VIMP'
