@@ -44,5 +44,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           Copy-Item "package/desktop/SixM-Setup-$env:VERSION.exe" package/desktop/SixM-Setup.exe
-          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe", "package/desktop/SixM-Setup.exe") + (Get-ChildItem package/SixM-*.zip).FullName
+          $zip = (Get-ChildItem package/SixM-*.zip).FullName
+          Copy-Item $zip package/SixM.zip
+          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe", "package/desktop/SixM-Setup.exe", $zip, "package/SixM.zip")
           gh release upload "${{ github.event.release.tag_name }}" @files --clobber
