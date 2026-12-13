@@ -129,6 +129,11 @@ export interface WorldMessage{
     weather?: WeatherName;
 }
 
+export interface SystemMessage{
+    t: 'sys';
+    text: string;
+}
+
 export interface InfoMessage{
     t: 'info';
     n?: number;
@@ -144,4 +149,4 @@ export interface InfoMessage{
     need?: SixmVersion;
 }
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage;
