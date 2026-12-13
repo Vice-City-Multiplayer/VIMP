@@ -50,6 +50,7 @@ mod test_stubs {
         0
     }
     pub unsafe extern "C" fn drawText(_: *const c_char, _: f32, _: f32, _: f32, _: u32, _: i32) {}
+    pub unsafe extern "C" fn drawRect(_: f32, _: f32, _: f32, _: f32, _: u32) {}
     pub unsafe extern "C" fn getGameVersion() -> u32 {
         0
     }
@@ -69,6 +70,7 @@ extern "C" {
     pub fn spawnPed(model: u64, pos: *const V4, heading: f32, out: *mut Ent) -> i32;
     pub fn spawnVehicle(model: u64, pos: *const V4, heading: f32, out: *mut Ent) -> i32;
     pub fn drawText(text: *const c_char, x: f32, y: f32, scale: f32, rgba: u32, flags: i32);
+    pub fn drawRect(x: f32, y: f32, w: f32, h: f32, rgba: u32);
     pub fn getGameVersion() -> u32;
 }
 

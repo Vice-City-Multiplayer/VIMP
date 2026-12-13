@@ -218,6 +218,10 @@ pub fn draw_text_at(text: &str, x: f32, y: f32, scale: f32, rgba: u32, centered:
     unsafe { vh::drawText(c.as_ptr(), x, y, scale, rgba, i32::from(centered)) }
 }
 
+pub fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) {
+    unsafe { vh::drawRect(x, y, w, h, rgba) }
+}
+
 pub fn joaat(text: &str) -> u32 {
     let mut hash: u32 = 0;
     for byte in text.to_ascii_lowercase().bytes() {

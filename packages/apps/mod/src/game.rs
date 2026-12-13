@@ -15,6 +15,7 @@ const FILES_EVERY: Duration = Duration::from_millis(1000);
 const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
+const NAMETAG_SCALE: f32 = 0.017;
 const BLIP_STYLES: [&str; 5] = ["BLIP_STYLE_FRIENDLY", "BLIP_STYLE_PLAYER", "BLIP_STYLE_COOP_PLAYER", "BLIP_STYLE_OBJECTIVE", "BLIP_STYLE_WAYPOINT"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -130,7 +131,7 @@ impl App {
 
         let keys = input::take();
         for said in &keys.sent {
-            self.say(said, now);
+            self.say(said);
         }
 
         if self.in_world {
@@ -139,30 +140,31 @@ impl App {
         }
     }
 
-    fn say(&mut self, text: &str, now: Instant) {
+    fn say(&mut self, text: &str) {
         let sent = self.conn.as_ref().is_some_and(|c| c.send_chat(text));
         if !sent {
-            self.chat.push("* You are not connected to a server".into(), chat::ERROR, now);
+            self.chat.push("* You are not connected to a server".into(), chat::ERROR);
         }
     }
 
-    fn system(&mut self, text: String, now: Instant) {
-        self.chat.push(text, chat::SYSTEM, now);
+    fn system(&mut self, text: String) {
+        self.chat.push(text, chat::SYSTEM);
     }
 
     fn draw_hud(&self, keys: &Snapshot, now: Instant) {
-        let lines = self.chat.visible(now, keys.chat_open);
+        let lines = self.chat.visible();
         hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), (now - self.epoch).as_millis());
         let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
         if !keys.scoreboard {
             return;
         }
         let me = BoardRow {
+            id: conn.id.unwrap_or(0),
             name: self.connect.name.trim().to_string(),
-            note: Some(conn.ping_ms.map_or_else(|| "you".to_string(), |ms| format!("you, {ms} ms"))),
+            ping: conn.ping_ms.map(|ms| format!("{ms} ms")),
             is_me: true,
         };
-        let mut others: Vec<BoardRow> = self.ghosts.values().map(|g| BoardRow { name: g.name.clone(), note: None, is_me: false }).collect();
+        let mut others: Vec<BoardRow> = self.ghosts.iter().map(|(id, g)| BoardRow { id: *id, name: g.name.clone(), ping: None, is_me: false }).collect();
         others.sort_by_key(|row| row.name.to_lowercase());
         let rows: Vec<BoardRow> = std::iter::once(me).chain(others).collect();
         hud::draw_scoreboard(conn.server_name.as_deref().unwrap_or("Server"), &rows);
@@ -220,20 +222,20 @@ impl App {
         match m {
             In::Welcome { server, motd, .. } => {
                 self.log(&format!("joined {server}"));
-                self.system(format!("* Connected to {server}. Press T to chat, hold Shift for players"), now);
+                self.system(format!("* Connected to {server}. Press T to chat, hold Shift for players"));
                 if !motd.is_empty() {
-                    self.system(motd, now);
+                    self.system(motd);
                 }
             }
             In::Deny { reason } => {
                 self.log(&format!("denied: {reason}"));
                 nat::notify(&format!("SixM: refused ({reason})"));
-                self.chat.push(format!("* Refused: {reason}"), chat::ERROR, now);
+                self.chat.push(format!("* Refused: {reason}"), chat::ERROR);
             }
-            In::Join { name, .. } => self.system(format!("* {name} joined the game"), now),
-            In::Chat { name, text, .. } => self.chat.push(format!("{name}: {text}"), chat::WHITE, now),
+            In::Join { name, .. } => self.system(format!("* {name} joined the game")),
+            In::Chat { name, text, .. } => self.chat.push(format!("{name}: {text}"), chat::WHITE),
             In::Left { id, name } => {
-                self.system(format!("* {name} left the game"), now);
+                self.system(format!("* {name} left the game"));
                 if let Some(mut g) = self.ghosts.remove(&id) {
                     g.remove();
                 }
@@ -287,7 +289,7 @@ impl App {
                 let head = V3::from_arr(s.st.p);
                 if me.is_some_and(|m| m.dist(head) < TAG_RANGE) {
                     if let Some((x, y)) = nat::to_screen(V3::new(head.x, head.y, head.z + 1.1)) {
-                        nat::draw_text(&g.name, x, y, 0.35, 0xFFFF_FFE6);
+                        nat::draw_text(&g.name, x, y, NAMETAG_SCALE, 0xFFFF_FFE6);
                     }
                 }
             }
