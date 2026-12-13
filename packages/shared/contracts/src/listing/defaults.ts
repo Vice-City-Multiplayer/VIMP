@@ -1,1 +1,1 @@
-export const DEFAULT_MASTER = 'http://rodyherrera.com:20038';
+export const DEFAULT_MASTER = 'https://sixm.server.rodyherrera.com';
