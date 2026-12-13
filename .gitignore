@@ -1,12 +1,6 @@
-# Rust
-client/target/
-
-# TypeScript
-ts/node_modules/
-ts/dist/
-
-# Build output
+node_modules/
+dist/
+target/
 package/
-
-# Local notes
 *.log
+.env

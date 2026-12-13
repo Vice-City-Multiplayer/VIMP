@@ -1,0 +1,11 @@
+{
+  "name": "vodka-mp",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter @vodka-mp/launcher --filter @vodka-mp/web dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present --workspace-concurrency=1 test",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
+  }
+}
