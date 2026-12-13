@@ -1,4 +1,5 @@
-import { Button, FieldError, Input, Label, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, TextField } from '@heroui/react';
+import Tool from '@/shared/components/Tool';
+import { FieldError, Input, Label, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, TextField } from '@heroui/react';
 import { FormEvent, useState } from 'react';
 
 interface PasswordDialogProps{
@@ -17,10 +18,10 @@ const PasswordDialog = ({ serverName, onJoin, onCancel }: PasswordDialogProps) =
     return (
         <ModalBackdrop isOpen onOpenChange={(open) => { if(!open) onCancel(); }}>
             <ModalContainer size='sm'>
-                <ModalDialog>
+                <ModalDialog className='rounded-lg border border-line bg-raised shadow-xl'>
                     <form onSubmit={submit}>
                         <ModalHeader>
-                            <ModalHeading>{serverName} needs a password</ModalHeading>
+                            <ModalHeading className='text-[14px] font-medium'>{serverName} needs a password</ModalHeading>
                         </ModalHeader>
                         <ModalBody>
                             <TextField type='password' value={password} onChange={setPassword} autoFocus isRequired>
@@ -30,8 +31,8 @@ const PasswordDialog = ({ serverName, onJoin, onCancel }: PasswordDialogProps) =
                             </TextField>
                         </ModalBody>
                         <ModalFooter>
-                            <Button variant='ghost' onPress={onCancel}>Cancel</Button>
-                            <Button type='submit'>Join</Button>
+                            <Tool label='Cancel' onPress={onCancel} />
+                            <Tool label='Join' tone='solid' type='submit' />
                         </ModalFooter>
                     </form>
                 </ModalDialog>

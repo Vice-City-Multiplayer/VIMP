@@ -1,5 +1,5 @@
 import { JoinTarget } from '@/modules/browse/hooks/use-join';
-import { Button, Input, Label, TextField } from '@heroui/react';
+import { ArrowRight } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 
 const ADDRESS = /^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/;
@@ -21,12 +21,17 @@ const DirectJoin = ({ onJoin }: DirectJoinProps) => {
     };
 
     return (
-        <form onSubmit={submit} className='flex items-end gap-2'>
-            <TextField value={address} onChange={setAddress} isInvalid={trimmed !== '' && !valid}>
-                <Label className='sr-only'>Server address</Label>
-                <Input placeholder='IP:port, e.g. 192.168.1.20:7788' className='w-72' />
-            </TextField>
-            <Button type='submit' variant='secondary' isDisabled={!valid}>Connect</Button>
+        <form onSubmit={submit} className={`flex h-7 items-center rounded-md border ${trimmed !== '' && !valid ? 'border-danger/60' : 'border-line'} focus-within:border-foreground/25`}>
+            <input
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                aria-label='Server address'
+                placeholder='Connect to IP:port'
+                className='w-44 min-w-0 bg-transparent px-2 font-mono text-[12px] text-foreground outline-none placeholder:font-sans placeholder:text-faint'
+            />
+            <button type='submit' disabled={!valid} aria-label='Connect' title='Connect' className='grid h-full w-7 place-items-center border-s border-line text-muted transition-colors hover:text-foreground disabled:opacity-40'>
+                <ArrowRight className='size-3.5' aria-hidden='true' />
+            </button>
         </form>
     );
 };
