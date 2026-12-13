@@ -1,4 +1,7 @@
 use crate::cfg::{self, Connect, Files, Status};
+use crate::chat::{self, ChatLog};
+use crate::hud::{self, BoardRow};
+use crate::input::{self, Snapshot};
 use crate::interp::Buffer;
 use crate::nat::{self, V3};
 use crate::net::{self, Conn};
@@ -12,6 +15,14 @@ const FILES_EVERY: Duration = Duration::from_millis(1000);
 const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
+const BLIP_STYLES: [&str; 5] = ["BLIP_STYLE_FRIENDLY", "BLIP_STYLE_PLAYER", "BLIP_STYLE_COOP_PLAYER", "BLIP_STYLE_OBJECTIVE", "BLIP_STYLE_WAYPOINT"];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Blips {
+    Unknown,
+    Style(u32),
+    Off,
+}
 
 struct Ghost {
     name: String,
@@ -22,14 +33,16 @@ struct Ghost {
     veh_model: u64,
     seated: bool,
     retry_at: Option<Instant>,
+    blip: u64,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0 }
     }
 
     fn remove(&mut self) {
+        nat::remove_blip(&mut self.blip);
         nat::delete(&mut self.veh);
         nat::delete(&mut self.ped);
         self.seated = false;
@@ -48,6 +61,8 @@ pub struct App {
     in_world: bool,
     spawned_this_tick: bool,
     warned_build: bool,
+    chat: ChatLog,
+    blips: Blips,
     pub panics: u32,
 }
 
@@ -66,6 +81,8 @@ impl App {
             in_world: false,
             spawned_this_tick: false,
             warned_build: false,
+            chat: ChatLog::default(),
+            blips: Blips::Unknown,
             panics: 0,
         };
         app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -111,9 +128,44 @@ impl App {
             self.on_message(m, now);
         }
 
+        let keys = input::take();
+        for said in &keys.sent {
+            self.say(said, now);
+        }
+
         if self.in_world {
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
+            self.draw_hud(&keys, now);
         }
+    }
+
+    fn say(&mut self, text: &str, now: Instant) {
+        let sent = self.conn.as_ref().is_some_and(|c| c.send_chat(text));
+        if !sent {
+            self.chat.push("* You are not connected to a server".into(), chat::ERROR, now);
+        }
+    }
+
+    fn system(&mut self, text: String, now: Instant) {
+        self.chat.push(text, chat::SYSTEM, now);
+    }
+
+    fn draw_hud(&self, keys: &Snapshot, now: Instant) {
+        let lines = self.chat.visible(now, keys.chat_open);
+        hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), (now - self.epoch).as_millis());
+        let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
+        if !keys.scoreboard {
+            return;
+        }
+        let me = BoardRow {
+            name: self.connect.name.trim().to_string(),
+            note: Some(conn.ping_ms.map_or_else(|| "you".to_string(), |ms| format!("you, {ms} ms"))),
+            is_me: true,
+        };
+        let mut others: Vec<BoardRow> = self.ghosts.values().map(|g| BoardRow { name: g.name.clone(), note: None, is_me: false }).collect();
+        others.sort_by_key(|row| row.name.to_lowercase());
+        let rows: Vec<BoardRow> = std::iter::once(me).chain(others).collect();
+        hud::draw_scoreboard(conn.server_name.as_deref().unwrap_or("Server"), &rows);
     }
 
     fn read_local(&mut self, me: Ent) -> PlayerState {
@@ -168,18 +220,20 @@ impl App {
         match m {
             In::Welcome { server, motd, .. } => {
                 self.log(&format!("joined {server}"));
-                nat::notify(&format!("SixM: connected to {server}"));
+                self.system(format!("* Connected to {server}. Press T to chat, hold Shift for players"), now);
                 if !motd.is_empty() {
-                    nat::notify(&motd);
+                    self.system(motd, now);
                 }
             }
             In::Deny { reason } => {
                 self.log(&format!("denied: {reason}"));
                 nat::notify(&format!("SixM: refused ({reason})"));
+                self.chat.push(format!("* Refused: {reason}"), chat::ERROR, now);
             }
-            In::Join { name, .. } => nat::notify(&format!("{name} joined")),
+            In::Join { name, .. } => self.system(format!("* {name} joined the game"), now),
+            In::Chat { name, text, .. } => self.chat.push(format!("{name}: {text}"), chat::WHITE, now),
             In::Left { id, name } => {
-                nat::notify(&format!("{name} left"));
+                self.system(format!("* {name} left the game"), now);
                 if let Some(mut g) = self.ghosts.remove(&id) {
                     g.remove();
                 }
@@ -221,6 +275,7 @@ impl App {
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
         for id in ids {
             let Some(s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
+            self.update_blip(id, V3::from_arr(s.st.p));
             let fallback = self.local_model;
             let mut spawned = self.spawned_this_tick;
             let g = self.ghosts.get_mut(&id).unwrap();
@@ -237,6 +292,37 @@ impl App {
                 }
             }
         }
+    }
+
+    fn update_blip(&mut self, id: u32, at: V3) {
+        if self.blips == Blips::Off {
+            return;
+        }
+        if self.blips == Blips::Unknown {
+            self.blips = self.find_blip_style(at);
+        }
+        let Blips::Style(style) = self.blips else { return };
+        let Some(g) = self.ghosts.get_mut(&id) else { return };
+        if g.blip != 0 && nat::blip_exists(g.blip) {
+            nat::move_blip(g.blip, at);
+            return;
+        }
+        g.blip = nat::blip_for_coords(style, at);
+    }
+
+    fn find_blip_style(&self, at: V3) -> Blips {
+        for name in BLIP_STYLES {
+            let style = nat::joaat(name);
+            let mut blip = nat::blip_for_coords(style, at);
+            if nat::blip_exists(blip) {
+                nat::remove_blip(&mut blip);
+                self.log(&format!("minimap blips use {name}"));
+                return Blips::Style(style);
+            }
+            nat::remove_blip(&mut blip);
+        }
+        self.log("no blip style worked: players are not shown on the minimap");
+        Blips::Off
     }
 
     pub fn status(&self) -> Status {
