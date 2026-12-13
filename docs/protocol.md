@@ -38,7 +38,7 @@ A state:
 |---|---|
 | `welcome` | `id`, `server` (name), `motd`, `spawn?` (`{ p, h }`: where the player starts and respawns) |
 | `deny` | `reason`, an English sentence shown to the player |
-| `snap` | `pl`: `{ id, n, ...state }` of the other players, at most six per datagram |
+| `snap` | `pl`: `{ id, n, ...state }` of the nearest other players, at most six per datagram (see below) |
 | `join` / `left` | `id`, `name` |
 | `pong` | `c`, as the client sent it |
 | `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?` (server mods, only when > 0), `need?` (the lowest SixM version that may join, `x.y.z`) |
@@ -103,3 +103,10 @@ The launcher hashes the list, asks the player to accept it once per hash, downlo
 `%APPDATA%\SixM\resources\<sha256>` (checked against the digest) and copies them into `VODKA\mods` with the game
 closed. The player's other `.asi` files move to `mods\.sixm-disabled` and come back when the game closes or the player
 leaves; `mods\SixM\mods-state.json` records what moved.
+
+## Player limits and interest
+
+A server takes up to 2000 players (`max` in `server.json`). Each player gets the 32 nearest others in every snapshot
+(15 Hz) and the next 32 every third one (5 Hz), found on a 200 m grid up to about 1 km away; who is nearest is
+refreshed every 5 ticks. Players further away are not sent, so a client never draws more than 64 others. `info`
+lists the first 64 names; `players` is the full count.
