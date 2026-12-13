@@ -9,7 +9,7 @@ export interface RelaySettings{
     max: number & tags.Type<'uint32'> & tags.Minimum<1> & tags.Maximum<64>;
     password: string & tags.MaxLength<64>;
     masters: (string & tags.Pattern<'^https?://[^\\s]+$'>)[];
-    publicHost?: string & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]*$'>;
+    publicHost: string & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]*$'>;
 }
 
 export type RelayLog = (line: string) => void;

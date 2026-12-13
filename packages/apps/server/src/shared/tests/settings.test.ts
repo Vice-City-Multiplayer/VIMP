@@ -8,6 +8,12 @@ describe('settingsFrom', () => {
         expect(settings).toMatchObject({ name: 'Home', max: 4, port: 7788, password: '' });
     });
 
+    it('accepts a public host to announce', () => {
+        const settings = settingsFrom('{ "publicHost": "play.example.com" }', 'server.json');
+
+        expect(settings.publicHost).toBe('play.example.com');
+    });
+
     it('names the field that is wrong', () => {
         expect(() => settingsFrom('{ "max": 0 }', 'server.json')).toThrow(/server\.json\.max/);
     });

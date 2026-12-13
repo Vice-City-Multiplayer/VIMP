@@ -13,7 +13,8 @@ export const defaultSettings: RelaySettings = {
     port: DEFAULT_GAME_PORT,
     max: 16,
     password: '',
-    masters: []
+    masters: [],
+    publicHost: ''
 };
 
 const validate = typia.createValidateEquals<Partial<RelaySettings>>();

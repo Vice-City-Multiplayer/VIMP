@@ -47,7 +47,8 @@ class HostedServer{
             port: settings.port,
             max: settings.max,
             password: settings.password,
-            masters: settings.announce ? profile.masters : []
+            masters: settings.announce ? profile.masters : [],
+            publicHost: ''
         }, (line) => this.#append(line));
         try{
             await server.start();
