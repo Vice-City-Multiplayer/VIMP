@@ -202,6 +202,9 @@ impl App {
         for said in &keys.sent {
             self.say(said);
         }
+        if keys.enter {
+            self.ride_with_nearest();
+        }
 
         if self.in_world {
             self.update_spawn(me, now);
@@ -253,6 +256,38 @@ impl App {
         nat::set_heading(target, heading);
         nat::load_scene_start(at, SPAWN_LOAD_RADIUS);
         self.spawn_job = Some(SpawnJob { target, at, heading, deadline: now + SPAWN_LOAD_FOR });
+    }
+
+    fn ride_with_nearest(&mut self) {
+        let me = nat::player_ped();
+        if !self.in_world || !nat::exists(me) || self.connected().is_none() {
+            return;
+        }
+        if !nat::on_foot(me) {
+            let car = nat::vehicle_using(me);
+            if nat::exists(car) && self.ghosts.values().any(|g| g.veh == car) {
+                let out = V3::from_arr(tp::beside(nat::coords(car).arr(), nat::heading(car)));
+                nat::clear_tasks_now(me);
+                nat::set_coords(me, out);
+            }
+            return;
+        }
+        let here = nat::coords(me);
+        let nearest = self
+            .ghosts
+            .values()
+            .filter(|g| !g.veh.is_null() && nat::exists(g.veh))
+            .map(|g| (g.veh, nat::coords(g.veh).dist(here)))
+            .filter(|(_, d)| *d <= ENTER_RANGE)
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        let Some((car, _)) = nearest else {
+            self.system("* No vehicle within reach".to_string());
+            return;
+        };
+        match tp::free_seat(nat::max_passengers(car), |s| nat::seat_free(car, s)) {
+            Some(seat) => nat::put_in_vehicle(me, car, seat),
+            None => self.system("* That vehicle is full".to_string()),
+        }
     }
 
     fn teleport_to(&mut self, query: &str) {

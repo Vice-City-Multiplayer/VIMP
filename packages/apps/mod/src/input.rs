@@ -7,6 +7,7 @@ const VK_RETURN: u32 = 0x0D;
 const VK_SHIFT: u32 = 0x10;
 const VK_ESCAPE: u32 = 0x1B;
 const VK_T: u32 = 0x54;
+const VK_H: u32 = 0x48;
 const VK_LSHIFT: u32 = 0xA0;
 const VK_RSHIFT: u32 = 0xA1;
 
@@ -16,6 +17,7 @@ pub struct Keys {
     pub draft: String,
     sent: Vec<String>,
     shift: bool,
+    enter: bool,
 }
 
 #[derive(Default, Debug, PartialEq)]
@@ -24,6 +26,7 @@ pub struct Snapshot {
     pub draft: String,
     pub sent: Vec<String>,
     pub scoreboard: bool,
+    pub enter: bool,
 }
 
 impl Keys {
@@ -37,6 +40,9 @@ impl Keys {
                 self.chat_open = true;
                 self.draft.clear();
                 return true;
+            }
+            if down && vk == VK_H {
+                self.enter = true;
             }
             return false;
         }
@@ -81,6 +87,7 @@ impl Keys {
             draft: self.draft.clone(),
             sent: std::mem::take(&mut self.sent),
             scoreboard: self.shift && !self.chat_open,
+            enter: std::mem::take(&mut self.enter),
         }
     }
 }
