@@ -3,6 +3,9 @@ import { pingTone, playersOf } from '@/modules/browse/utils/servers';
 import Face from '@/shared/components/Face';
 import Keys from '@/shared/components/Keys';
 import Tool from '@/shared/components/Tool';
+import { formatSize } from '@/shared/format/size';
+import { gameRoutes } from '@sixm/contracts/game/routes';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { ServerRow } from '@sixm/contracts/browse/domain';
 import { X } from 'lucide-react';
 import { ReactNode } from 'react';
@@ -22,6 +25,14 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const None = () => <span className='text-faint'>Unknown</span>;
+
+const Mods = ({ address }: { address: string }) => {
+    const mods = useQuery(gameRoutes.mods, { query: { address } });
+    if(mods.error !== undefined) return <span className='text-warning'>Not reachable</span>;
+    if(mods.data === null) return <span className='text-faint'>Checking…</span>;
+    if(mods.data.mods.length === 0) return <span className='text-muted'>None</span>;
+    return <span>{mods.data.mods.length} · {formatSize(mods.data.size)}{mods.data.accepted ? '' : <span className='text-faint'> · asks first</span>}</span>;
+};
 
 const ServerDetails = ({ server, joining, onJoin, onClose }: ServerDetailsProps) => (
     <aside aria-label={server.name} className='animate-enter flex w-[22rem] shrink-0 flex-col border-s border-line bg-panel'>
@@ -54,6 +65,7 @@ const ServerDetails = ({ server, joining, onJoin, onClose }: ServerDetailsProps)
                 <Row label='Players'>{server.online ? <span className='tabular-nums'>{playersOf(server)}</span> : <None />}</Row>
                 <Row label='Ping'>{server.pingMs === null ? <None /> : <span className={`tabular-nums ${pingTone(server.pingMs)}`}>{server.pingMs} ms</span>}</Row>
                 <Row label='Password'>{server.locked ? 'Required' : <span className='text-muted'>None</span>}</Row>
+                <Row label='Mods'>{server.online ? <Mods address={server.address} /> : <None />}</Row>
                 <Row label='Version'>{server.version === null ? <None /> : <span className='font-mono text-[12px]'>{server.version}</span>}</Row>
                 <Row label='Address'><span className='truncate font-mono text-[12px] text-muted'>{server.address}</span></Row>
             </div>
