@@ -136,3 +136,18 @@ New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000),
 
 The types live in `packages/shared/contracts/src/wire/messages.ts`. Clients ignore what they don't know, so old mods
 keep working on new servers.
+
+### Client behaviour: UI
+
+- The mod keeps at most 64 UI elements, unique by `id`. A `set` with a known `id` replaces it; a `set` that would exceed
+  64 is dropped. `clear`, a new `welcome` and leaving the server remove everything.
+- The mod validates every `set` and drops the whole element if any field is out of range (see `docs/scripting-ui.md`).
+  Text is stripped of control characters and cut to 240 characters.
+- Toasts stack at the top right (newest at the bottom, at most 6 shown), fade in and out, and disappear after `ms`.
+- A `menu` is interactive. While one is open, Up, Down, Enter and Esc go to it and not to the game (the game and the
+  chat keep every other key; with the chat open the menu gets nothing). The newest menu has the keys. Up and Down wrap.
+  Enter sends `uie { id, item }` and removes the menu locally; Esc sends `uie { id, closed: true }` and removes it.
+  The server may show a new menu in answer.
+- `/ui-test` (local, listed in `/help`) shows a demo menu, a bar and a toast without a server script.
+- The built-in HUD: the `VIMP` mark at the bottom, ping and player count at the top right, a 10-line chat that wraps
+  long lines, Shift for the player table, T to chat.
