@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { optionalEnv } from '@pollium/readable/app/config';
+import launcherPackage from '../../package.json';
 
 const LAUNCHER_PORT = 7790;
 const BUNDLED_PLUGIN = 'mod/SixM.asi';
@@ -21,5 +22,6 @@ export const config = {
     vodkaDefaultDir: optionalEnv('SIXM_VODKA_DIR') ?? join(local(), 'VODKA'),
     pluginFile: firstExisting([optionalEnv('SIXM_PLUGIN') ?? BUNDLED_PLUGIN, BUILT_PLUGIN]),
     webDir: firstExisting([optionalEnv('SIXM_WEB_DIR') ?? BUNDLED_WEB, BUILT_WEB]),
-    desktop: optionalEnv('SIXM_DESKTOP') === '1'
+    desktop: optionalEnv('SIXM_DESKTOP') === '1',
+    version: optionalEnv('SIXM_VERSION') ?? launcherPackage.version
 } as const;
