@@ -77,7 +77,7 @@ const HostForm = ({ hosting }: HostFormProps) => {
                     </SwitchRoot>
                 </FieldRow>
             </Section>
-            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-danger'>{form.submitError}</p>}
+            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-ping-bad'>{form.submitError}</p>}
             <div className='flex justify-end gap-1.5'>
                 {locked
                     ? (

@@ -1,27 +1,45 @@
-import { ServerRow } from '@sixm/contracts/browse/domain';
+import { BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
 
 export const ServerView = {
     All: 'all',
+    Lan: 'lan',
+    Saved: 'saved',
     Open: 'open',
     Public: 'public'
 } as const;
 
 export type ServerView = typeof ServerView[keyof typeof ServerView];
 
-export const serverViews: { id: ServerView; label: string }[] = [
-    { id: ServerView.All, label: 'All' },
-    { id: ServerView.Open, label: 'Has room' },
-    { id: ServerView.Public, label: 'No password' }
+export interface ServerViewOption{
+    id: ServerView;
+    label: string;
+    startsGroup: boolean;
+}
+
+export const serverViews: ServerViewOption[] = [
+    { id: ServerView.All, label: 'All', startsGroup: false },
+    { id: ServerView.Lan, label: 'Local network', startsGroup: false },
+    { id: ServerView.Saved, label: 'Saved', startsGroup: false },
+    { id: ServerView.Open, label: 'Has room', startsGroup: true },
+    { id: ServerView.Public, label: 'No password', startsGroup: false }
 ];
 
-const GOOD_PING_MS = 80;
-const FAIR_PING_MS = 160;
+export const sourceOf = (view: ServerView): BrowseSource => {
+    if(view === ServerView.Lan) return BrowseSource.Lan;
+    if(view === ServerView.Saved) return BrowseSource.Saved;
+    return BrowseSource.Internet;
+};
+
+const GOOD_PING_MS = 300;
+const FAIR_PING_MS = 500;
 
 export const pingTone = (ms: number | null) => {
     if(ms === null) return 'text-faint';
-    if(ms < GOOD_PING_MS) return 'text-success';
-    return ms < FAIR_PING_MS ? 'text-warning' : 'text-danger';
+    if(ms <= GOOD_PING_MS) return 'text-ping-good';
+    return ms < FAIR_PING_MS ? 'text-ping-fair' : 'text-ping-bad';
 };
+
+export const isFull = (server: ServerRow) => server.online && server.players !== null && server.max !== null && server.players >= server.max;
 
 const hasRoom = (server: ServerRow) => server.online && server.players !== null && server.max !== null && server.players < server.max;
 
@@ -40,7 +58,5 @@ export const filterServers = (servers: ServerRow[], view: ServerView, search: st
     const needle = search.trim().toLowerCase();
     return servers.filter((server) => inView(server, view) && matches(server, needle));
 };
-
-export const countIn = (servers: ServerRow[], view: ServerView) => servers.filter((server) => inView(server, view)).length;
 
 export const playersOf = (server: ServerRow) => server.online && server.players !== null ? `${server.players}/${server.max ?? '?'}` : '–';

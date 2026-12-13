@@ -18,9 +18,9 @@ const Check = {
 type Check = typeof Check[keyof typeof Check];
 
 const ICON: Record<Check, ReactNode> = {
-    [Check.Ok]: <CircleCheck aria-label='OK' className='size-3.5 shrink-0 text-success' />,
-    [Check.Warn]: <CircleAlert aria-label='Warning' className='size-3.5 shrink-0 text-warning' />,
-    [Check.Fail]: <CircleX aria-label='Problem' className='size-3.5 shrink-0 text-danger' />
+    [Check.Ok]: <CircleCheck aria-label='OK' className='size-3.5 shrink-0 text-ping-good' />,
+    [Check.Warn]: <CircleAlert aria-label='Warning' className='size-3.5 shrink-0 text-ping-fair' />,
+    [Check.Fail]: <CircleX aria-label='Problem' className='size-3.5 shrink-0 text-ping-bad' />
 };
 
 const PLUGIN_TEXT: Record<PluginState, [Check, string]> = {
@@ -51,7 +51,7 @@ const InstallChecks = () => {
                     <li key={text} className='flex min-h-10 items-center gap-2.5 border-b border-line px-4 py-2 text-[13px]'>{ICON[check]}<span className='min-w-0'>{text}</span></li>
                 ))}
             </ul>
-            <div className='flex justify-end gap-1.5 bg-band px-4 py-2.5'>
+            <div className='flex justify-end gap-1.5 px-4 py-2.5'>
                 <Tool icon={ExternalLink} label='Open VODKA' tone='ghost' isDisabled={game.data.vodkaDir === null} onPress={() => { void open.run().catch(fail); }} />
                 <Tool icon={Download} label='Reinstall the mod' tone='outline' isDisabled={install.loading} onPress={() => { void install.run().then(() => toast.success('Mod installed in VODKA'), fail); }} />
             </div>

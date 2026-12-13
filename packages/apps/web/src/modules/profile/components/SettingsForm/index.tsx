@@ -36,7 +36,7 @@ const SettingsForm = ({ profile }: SettingsFormProps) => {
                 <FieldRow label='VODKA folder' note='The folder that holds vodka.exe.'>
                     <TextField {...vodkaDir} className={FIELD}>
                         <Label className='sr-only'>VODKA folder</Label>
-                        <Input placeholder='%LOCALAPPDATA%\VODKA' className='font-mono' />
+                        <Input placeholder='%LOCALAPPDATA%\VODKA' />
                         <FieldError>{vodkaDir.errorMessage}</FieldError>
                     </TextField>
                 </FieldRow>
@@ -50,12 +50,12 @@ const SettingsForm = ({ profile }: SettingsFormProps) => {
                 <div className='px-4 py-3'>
                     <TextField {...masters} className={FIELD}>
                         <Label className='sr-only'>Master lists</Label>
-                        <TextArea rows={3} placeholder='http://my-vps.example.com:7787' className='font-mono' />
+                        <TextArea rows={3} placeholder='http://my-vps.example.com:7787' />
                         <FieldError>{masters.errorMessage}</FieldError>
                     </TextField>
                 </div>
             </Section>
-            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-danger'>{form.submitError}</p>}
+            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-ping-bad'>{form.submitError}</p>}
             <div className='flex justify-end'>
                 <Tool label='Save' tone='solid' type='submit' isDisabled={form.submitting} />
             </div>

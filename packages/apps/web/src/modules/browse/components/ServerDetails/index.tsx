@@ -1,13 +1,14 @@
 import FavoriteButton from '@/modules/browse/components/FavoriteButton';
-import { pingTone, playersOf } from '@/modules/browse/utils/servers';
+import { pingTone } from '@/modules/browse/utils/servers';
 import Face from '@/shared/components/Face';
-import Keys from '@/shared/components/Keys';
+import ScrollArea from '@/shared/components/ScrollArea';
 import Tool from '@/shared/components/Tool';
 import { formatSize } from '@/shared/format/size';
 import { gameRoutes } from '@sixm/contracts/game/routes';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { ServerRow } from '@sixm/contracts/browse/domain';
-import { X } from 'lucide-react';
+import { toast } from '@heroui/react';
+import { Copy, Lock, LockOpen, Package, SignalHigh, Users, X } from 'lucide-react';
 import { ReactNode } from 'react';
 
 interface ServerDetailsProps{
@@ -17,73 +18,77 @@ interface ServerDetailsProps{
     onClose: () => void;
 }
 
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className='grid min-h-8 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2'>
-        <span className='text-[12.5px] text-muted'>{label}</span>
-        <div className='flex min-w-0 items-center gap-1.5 text-[13px] text-foreground'>{children}</div>
-    </div>
+const Fact = ({ icon, className = '', children }: { icon: ReactNode; className?: string; children: ReactNode }) => (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>{icon}{children}</span>
 );
 
-const None = () => <span className='text-faint'>Unknown</span>;
+const ICON = 'size-3.5 shrink-0';
 
 const Mods = ({ address }: { address: string }) => {
     const mods = useQuery(gameRoutes.mods, { query: { address } });
-    if(mods.error !== undefined) return <span className='text-warning'>Not reachable</span>;
-    if(mods.data === null) return <span className='text-faint'>Checking…</span>;
-    if(mods.data.mods.length === 0) return <span className='text-muted'>None</span>;
-    return <span>{mods.data.mods.length} · {formatSize(mods.data.size)}{mods.data.accepted ? '' : <span className='text-faint'> · asks first</span>}</span>;
+    if(mods.error !== undefined) return <Fact icon={<Package className={ICON} aria-hidden='true' />} className='text-ping-fair'>Mods not reachable</Fact>;
+    if(mods.data === null || mods.data.mods.length === 0) return null;
+    return (
+        <Fact icon={<Package className={ICON} aria-hidden='true' />}>
+            {mods.data.mods.length} mods · {formatSize(mods.data.size)}{mods.data.accepted ? '' : ' · asks first'}
+        </Fact>
+    );
+};
+
+const copyAddress = (address: string) => {
+    void navigator.clipboard.writeText(address).then(() => toast.success('Address copied'), () => toast.danger('Could not copy the address'));
 };
 
 const ServerDetails = ({ server, joining, onJoin, onClose }: ServerDetailsProps) => (
-    <aside aria-label={server.name} className='animate-enter flex w-[22rem] shrink-0 flex-col border-s border-line bg-panel'>
-        <div className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-3'>
-            <span className='min-w-0 truncate text-[13px] font-medium'>{server.name}</span>
-            <span className='ms-auto flex items-center gap-0.5'>
-                <FavoriteButton server={server} />
-                <Tool icon={X} hint='Close' onPress={onClose} />
-            </span>
+    <aside aria-label={server.name} className='animate-enter relative mb-2.5 me-2.5 flex w-[340px] shrink-0 flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--card-shadow)]'>
+        <button type='button' aria-label='Close' title='Close' onClick={onClose} className='absolute right-3 top-3 grid size-6 place-items-center rounded-full bg-fill text-muted transition-colors hover:text-foreground'>
+            <X className='size-3' strokeWidth={3} aria-hidden='true' />
+        </button>
+        <div className='flex flex-col gap-[3px] px-5 pb-[18px] pt-5'>
+            <h2 className='pe-8 text-[20px] font-semibold leading-tight tracking-[-0.022em] text-balance'>{server.name}</h2>
+            {server.online ? (server.desc === '' ? null : <p className='text-[13px] text-muted'>{server.desc}</p>) : <p className='text-[13px] text-muted'>Not answering</p>}
+            <div className='mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] tabular-nums text-muted'>
+                <Fact icon={<Users className={ICON} aria-hidden='true' />}>{server.online && server.players !== null ? `${server.players} of ${server.max ?? '?'}` : '–'}</Fact>
+                <Fact icon={<SignalHigh className={ICON} aria-hidden='true' />} className={pingTone(server.pingMs)}>{server.pingMs === null ? '–' : `${server.pingMs} ms`}</Fact>
+                {server.locked
+                    ? <Fact icon={<Lock className={ICON} aria-hidden='true' />}>Password</Fact>
+                    : <Fact icon={<LockOpen className={ICON} aria-hidden='true' />}>Open</Fact>}
+                {server.online ? <Mods address={server.address} /> : null}
+            </div>
+            <div className='mt-4 flex gap-2'>
+                <button
+                    type='button'
+                    disabled={!server.online || joining}
+                    onClick={onJoin}
+                    className='h-8 flex-1 rounded-full bg-foreground text-[13px] font-semibold text-canvas transition-opacity hover:opacity-90 disabled:bg-fill disabled:text-faint'
+                >
+                    {server.online ? 'Join' : 'Not answering'}
+                </button>
+                <FavoriteButton server={server} shape='round' />
+                <Tool icon={Copy} hint='Copy address' tone='outline' shape='round' onPress={() => copyAddress(server.address)} />
+            </div>
         </div>
-        <div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-8 pt-4'>
-            <div className='flex flex-col gap-1'>
-                <span className='text-[17px] font-semibold tracking-[-0.01em]'>{server.name}</span>
-                {server.desc === '' ? null : <p className='text-[13px] text-foreground/85'>{server.desc}</p>}
-            </div>
-            <button
-                type='button'
-                disabled={!server.online || joining}
-                onClick={onJoin}
-                className='flex h-8 items-center justify-center gap-2 rounded-md bg-foreground text-[13px] font-medium text-panel transition-opacity hover:opacity-90 disabled:opacity-40'
-            >
-                {server.online ? 'Join server' : 'Not answering'}
-                {server.online ? <Keys keys={['↵']} /> : null}
-            </button>
-            <div className='flex flex-col gap-0.5'>
-                <Row label='Status'>
-                    <span aria-hidden='true' className={`size-2 rounded-full ${server.online ? 'bg-success' : 'border border-faint'}`} />
-                    {server.online ? 'Online' : <span className='text-muted'>Not answering</span>}
-                </Row>
-                <Row label='Players'>{server.online ? <span className='tabular-nums'>{playersOf(server)}</span> : <None />}</Row>
-                <Row label='Ping'>{server.pingMs === null ? <None /> : <span className={`tabular-nums ${pingTone(server.pingMs)}`}>{server.pingMs} ms</span>}</Row>
-                <Row label='Password'>{server.locked ? 'Required' : <span className='text-muted'>None</span>}</Row>
-                <Row label='Mods'>{server.online ? <Mods address={server.address} /> : <None />}</Row>
-                <Row label='Version'>{server.version === null ? <None /> : <span className='font-mono text-[12px]'>{server.version}</span>}</Row>
-                <Row label='Address'><span className='truncate font-mono text-[12px] text-muted'>{server.address}</span></Row>
-            </div>
-            <div className='flex flex-col gap-2'>
-                <h2 className='text-[12px] font-medium text-muted'>Playing now</h2>
-                {server.names.length === 0
-                    ? <p className='text-[13px] text-faint'>Nobody yet.</p>
-                    : (
-                        <ul className='flex flex-col gap-0.5'>
-                            {server.names.map((name) => (
-                                <li key={name} className='flex h-7 items-center gap-2 text-[13px]'>
-                                    <Face name={name} size={18} />
-                                    <span className='truncate'>{name}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-            </div>
+        <h3 className='mx-5 flex gap-1.5 text-[13px] font-semibold'>
+            Playing now
+            {server.online && server.players !== null ? <span className='font-medium tabular-nums text-faint'>{server.players}</span> : null}
+        </h3>
+        <ScrollArea className='min-h-0 flex-1 px-2.5 pb-3 pt-1.5'>
+            {server.names.length === 0
+                ? <p className='px-3 py-7 text-center text-[13px] text-faint'>{server.online ? 'Nobody yet.' : 'This server is not answering.'}</p>
+                : (
+                    <ul className='flex flex-col'>
+                        {server.names.map((name) => (
+                            <li key={name} className='flex h-9 items-center gap-2.5 rounded-lg px-2 text-[13px] hover:bg-hover'>
+                                <Face name={name} size={26} />
+                                <span className='truncate'>{name}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+        </ScrollArea>
+        <div className='flex justify-between gap-3 px-5 pb-3.5 pt-2.5 text-[11.5px] text-faint'>
+            <span className='truncate'>{server.address}</span>
+            {server.version === null ? null : <span className='shrink-0'>Version {server.version}</span>}
         </div>
     </aside>
 );
