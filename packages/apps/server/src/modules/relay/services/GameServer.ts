@@ -20,7 +20,7 @@ import { encode } from '@vimp/udp/codec';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
 
-export const RELAY_VERSION = '0.10.0';
+export const RELAY_VERSION = '0.10.1';
 
 const TICK_HZ = 30;
 const INFO_NAMES = 64;
