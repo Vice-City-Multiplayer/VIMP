@@ -30,6 +30,11 @@ const MUTED: u32 = 0x9AA0_A8FF;
 const HINT_SCALE: f32 = 0.014;
 const HINT: &str = "T  chat     Shift  players";
 
+const MARK: &str = "SixM";
+const MARK_SCALE: f32 = 0.017;
+const MARK_Y: f32 = 0.972;
+const MARK_COLOR: u32 = 0xFFFF_FFA0;
+
 const NOTICE_W: f32 = 0.34;
 const NOTICE_H: f32 = 0.085;
 const NOTICE_Y: f32 = 0.4;
@@ -50,6 +55,10 @@ fn fit(text: &str, width: f32) -> String {
 
 fn text(line: &str, x: f32, y: f32, scale: f32, rgba: u32) {
     nat::draw_text_at(line, x, y, scale, rgba, false);
+}
+
+pub fn draw_mark() {
+    nat::draw_text_at(MARK, 0.5, MARK_Y, MARK_SCALE, MARK_COLOR, true);
 }
 
 pub fn draw_chat(lines: &[(String, u32)], draft: Option<&str>, clock_ms: u128) {

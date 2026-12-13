@@ -322,6 +322,7 @@ impl App {
     fn draw_hud(&self, keys: &Snapshot, now: Instant) {
         let lines = self.chat.visible();
         let clock = (now - self.epoch).as_millis();
+        hud::draw_mark();
         hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), clock);
         self.draw_connection(clock);
         let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
