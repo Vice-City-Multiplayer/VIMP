@@ -1,45 +1,48 @@
-# Protocolo VODKA-MP (v1)
+# Protocol (v1)
 
-JSON en datagramas UDP. Puerto por defecto 7788. Cada mensaje lleva `t` (tipo).
+JSON in UDP datagrams, default port 7788. Every message has a `t` (type). The source of truth is
+`packages/shared/contracts/src/wire/messages.ts`; `packages/apps/mod/src/proto.rs` mirrors it.
 
-## Cliente → servidor
+## Client → server
 
-| `t` | Campos | Cuándo |
+| `t` | Fields | When |
 |---|---|---|
-| `hello` | `v` (versión de protocolo), `name`, `pw?` | cada 1 s hasta recibir `welcome` |
-| `st` | `s` (secuencia), `st` (estado) | 15 Hz |
-| `ping` | `c` (ms del cliente) | cada 2 s |
-| `bye` | | al desconectar |
-| `info` | `n?` (nonce) | launcher / lista maestra |
+| `hello` | `v` (protocol version), `name`, `pw?` | every second until `welcome` |
+| `st` | `s` (sequence), `st` (state) | 15 Hz |
+| `ping` | `c` (client clock, ms) | every 2 s |
+| `bye` | | on disconnect |
+| `info` | `n?` (nonce) | launchers and master lists |
 
-Estado (`st`):
+A state:
 
 ```json
-{ "p": [x, y, z], "h": 90.0, "m": "<modelo hex>",
-  "veh": { "m": "<modelo hex>", "p": [x, y, z], "r": [pitch, roll, yaw] } }
+{ "p": [x, y, z], "h": 90.0, "m": "<ped model, hex>",
+  "veh": { "m": "<vehicle model, hex>", "p": [x, y, z], "r": [pitch, roll, yaw] } }
 ```
 
-`veh` se omite cuando el jugador va a pie.
+`veh` is left out on foot.
 
-## Servidor → cliente
+## Server → client
 
-| `t` | Campos |
+| `t` | Fields |
 |---|---|
-| `welcome` | `id`, `server` (nombre), `motd` |
-| `deny` | `reason` |
-| `snap` | `pl`: lista de `{ id, n, ...estado }` (como máximo 6 por datagrama) |
+| `welcome` | `id`, `server` (name), `motd` |
+| `deny` | `reason`, an English sentence shown to the player |
+| `snap` | `pl`: `{ id, n, ...state }` of the other players, at most six per datagram |
 | `join` / `left` | `id`, `name` |
-| `pong` | `c` (el mismo que envió el cliente) |
+| `pong` | `c`, as the client sent it |
 | `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names` |
 
-## Reglas
+## Rules
 
-- Si un jugador pasa 10 s sin enviar nada, el servidor lo desconecta.
-- Cada jugador puede enviar como máximo 60 mensajes por segundo.
-- Los estados con coordenadas no finitas o fuera de ±100000, o con modelos que no son hex, se descartan.
-- Los nombres repetidos reciben un sufijo `#2`, `#3`...
+- A player silent for 10 s is dropped. Each player may send 60 messages a second.
+- States with coordinates outside ±100000, non-hex models or unknown shapes are dropped.
+- Repeated names get a suffix: `Ana`, `ana#2`.
 
-## Lista maestra (HTTP)
+## Master list (HTTP, Readable)
 
-- `POST /api/heartbeat` `{ "port": 7788, ... }`: la IP se toma de la conexión. El master consulta `info` por UDP antes de listar el servidor.
-- `GET /api/servers` → `{ "servers": [{ "address", "name", "players", "max", "pw", ... }] }`. Las entradas caducan a los 90 s sin heartbeat.
+- `POST /listings` `{ "port": 7788 }`: the address comes from the connection; the master asks the server for `info`
+  over UDP before listing it. `502 Listing::Unreachable` when it does not answer, `429 Listing::TooManyFromAddress`
+  past eight servers per address.
+- `GET /listings` → `{ "data": [{ "address", "name", "desc", "players", "max", "version", "locked", "seenAt" }] }`,
+  only servers seen in the last 90 s.

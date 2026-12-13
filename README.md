@@ -1,75 +1,86 @@
 # VODKA-MP
 
-Multijugador para **VODKA** (la capa de compatibilidad basada en larp). Es un proyecto aparte: **no modifica VODKA**. Solo añade un mod (`VodkaMP.asi`) a la carpeta `mods` de VODKA y un launcher con la lista de servidores.
+Multiplayer for **VODKA**, the Xbox Series compatibility layer for Windows. VODKA-MP is a separate project and never
+changes VODKA: it drops one plugin (`VodkaMP.asi`) into VODKA's `mods` folder and ships a launcher with a server list.
 
 ```
-┌──────────── Launcher (TypeScript) ────────────┐        ┌──── Lista maestra (TS) ────┐
-│ lista Internet / Red local / Favoritos        │◄─HTTP──│ /api/servers               │
-│ "Unirse" → escribe mods\VodkaMP\connect.json  │        │ /api/heartbeat ◄─ servidor │
-└──────────────┬────────────────────────────────┘        └────────────────────────────┘
-               │ archivo (el mod lo relee cada segundo)
-┌──────────────▼─── Juego (VODKA + ViceHook) ───┐  UDP   ┌──── Servidor (TS) ─────────┐
-│ VodkaMP.asi (Rust): envía tu posición,        │◄──────►│ reenvía estados a 15 Hz    │
-│ crea un "fantasma" por cada jugador remoto    │ JSON   │ contraseña, límite, kicks  │
-└───────────────────────────────────────────────┘        └────────────────────────────┘
+┌──────────── Launcher window (React) ─────────┐  /api   ┌──── Launcher (Readable, 127.0.0.1) ──┐
+│ Internet · Local network · Saved · Host      │◄───────►│ profile, saved, browse, hosting, game│
+└──────────────────────────────────────────────┘         └──────┬──────────────────────┬────────┘
+                                         connect.json / status.json                    │ GET /listings
+┌──────────── Game (VODKA + ViceHook) ─────────┐         ┌──────▼───────┐       ┌──────▼──────────┐
+│ VodkaMP.asi: sends you, draws everyone else  │◄─ UDP ─►│ Game server  │──────►│ Master list     │
+└──────────────────────────────────────────────┘         └──────────────┘ POST  └─────────────────┘
 ```
 
-## Cómo se acopla a VODKA
+## How it hooks into VODKA
 
-- VODKA carga los `.asi` de su carpeta `mods` mediante **ViceHook** (el mismo cargador que usa Kerosene).
-- `VodkaMP.asi` usa la API de ViceHook (`nativeCall`, `spawnPed`, `spawnVehicle`, `drawText`, ...). No toca archivos del juego ni de VODKA.
-- El launcher solo hace tres cosas en la carpeta de VODKA: copiar `VodkaMP.asi` a `mods`, escribir `mods\VodkaMP\connect.json` y leer `mods\VodkaMP\status.json`.
-- Como el mod relee `connect.json`, **puedes cambiar de servidor con el juego abierto**. Solo hay que cerrar el juego para instalar o actualizar el mod.
+- VODKA loads `.asi` files from its `mods` folder through **ViceHook**, the same loader Kerosene uses.
+- `VodkaMP.asi` uses ViceHook's API (`nativeCall`, `spawnPed`, `spawnVehicle`, `drawText`, …). It touches no game or
+  VODKA files.
+- The launcher only copies `VodkaMP.asi` into `mods`, writes `mods\VodkaMP\connect.json` and reads
+  `mods\VodkaMP\status.json`.
+- The plugin re-reads `connect.json` every second, so you can **switch servers while the game runs**. Only installing or
+  updating the plugin needs the game closed.
 
-## Uso (jugador)
+## Playing
 
-1. Descomprime `VODKA-MP-x.y.z.zip` donde quieras.
-2. Abre `VODKA-MP.vbs`. Se abre una ventana con la lista de servidores.
-3. Escribe tu nombre, elige un servidor y pulsa **Unirse**. Si el juego está cerrado, se abre el launcher de VODKA: pulsa **Jugar** como siempre. Al entrar al mundo te conectas solo.
+1. Unzip `VODKA-MP-x.y.z.zip` anywhere.
+2. Open `VODKA-MP.vbs`. A window with the server list opens.
+3. Type your name, pick a server and press **Join**. If the game is closed, the VODKA launcher opens: press **Play** as
+   usual and you join once the world loads.
 
-La carpeta de VODKA se detecta sola (`%LOCALAPPDATA%\VODKA`). Si la tienes en otro sitio, indícala en **Ajustes**.
+VODKA is found on its own in `%LOCALAPPDATA%\VODKA`; set another folder in **Settings**.
 
-## Crear un servidor
+## Hosting
 
-- Desde el launcher: pestaña **Crear servidor**. El servidor se detiene al cerrar el launcher.
-- Servidor dedicado (sin juego): `Servidor.cmd`, que usa `server.json` (se crea desde `server.example.json`).
-- Puerto por defecto **UDP 7788**. Para jugar por internet hay que redirigir ese puerto en el router.
-- En la red local los servidores aparecen solos (descubrimiento por broadcast).
+- From the launcher: **Host a server**. The server stops when the launcher closes.
+- Dedicated, no game needed: `Dedicated server.cmd`, configured by `server.json` (copied from `server.example.json`).
+- The default port is **UDP 7788**. To play over the internet, forward it on your router.
+- Servers on your local network show up on their own.
 
-## Lista maestra (pestaña Internet)
+## Master list (the Internet tab)
 
-Alguien tiene que alojarla, por ejemplo en un VPS:
+Someone has to run one, on a VPS for example:
 
 ```
-node app/src/master.js --port 7787
+cd packages/apps/master
+cp .env.example .env
+pnpm start
 ```
 
-Los servidores se anuncian con `"masters": ["http://tu-vps:7787"]` en `server.json` (o marcando **Público** en el launcher). Los jugadores añaden la misma URL en **Ajustes → Listas maestras**. La lista solo publica servidores a los que puede llegar por UDP.
+Game servers announce themselves with `"masters": ["http://your-vps:7787"]` in `server.json`, or with **Announce** in
+the launcher. Players add the same URL under **Settings → Master lists**. A master only lists servers it can reach over
+UDP.
 
-## Desarrollo
+## Development
 
-Requisitos: Rust (MSVC) y Node 22+.
+Requirements: Node 22+, pnpm 10, Rust (MSVC).
 
-```powershell
-cd client; cargo test; cargo build --release          # → target\release\vodka_mp.dll (= VodkaMP.asi)
-cd ts; npm install; npm test                          # servidor, master, launcher + tests e2e
-npm run launcher                                      # launcher en modo desarrollo
-powershell -File scripts\package.ps1 -NodeDir <node>  # carpeta lista + zip en package\
+```
+pnpm install
+pnpm dev                                    # launcher api + web on http://localhost:5178
+pnpm typecheck && pnpm lint && pnpm test    # the gates
+pnpm package                                # package\VODKA-MP + zip, with Node bundled
 ```
 
-| Carpeta | Contenido |
+| Package | What it is |
 |---|---|
-| `client/` | Mod del juego en Rust (`cdylib`), sin hilos: todo corre en el script de ViceHook. |
-| `ts/src/protocol.ts` | Protocolo UDP (debe coincidir con `client/src/proto.rs`). |
-| `ts/src/server.ts` | Servidor de juego. |
-| `ts/src/master.ts` | Lista maestra HTTP. |
-| `ts/src/launcher/` | Launcher: API local + interfaz web (se abre como ventana de Edge). |
-| `docs/protocol.md` | Mensajes del protocolo. |
+| `packages/apps/mod` | the in-game plugin, Rust |
+| `packages/apps/server` | the UDP game server |
+| `packages/apps/master` | the master list, on [`@pollium/readable`](https://github.com/Pollium/Readable) |
+| `packages/apps/launcher` | the launcher backend, on `@pollium/readable` |
+| `packages/apps/web` | the launcher window, on `@pollium/readable-react` + HeroUI |
+| `packages/shared/contracts` | wire messages, routes, error tables and gateways |
+| `packages/shared/udp` | the codec, server queries and LAN discovery |
 
-## Estado y límites (v0.1)
+`AGENTS.md` describes the architecture and the rules for working on it; `docs/protocol.md` describes the wire format.
 
-- Sincroniza **posición, rumbo y vehículo** de cada jugador. Los demás aparecen como "fantasmas" (peds invencibles) con su nombre encima.
-- Los fantasmas se deslizan: todavía no se sincronizan animaciones, disparos ni daño.
-- Misiones, tráfico y NPCs siguen siendo de cada jugador.
-- ViceHook solo puede crear peds y vehículos en el build **1.0.2.1** del juego. El launcher avisa si no es compatible.
-- Cada jugador necesita su propia copia del juego y de VODKA.
+## Status and limits (v0.2)
+
+- Syncs each player's **position, heading and vehicle**. Other players show up as ghosts (invincible peds) with their
+  name above them.
+- Ghosts slide: animations, shooting and damage are not synced yet.
+- Missions, traffic and NPCs stay local to each player.
+- ViceHook can only spawn peds and vehicles on game build **1.0.2.1**; the launcher tells you when yours is not.
+- Every player needs their own copy of the game and of VODKA.
