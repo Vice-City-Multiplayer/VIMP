@@ -9,16 +9,16 @@ interface SearchProps{
 }
 
 const Search = ({ value, label, inputRef, onChange }: SearchProps) => (
-    <label className='group relative flex h-7 w-full max-w-[26rem] items-center rounded-lg bg-white/[0.05] text-muted transition-colors focus-within:bg-white/[0.08]'>
+    <label className='app-no-drag relative flex h-7 min-w-0 flex-1 items-center rounded-[7px] bg-fill text-muted transition-colors focus-within:bg-pressed'>
+        <SearchIcon aria-hidden='true' className='pointer-events-none absolute left-2.5 size-3.5' />
         <input
             ref={inputRef}
             value={value}
             onChange={(event) => onChange(event.target.value)}
             aria-label={label}
             placeholder={label}
-            className='peer h-full w-full bg-transparent px-8 text-center text-[12.5px] text-foreground outline-none placeholder:text-faint focus:text-left'
+            className='h-full w-full bg-transparent ps-8 pe-2.5 text-[13px] text-foreground outline-none placeholder:text-faint'
         />
-        <SearchIcon aria-hidden='true' className='pointer-events-none absolute left-2.5 size-3.5' />
     </label>
 );
 

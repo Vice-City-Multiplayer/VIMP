@@ -20,7 +20,7 @@ const HostLog = ({ hosting }: HostLogProps) => (
         )}
         {hosting.log.length === 0 ? null : (
             <Section title='Log'>
-                <pre aria-label='Server log' className='max-h-64 overflow-auto bg-side px-4 py-3 font-mono text-[11.5px] leading-5 text-muted'>{hosting.log.join('\n')}</pre>
+                <pre aria-label='Server log' className='max-h-64 overflow-auto px-4 py-3 text-[11.5px] leading-5 text-muted'>{hosting.log.join('\n')}</pre>
             </Section>
         )}
     </>

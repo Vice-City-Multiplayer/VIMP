@@ -13,6 +13,7 @@ export interface GameSummary{
     text: string;
     tone: StatusTone;
     canLeave: boolean;
+    pingMs?: number | null;
 }
 
 const linkSummary = (game: Game): GameSummary => {
@@ -21,9 +22,10 @@ const linkSummary = (game: Game): GameSummary => {
     switch(link.state){
         case LinkState.Connected:
             return {
-                text: `Connected to ${link.serverName ?? link.server} · ${link.players} players · ${link.pingMs ?? '?'} ms${link.canSpawn ? '' : ' · unsupported game build'}`,
+                text: `Connected to ${link.serverName ?? link.server} · ${link.players} players${link.canSpawn ? '' : ' · unsupported game build'}`,
                 tone: link.canSpawn ? StatusTone.Good : StatusTone.Waiting,
-                canLeave: true
+                canLeave: true,
+                pingMs: link.pingMs ?? null
             };
         case LinkState.Connecting:
             return { text: `Connecting to ${link.server}…`, tone: StatusTone.Waiting, canLeave: true };

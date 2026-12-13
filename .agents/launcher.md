@@ -23,19 +23,21 @@ src/modules/hosting/               one in-process GameServer with the last 60 lo
 
 ## Web (`packages/apps/web`)
 
-React 19 + Vite + Tailwind v4 on HeroUI, on `@pollium/readable-react`. English copy, dark only.
+React 19 + Vite + Tailwind v4 on HeroUI, on `@pollium/readable-react`. English copy, light or dark following the
+system (`shared/theme/scheme.ts` sets `.dark`/`.light` on `<html>`; tokens live in `assets/styles/index.css`).
 
 ```
 src/main.tsx                                mount({ pages, frame: AppFrame, copy: appCopy })
-src/app/frames/AppFrame                     sidebar (places, game status, name) beside the main panel; G then I/L/S/H/, jumps
-src/modules/browse/pages/public/            /, /lan, /saved: one ServerBrowser each
+src/app/frames/AppFrame                     title bar (tabs, page slot, window controls), page, game status line; G then S/H/, jumps
+src/modules/browse/pages/public/            /: the ServerBrowser; All, Local network and Saved are choices in its menu
 src/modules/hosting/pages/public/host       the host form and its log
-src/modules/profile/pages/public/settings   folder, master lists, name tags, install checks
+src/modules/profile/pages/public/settings   nickname, folder, master lists, name tags, install checks
 src/modules/game/hooks/use-live-game.ts     useQuery(gameRoutes.read) fed by gameGateway
 src/shared/copy/                            the app's error copy and the Game and Hosting tables' copy
 ```
 
 - Routes carry `/api`, so `vite.config.ts` uses `apiPrefix: '/api'` and `mount` gets the page's origin.
+- A page puts its toolbar in the title bar with `<TitleSlot>`; anything that scrolls uses `ScrollArea`.
 - Style: `@/` imports, kebab-case file names except `Component/index.tsx`, no comments, no `!important`.
 
 ## Checking your work

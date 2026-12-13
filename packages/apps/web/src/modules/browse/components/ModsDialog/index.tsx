@@ -37,7 +37,7 @@ const ModsDialog = ({ address, serverName, isJoining, onAccept, onCancel }: Mods
                                         </li>
                                     ))}
                                 </ul>
-                                <p className='flex gap-2 text-[12.5px] text-warning'>
+                                <p className='flex gap-2 text-[12.5px] text-ping-fair'>
                                     <TriangleAlert className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
                                     These are native mods: they run with full access to your PC. Only accept them from servers you trust.
                                 </p>

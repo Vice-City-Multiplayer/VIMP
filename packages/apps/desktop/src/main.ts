@@ -1,11 +1,14 @@
 import LauncherRuntime, { LAUNCHER_URL } from './runtime.js';
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const runtime = new LauncherRuntime();
-const BACKGROUND = '#08090a';
+const DARK_BACKGROUND = '#0b0b0d';
+const LIGHT_BACKGROUND = '#fbfbfb';
+
+const backgroundOf = () => nativeTheme.shouldUseDarkColors ? DARK_BACKGROUND : LIGHT_BACKGROUND;
 
 let window: BrowserWindow | null = null;
 
@@ -23,7 +26,7 @@ const createWindow = async () => {
         minHeight: 560,
         frame: false,
         show: false,
-        backgroundColor: BACKGROUND,
+        backgroundColor: backgroundOf(),
         autoHideMenuBar: true,
         webPreferences: {
             preload: join(here, 'preload.cjs'),
@@ -60,6 +63,7 @@ ipcMain.on('window:toggle-maximize', () => {
     else window?.maximize();
 });
 ipcMain.on('window:close', () => window?.close());
+nativeTheme.on('updated', () => window?.setBackgroundColor(backgroundOf()));
 
 if(!app.requestSingleInstanceLock()){
     app.quit();

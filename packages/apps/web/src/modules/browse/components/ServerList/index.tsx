@@ -1,6 +1,6 @@
-import ServerRowLine from '@/modules/browse/components/ServerRowLine';
-import Band from '@/shared/components/Band';
+import ServerRowLine, { ROW_GRID } from '@/modules/browse/components/ServerRowLine';
 import Empty from '@/shared/components/Empty';
+import ScrollArea from '@/shared/components/ScrollArea';
 import { ServerRow } from '@sixm/contracts/browse/domain';
 
 interface ServerListProps{
@@ -15,17 +15,13 @@ interface ServerListProps{
 
 const ServerList = ({ servers, focus, openAddress, emptyText, onFocus, onOpen, onJoin }: ServerListProps) => (
     <div role='grid' aria-label='Servers' className='flex min-h-0 flex-1 flex-col'>
-        <Band>
-            <span className='size-4' />
-            <span>Server</span>
-            <span className='ms-auto flex items-center gap-4'>
-                <span className='w-12 text-right'>Players</span>
-                <span className='w-14 text-right'>Ping</span>
-                <span className='hidden w-40 text-right lg:inline'>Address</span>
-                <span className='w-7' />
-            </span>
-        </Band>
-        <div className='min-h-0 flex-1 overflow-y-auto'>
+        <div role='row' className={`${ROW_GRID} mx-2 h-[30px] shrink-0 px-3.5 text-[11.5px] font-medium text-faint`}>
+            <span role='columnheader'>Server</span>
+            <span role='columnheader' className='text-right'>Players</span>
+            <span role='columnheader' className='text-right'>Ping</span>
+            <span />
+        </div>
+        <ScrollArea className='min-h-0 flex-1 px-2 pb-2'>
             {servers.length === 0 ? <Empty>{emptyText}</Empty> : servers.map((server, index) => (
                 <ServerRowLine
                     key={server.address}
@@ -38,7 +34,7 @@ const ServerList = ({ servers, focus, openAddress, emptyText, onFocus, onOpen, o
                     onJoin={() => { if(server.online) onJoin(server); }}
                 />
             ))}
-        </div>
+        </ScrollArea>
     </div>
 );
 

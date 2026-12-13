@@ -13,6 +13,14 @@
     --color-hover: var(--hover);
     --color-pressed: var(--pressed);
     --color-faint: var(--faint);
+    --color-strip: var(--strip);
+    --color-card: var(--card);
+    --color-stripe: var(--stripe);
+    --color-fill: var(--fill);
+    --color-group: var(--group);
+    --color-ping-good: var(--ping-good);
+    --color-ping-fair: var(--ping-fair);
+    --color-ping-bad: var(--ping-bad);
 }
 
 @theme static {
@@ -21,38 +29,89 @@
 }
 
 :root,
+.light,
+[data-theme="light"] {
+    color-scheme: light;
+    --canvas: #fbfbfb;
+    --side: #fbfbfb;
+    --panel: #fbfbfb;
+    --band: #fbfbfb;
+    --strip: #ececee;
+    --card: #ffffff;
+    --card-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.1);
+    --raised: #ffffff;
+    --line: rgba(0, 0, 0, 0.08);
+    --hover: rgba(0, 0, 0, 0.035);
+    --pressed: rgba(0, 0, 0, 0.065);
+    --stripe: rgba(0, 0, 0, 0.022);
+    --fill: rgba(0, 0, 0, 0.055);
+    --group: rgba(0, 0, 0, 0.032);
+    --faint: #a1a1a6;
+    --ping-good: #2f9a63;
+    --ping-fair: #a87b00;
+    --ping-bad: #cc4450;
+    --scroll-thumb: rgba(0, 0, 0, 0.18);
+    --scroll-thumb-hover: rgba(0, 0, 0, 0.3);
+    --background: #fbfbfb;
+    --foreground: #1d1d1f;
+    --muted: #6e6e73;
+    --overlay: #ffffff;
+    --surface: #ffffff;
+    --surface-secondary: #f4f4f5;
+    --surface-tertiary: #ececee;
+    --border: rgba(0, 0, 0, 0.08);
+    --accent: var(--foreground);
+    --accent-foreground: var(--canvas);
+    --accent-soft-foreground: var(--default-foreground);
+    --field-background: rgba(0, 0, 0, 0.045);
+    --field-shadow: 0 0 0 0 transparent inset;
+    --field-border-width: 0px;
+    --field-border: transparent;
+}
+
 .dark,
 [data-theme="dark"] {
-    --side: #08090a;
-    --panel: #0f1011;
-    --band: #141516;
-    --raised: #1a1b1d;
-    --line: #1f2023;
-    --hover: rgba(255, 255, 255, 0.03);
-    --pressed: rgba(255, 255, 255, 0.06);
-    --faint: #5c6068;
-    --canvas: #08090a;
-    --background: #08090a;
-    --foreground: #f7f8f8;
-    --muted: #8a8f98;
-    --overlay: #1a1b1d;
-    --surface: #141516;
-    --surface-secondary: #1a1b1d;
-    --surface-tertiary: #222326;
-    --border: #1f2023;
+    color-scheme: dark;
+    --canvas: #0b0b0d;
+    --side: #0b0b0d;
+    --panel: #0b0b0d;
+    --band: #0b0b0d;
+    --strip: #040405;
+    --card: #141416;
+    --card-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.5);
+    --raised: #1c1c1f;
+    --line: rgba(255, 255, 255, 0.07);
+    --hover: rgba(255, 255, 255, 0.045);
+    --pressed: rgba(255, 255, 255, 0.085);
+    --stripe: rgba(255, 255, 255, 0.022);
+    --fill: rgba(255, 255, 255, 0.07);
+    --group: rgba(255, 255, 255, 0.035);
+    --faint: #636369;
+    --ping-good: #6cbf93;
+    --ping-fair: #d9b45a;
+    --ping-bad: #d9737b;
+    --scroll-thumb: rgba(255, 255, 255, 0.16);
+    --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+    --background: #0b0b0d;
+    --foreground: #f5f5f7;
+    --muted: #98989f;
+    --overlay: #1c1c1f;
+    --surface: #141416;
+    --surface-secondary: #1c1c1f;
+    --surface-tertiary: #242427;
+    --border: rgba(255, 255, 255, 0.07);
     --accent: var(--foreground);
-    --accent-foreground: var(--panel);
+    --accent-foreground: var(--canvas);
     --accent-soft-foreground: var(--default-foreground);
-    --field-background: rgba(255, 255, 255, 0.02);
+    --field-background: rgba(255, 255, 255, 0.07);
     --field-shadow: 0 0 0 0 transparent inset;
-    --field-border-width: 1px;
-    --field-border: var(--line);
-    --scrollbar-width: none;
+    --field-border-width: 0px;
+    --field-border: transparent;
 }
 
 html,
 body {
-    background-color: var(--side);
+    background-color: var(--canvas);
 }
 
 body {
@@ -61,10 +120,6 @@ body {
     font-size: 13px;
     -webkit-font-smoothing: antialiased;
     color: var(--foreground);
-}
-
-* {
-    scrollbar-width: none;
 }
 
 .app-drag {
@@ -78,27 +133,113 @@ body {
     app-region: no-drag;
 }
 
-*::-webkit-scrollbar {
-    display: none;
-}
-
 .button {
     --spacing: 0.3rem;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-color: transparent;
+    background-clip: padding-box;
+}
+
+:hover::-webkit-scrollbar-thumb {
+    background-color: var(--scroll-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scroll-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+
+    :hover {
+        scrollbar-color: var(--scroll-thumb) transparent;
+    }
+}
+
+.scroll-shadow-y {
+    --shadow-start: 0px;
+    --shadow-end: 0px;
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--shadow-start), #000 calc(100% - var(--shadow-end)), transparent);
+}
+
+.scroll-shadow-x {
+    --shadow-start: 0px;
+    --shadow-end: 0px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--shadow-start), #000 calc(100% - var(--shadow-end)), transparent);
+}
+
+.chrome-tab {
+    position: relative;
+    border-radius: 9px 9px 0 0;
+}
+
+.chrome-tab:not([aria-current="page"])::after {
+    content: "";
+    position: absolute;
+    inset: 4px 0;
+    z-index: -1;
+    border-radius: 8px;
+    transition: background-color 120ms;
+}
+
+.chrome-tab:not([aria-current="page"]):hover::after {
+    background-color: var(--hover);
+}
+
+.chrome-tab[aria-current="page"] {
+    z-index: 1;
+    background-color: var(--canvas);
+}
+
+.chrome-tab[aria-current="page"]::before,
+.chrome-tab[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+}
+
+.chrome-tab[aria-current="page"]::before {
+    left: -10px;
+    background: radial-gradient(circle at 0 0, transparent 9.5px, var(--canvas) 10px);
+}
+
+.chrome-tab[aria-current="page"]::after {
+    right: -10px;
+    background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--canvas) 10px);
 }
 
 @keyframes enter-slide {
     from {
         opacity: 0;
-        transform: translateX(8px);
+        transform: translateX(12px) scale(0.985);
     }
     to {
         opacity: 1;
-        transform: translateX(0);
+        transform: none;
     }
 }
 
 .animate-enter {
-    animation: enter-slide var(--duration-page) var(--ease-emphasized) both;
+    animation: enter-slide 260ms var(--ease-emphasized) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
