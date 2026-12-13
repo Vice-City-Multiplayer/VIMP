@@ -21,7 +21,7 @@ const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
 const ENTER_RANGE: f32 = 8.0;
-const RADAR_EDGE: f32 = 70.0;
+const RADAR_EDGE: f32 = 45.0;
 
 fn radar_edge(me: Option<V3>, at: V3) -> V3 {
     let Some(m) = me else { return at };
@@ -45,12 +45,18 @@ struct SpawnJob {
     heading: f32,
     deadline: Instant,
 }
-const BLIP_STYLES: [&str; 5] = ["BLIP_STYLE_FRIENDLY", "BLIP_STYLE_PLAYER", "BLIP_STYLE_COOP_PLAYER", "BLIP_STYLE_OBJECTIVE", "BLIP_STYLE_WAYPOINT"];
+const BLIP_STYLES: [(&str, bool); 5] = [
+    ("BLIP_STYLE_OBJECTIVE", true),
+    ("BLIP_STYLE_WAYPOINT", true),
+    ("BLIP_STYLE_FRIENDLY", false),
+    ("BLIP_STYLE_PLAYER", false),
+    ("BLIP_STYLE_COOP_PLAYER", false),
+];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Blips {
     Unknown,
-    Style(u32),
+    Style(u32, bool),
     Off,
 }
 
@@ -572,7 +578,8 @@ impl App {
         let hosts = self.hosts();
         for id in ids {
             let Some(s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
-            let blip_at = radar_edge(me, V3::from_arr(s.st.p));
+            let raw = V3::from_arr(s.st.p);
+            let blip_at = if matches!(self.blips, Blips::Style(_, true)) { raw } else { radar_edge(me, raw) };
             self.update_blip(id, blip_at);
             let fallback = self.local_model;
             let mut spawned = self.spawned_this_tick;
@@ -601,7 +608,7 @@ impl App {
         if self.blips == Blips::Unknown {
             self.blips = self.find_blip_style(at);
         }
-        let Blips::Style(style) = self.blips else { return };
+        let Blips::Style(style, _) = self.blips else { return };
         let Some(g) = self.ghosts.get_mut(&id) else { return };
         if g.blip != 0 && nat::blip_exists(g.blip) {
             nat::move_blip(g.blip, at);
@@ -611,13 +618,13 @@ impl App {
     }
 
     fn find_blip_style(&self, at: V3) -> Blips {
-        for name in BLIP_STYLES {
+        for (name, sticks) in BLIP_STYLES {
             let style = nat::joaat(name);
             let mut blip = nat::blip_for_coords(style, at);
             if nat::blip_exists(blip) {
                 nat::remove_blip(&mut blip);
                 self.log(&format!("minimap blips use {name}"));
-                return Blips::Style(style);
+                return Blips::Style(style, sticks);
             }
             nat::remove_blip(&mut blip);
         }
