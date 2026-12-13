@@ -1,0 +1,173 @@
+import { Player } from '../contracts/player';
+import { RelayLog, RelaySettings } from '../contracts/settings';
+import Announcer from './Announcer';
+import { readClientMessage } from './inbound';
+import Roster from './Roster';
+import { snapshotsFor } from './snapshots';
+import { HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@vodka-mp/contracts/wire/messages';
+import { encode } from '@vodka-mp/udp/codec';
+import dgram from 'node:dgram';
+
+export const RELAY_VERSION = '0.2.0';
+
+const TICK_HZ = 15;
+const SWEEP_MS = 1000;
+const SILENCE_LIMIT_MS = 10_000;
+const MESSAGES_PER_SECOND = 60;
+const SEQUENCE_HALF = 0x7fffffff;
+
+const keyOf = (host: string, port: number) => `${host}:${port}`;
+
+const isNewer = (seq: number, last: number) => last === 0 || ((seq - last) >>> 0) <= SEQUENCE_HALF;
+
+export default class GameServer{
+    #settings: RelaySettings;
+    #log: RelayLog;
+    #socket = dgram.createSocket('udp4');
+    #roster = new Roster();
+    #announcer: Announcer;
+    #timers: NodeJS.Timeout[] = [];
+    #port = 0;
+
+    constructor(settings: RelaySettings, log: RelayLog){
+        this.#settings = settings;
+        this.#log = log;
+        this.#announcer = new Announcer(settings, log);
+    }
+
+    get port(){
+        return this.#port;
+    }
+
+    get names(){
+        return this.#roster.players.map((player) => player.name);
+    }
+
+    start(): Promise<number>{
+        return new Promise((resolve, reject) => {
+            this.#socket.once('error', reject);
+            this.#socket.on('message', (packet, remote) => this.#receive(packet, remote.address, remote.port));
+            this.#socket.bind(this.#settings.port, this.#settings.host, () => {
+                this.#socket.off('error', reject);
+                this.#socket.on('error', (error) => this.#log(`socket error: ${error.message}`));
+                this.#port = this.#socket.address().port;
+                this.#timers.push(setInterval(() => this.#tick(), Math.round(1000 / TICK_HZ)));
+                this.#timers.push(setInterval(() => this.#sweep(), SWEEP_MS));
+                this.#announcer.start(this.#port);
+                this.#log(`"${this.#settings.name}" listening on udp ${this.#settings.host}:${this.#port}, up to ${this.#settings.max} players`);
+                resolve(this.#port);
+            });
+        });
+    }
+
+    stop(): Promise<void>{
+        this.#announcer.stop();
+        for(const timer of this.#timers) clearInterval(timer);
+        this.#timers = [];
+        return new Promise((resolve) => this.#socket.close(() => resolve()));
+    }
+
+    info(n?: number): InfoMessage{
+        return {
+            t: 'info',
+            n,
+            name: this.#settings.name,
+            desc: this.#settings.desc,
+            players: this.#roster.size,
+            max: this.#settings.max,
+            ver: RELAY_VERSION,
+            proto: PROTOCOL_VERSION,
+            pw: this.#settings.password !== '',
+            names: this.names
+        };
+    }
+
+    #send(message: ServerMessage, host: string, port: number){
+        this.#socket.send(encode(message), port, host);
+    }
+
+    #broadcast(message: ServerMessage, except?: Player){
+        for(const player of this.#roster.players){
+            if(player !== except) this.#send(message, player.host, player.port);
+        }
+    }
+
+    #receive(packet: Buffer, host: string, port: number){
+        const message = readClientMessage(packet);
+        if(message === null) return;
+        if(message.t === 'info') return this.#send(this.info(message.n), host, port);
+        if(message.t === 'hello') return this.#hello(message, host, port);
+
+        const key = keyOf(host, port);
+        const player = this.#roster.find(key);
+        if(!player || !this.#spend(player)) return;
+
+        switch(message.t){
+            case 'st':
+                if(!isNewer(message.s, player.lastSeq)) return;
+                player.lastSeq = message.s;
+                player.state = message.st;
+                return;
+            case 'ping':
+                return this.#send({ t: 'pong', c: message.c }, host, port);
+            case 'bye':
+                return this.#drop(key, 'left');
+        }
+    }
+
+    #spend(player: Player){
+        const now = Date.now();
+        player.tokens = Math.min(MESSAGES_PER_SECOND, player.tokens + ((now - player.seenAt) / 1000) * MESSAGES_PER_SECOND);
+        player.seenAt = now;
+        if(player.tokens < 1) return false;
+        player.tokens -= 1;
+        return true;
+    }
+
+    #hello(hello: HelloMessage, host: string, port: number){
+        const key = keyOf(host, port);
+        const known = this.#roster.find(key);
+        if(known){
+            known.seenAt = Date.now();
+            return this.#welcome(known);
+        }
+
+        const refusal = this.#refusalFor(hello);
+        if(refusal !== null) return this.#send({ t: 'deny', reason: refusal }, host, port);
+
+        const player = this.#roster.admit(key, hello.name.trim(), host, port, Date.now());
+        player.tokens = MESSAGES_PER_SECOND;
+        this.#welcome(player);
+        this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
+        this.#log(`+ ${player.name} (${key}) ${this.#roster.size}/${this.#settings.max}`);
+    }
+
+    #refusalFor(hello: HelloMessage): string | null{
+        if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update VODKA-MP`;
+        if(this.#settings.password !== '' && hello.pw !== this.#settings.password) return 'wrong password';
+        if(this.#roster.size >= this.#settings.max) return 'server full';
+        return null;
+    }
+
+    #welcome(player: Player){
+        this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd }, player.host, player.port);
+    }
+
+    #drop(key: string, why: string){
+        const player = this.#roster.remove(key);
+        if(!player) return;
+        this.#broadcast({ t: 'left', id: player.id, name: player.name });
+        this.#log(`- ${player.name} (${why}) ${this.#roster.size}/${this.#settings.max}`);
+    }
+
+    #sweep(){
+        for(const player of this.#roster.silentSince(Date.now() - SILENCE_LIMIT_MS)) this.#drop(player.key, 'timed out');
+    }
+
+    #tick(){
+        const players = this.#roster.players;
+        for(const recipient of players){
+            for(const packet of snapshotsFor(recipient, players)) this.#send(packet, recipient.host, recipient.port);
+        }
+    }
+}
