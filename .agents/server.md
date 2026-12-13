@@ -16,6 +16,11 @@ src/modules/relay/services/inbound    packet → ClientMessage, typia's is(); an
 src/modules/relay/services/Announcer  POST /listings to every master every 30 s
 ```
 
+```
+src/modules/scripting                 server scripts: one Worker per resource, the vimp API, see docs/scripting.md
+contracts/host.ts                     RelayHost: the only thing the runtime knows about the game server
+```
+
 - A player silent for 10 s is dropped; each may send 60 messages a second.
 - A state with a sequence older than the last one is dropped (sequences wrap at 2^32).
 - Refusals are plain English sentences: the plugin shows them as they are.

@@ -66,6 +66,12 @@ resources/
 Players accept the list once per version, downloads are cached, and their own mods are set aside while they play on
 your server. Mods are native code: only ship ones you trust.
 
+### Server scripts
+
+A resource can also run JavaScript on the server: list the files in `resource.json` as `"server": ["main.js"]` and
+use the `vimp` API to react to players and drive the game. Server scripts are never sent to players. See
+[docs/scripting.md](docs/scripting.md) and the examples in `examples/resources`.
+
 ## Architecture
 
 ```mermaid

@@ -104,7 +104,7 @@ export default class ResourceRuntime{
     }
 
     call(ev: string, args: unknown[], cancellable: boolean): Promise<boolean>{
-        return this.#send({ k: 'ev', ev, args, cancellable }, cancellable);
+        return this.#send({ k: 'ev', ev, args, cancellable, players: this.#init.players() }, cancellable);
     }
 
     async stop(){
