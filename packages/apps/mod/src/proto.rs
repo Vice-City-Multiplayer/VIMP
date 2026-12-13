@@ -116,6 +116,9 @@ pub enum In {
         #[serde(default)]
         weather: Option<String>,
     },
+    Sys {
+        text: String,
+    },
     #[serde(other)]
     Other,
 }
@@ -231,6 +234,9 @@ mod tests {
             Some(In::World { clock: Some(43200.0), rate: 30.0, weather: Some("RAIN".into()) })
         );
         assert_eq!(decode(br#"{"t":"world","rate":0}"#), Some(In::World { clock: None, rate: 0.0, weather: None }));
+    },
+    fn system_lines() {
+        assert_eq!(decode(br#"{"t":"sys","text":"Ana wants to kick Bo (1/2)"}"#), Some(In::Sys { text: "Ana wants to kick Bo (1/2)".into() }));
     }
 
     #[test]

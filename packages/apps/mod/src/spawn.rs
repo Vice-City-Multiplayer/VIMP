@@ -5,18 +5,22 @@ pub enum Command {
     Position,
     Spawn,
     Help,
-    Unknown(String),
 }
+
+pub const HELP: [&str; 2] = [
+    "* /pos shows your position for server.json, /spawn takes you to the spawn point",
+    "* /vote-kick <name or id> votes to kick a player",
+];
 
 pub fn command_of(text: &str) -> Option<Command> {
     let rest = text.trim().strip_prefix('/')?;
     let name = rest.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
-    Some(match name.as_str() {
-        "pos" => Command::Position,
-        "spawn" => Command::Spawn,
-        "help" => Command::Help,
-        _ => Command::Unknown(name),
-    })
+    match name.as_str() {
+        "pos" => Some(Command::Position),
+        "spawn" => Some(Command::Spawn),
+        "help" => Some(Command::Help),
+        _ => None,
+    }
 }
 
 fn round(v: f32) -> f32 {
@@ -40,7 +44,8 @@ mod tests {
     fn reads_commands() {
         assert_eq!(command_of("/pos"), Some(Command::Position));
         assert_eq!(command_of("  /SPAWN now"), Some(Command::Spawn));
-        assert_eq!(command_of("/fly"), Some(Command::Unknown("fly".into())));
+        assert_eq!(command_of("/vote-kick Bo"), None);
+        assert_eq!(command_of("/fly"), None);
         assert_eq!(command_of("hola /pos"), None);
     }
 

@@ -250,8 +250,11 @@ impl App {
                     self.chat.push("* This server has no spawn point".into(), chat::ERROR);
                 }
             }
-            Command::Help => self.system("* /pos shows your position for server.json, /spawn takes you to the spawn point".into()),
-            Command::Unknown(name) => self.chat.push(format!("* Unknown command /{name}, try /help"), chat::ERROR),
+            Command::Help => {
+                for line in spawn::HELP {
+                    self.system(line.into());
+                }
+            }
         }
     }
 
@@ -403,9 +406,14 @@ impl App {
                 self.log(&format!("denied: {reason}"));
                 nat::notify(&format!("SixM: refused ({reason})"));
                 self.chat.push(format!("* Refused: {reason}"), chat::ERROR);
+                for g in self.ghosts.values_mut() {
+                    g.remove();
+                }
+                self.ghosts.clear();
             }
             In::Join { name, .. } => self.system(format!("* {name} joined the game")),
             In::Chat { name, text, .. } => self.chat.push(format!("{name}: {text}"), chat::WHITE),
+            In::Sys { text } => self.system(format!("* {text}")),
             In::Left { id, name } => {
                 self.system(format!("* {name} left the game"));
                 if let Some(mut g) = self.ghosts.remove(&id) {
