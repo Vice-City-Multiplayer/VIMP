@@ -39,6 +39,9 @@ node server/server.js
 `spawn` is optional too: players start there when they join and after they die. To get the numbers, stand where you
 want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\SixM\SixM.log`.
 
+In game, `/tp <name>` takes you to a player, or into their vehicle as a passenger when they are driving.
+`/help` lists every command.
+
 Leave `masters` as it is: it is the central list the launcher uses by default to find servers, so changing it hides
 your server from players.
 

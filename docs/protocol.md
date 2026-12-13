@@ -64,8 +64,12 @@ A state:
 ## Server commands
 
 A `chat` whose text starts with `/` is never relayed: the server runs it and answers with `sys` lines. The mod keeps
-`/pos`, `/spawn` and `/help` to itself and sends any other slash command. Right after the first `welcome` the server
+`/pos`, `/spawn`, `/tp` and `/help` to itself and sends any other slash command. Right after the first `welcome` the server
 sends `sys` lines listing its commands; an unknown command gets the same list.
+
+`/tp <name or id>` is local too: it matches a player by exact name, id, or a unique name prefix (any case). If that
+player is in a vehicle with a free passenger seat, the mod seats you there; otherwise it moves you (and the vehicle
+you drive) next to them.
 
 - `/vote-kick <name or id>` starts a vote against a player, or agrees with the running one. One vote runs at a time and
   needs at least three players. It passes with a majority of the players other than the target, at least two votes,
