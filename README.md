@@ -13,6 +13,7 @@ curl -s https://api.github.com/repos/rodyherrera/SixM/releases/latest | grep -o 
 unzip SixM-*.zip && cd SixM
 cp server.example.json server.json   # edit "name"; add "publicHost" if you use a domain
 sudo ufw allow 7788/udp
+sudo ufw allow 7788/tcp            # only if you ship mods from resources/
 node server/server.js
 ```
 
@@ -38,6 +39,21 @@ Leave `masters` as it is: it is the central list the launcher uses by default to
 your server from players.
 
 Your server shows up in the **Internet** tab of every player.
+
+### Mods (`resources/`)
+
+Put each mod in its own folder next to `server.json`; its files are copied into the player's `VODKA\mods` on Join:
+
+```
+resources/
+  Weather/
+    resource.json      {"version": "1.0.0"}
+    Weather.asi
+    Weather/config.ini
+```
+
+Players accept the list once per version, downloads are cached, and their own mods are set aside while they play on
+your server. Mods are native code: only ship ones you trust.
 
 ## Architecture
 
