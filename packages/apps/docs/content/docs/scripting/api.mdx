@@ -1,0 +1,43 @@
+---
+title: API
+description: "The vimp global: commands, players, world, config and storage."
+---
+
+Scripts get these globals: `vimp`, `console` (`log`, `info`, `warn`, `error`, `debug`, written to the server log with the resource name) and the four timer functions.
+
+| Call | What it does |
+|---|---|
+| `vimp.resource.name` | The name of this resource. |
+| `vimp.registerCommand(name, handler, { help })` | Adds `/name`. `handler(player, args, name)`. Listed in `/help` and in the join hints, and not passed on to the server's own handling. |
+| `vimp.players()` | Every connected player. |
+| `vimp.getPlayer(idOrName)` | By id, exact name, or unique name prefix (any case). `undefined` if none. |
+| `vimp.broadcast(text)` | A chat line to everyone. |
+| `vimp.setTime('HH:MM', speed)` | Sets the world clock. `speed` is game seconds per real second. |
+| `vimp.setWeather(name)` | Sets the weather. |
+| `vimp.emit(name, ...args)` | A [custom event](/docs/scripting/events#custom-events) for every resource. |
+| `vimp.getConfig(resourceName?)` | The parsed `config.json` of this or another resource, or `null`. |
+| `vimp.storage.get`, `set`, `delete`, `keys` | A key-value store with JSON values. |
+
+## Commands
+
+```js
+vimp.registerCommand('tp', (player, args) => {
+    const target = vimp.getPlayer(args[0] || '');
+    if(target === undefined || target.position === null) return player.message('Usage: /tp <player>');
+    player.teleport(...target.position);
+}, { help: 'teleport to a player' });
+```
+
+Command names match `^[a-z0-9_-]{1,32}$` and `help` is at most 120 characters.
+
+## Config
+
+`config.json` next to `resource.json` holds settings your script reads with `vimp.getConfig()`. Players never download it when the resource has server scripts.
+
+## Storage
+
+`vimp.storage` keeps JSON values by key (1 to 128 characters). It is saved to `data/<resource>.json` next to the `resources` folder, up to 1 MB per resource.
+
+## Limits
+
+Text lines are at most 400 characters. A resource may make 2000 API calls a second; invalid or excess calls are logged and dropped.

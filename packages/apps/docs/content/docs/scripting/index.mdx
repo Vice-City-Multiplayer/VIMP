@@ -1,0 +1,87 @@
+---
+title: Server scripting
+description: "Write JavaScript that runs on your server, in the style of FiveM and MTA resources."
+---
+
+A resource can carry JavaScript that runs **on the server**. Scripts react to players (join, chat, commands, hits, deaths, menus), change the world and drive each player: teleport, weapons, health, vehicles and on-screen UI. They never reach the client; only the results do.
+
+<Callout type="info">
+  There is no client-side scripting. The only code that runs on a player's PC is a native `.asi` mod shipped as a [server mod](/docs/host/mods).
+</Callout>
+
+## A resource
+
+A resource is a folder under the server's `resources` folder, the same folders that ship mods to players.
+
+<Files>
+  <Folder name="resources" defaultOpen>
+    <Folder name="deathmatch" defaultOpen>
+      <File name="resource.json" />
+      <File name="main.js" />
+      <File name="config.json" />
+    </Folder>
+  </Folder>
+</Files>
+
+`resource.json`:
+
+```json
+{
+  "version": "1.0.0",
+  "description": "Free for all",
+  "author": "you",
+  "server": ["main.js", "lib/score.js"],
+  "tickRate": 5
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `version` | The mod version clients see. |
+| `description`, `author` | Free text, at most 200 characters. |
+| `server` | Server scripts: relative `.js` paths, at most 32, run in this order in one shared scope. |
+| `tickRate` | `tick` events per second for this resource, 0 to 60. Omitted uses the server default (5); 0 disables. |
+
+- Files listed in `server` are never sent to players. When a resource has `server`, its `config.json` is hidden from clients too, and a resource that only has scripts does not appear in the client manifest at all.
+- A resource can mix both: client files (an `.asi`, configs) and server scripts.
+- A broken `resource.json` (bad JSON, unknown file, wrong type) is reported in the log and the resource is skipped. Other resources keep running.
+
+## Running
+
+Each resource runs in its own `node:worker_threads` Worker, so a script can never freeze the relay.
+
+- Every call into a script (an event, a timer, the load) has a time limit, 1 s by default. A script that exceeds it (`for(;;){}`, a promise loop) is terminated and the resource is marked failed in the log. A worker that stops answering for 5 s is terminated too.
+- A handler that throws is logged and skipped; the resource keeps running.
+- The heap is capped at 128 MB per resource, and a resource may make 2000 API calls a second; the rest are dropped.
+- `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval` are available. They are tracked per resource and cleared when it stops. Intervals run at most every 10 ms, and a resource may hold 256 timers.
+
+### Console commands
+
+Type these in the terminal running the server:
+
+| Command | What it does |
+|---|---|
+| `resources` | List scripted resources and their state. |
+| `start <name>` | Start a resource. |
+| `stop <name>` | Stop it. Runs `resourceStop` first and clears timers. |
+| `restart <name>` | Stop and start it. |
+| `refresh` | Start resources that were added to the folder. |
+
+## Security model
+
+- Scripts run in a fresh `vm` context inside the worker with a null-prototype global. They get `vimp`, `console`, the timers and the standard JavaScript built-ins, and nothing else: no `require`, `import`, `process`, `Buffer`, `fs`, `net` or `fetch`. `eval` and `new Function` are disabled, and `Error` is frozen.
+- The API talks to the host through one function that carries JSON strings. Every call is checked against the wire types before it reaches a player (health ranges, text length, UI shapes). Invalid calls are logged and dropped.
+
+<Callout type="warn">
+  This stops accidents and casual abuse. `node:vm` is not a hardened sandbox against a determined attacker, so only run scripts you trust or have read, as you would with any server mod.
+</Callout>
+
+## Next
+
+<Cards>
+  <Card title="Events" href="/docs/scripting/events" description="Everything a script can react to." />
+  <Card title="API" href="/docs/scripting/api" description="Commands, players, world, config and storage." />
+  <Card title="Players" href="/docs/scripting/players" description="Player properties and the methods that drive them." />
+  <Card title="UI" href="/docs/scripting/ui" description="Draw text, bars, rectangles, menus and toasts." />
+  <Card title="Examples" href="/docs/scripting/examples" description="A hello resource and a deathmatch." />
+</Cards>
