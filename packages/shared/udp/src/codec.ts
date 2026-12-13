@@ -1,7 +1,7 @@
 import { ClientMessage, InfoMessage, MAX_PACKET_BYTES, ServerMessage } from '@sixm/contracts/wire/messages';
 import typia from 'typia';
 
-const validateInfo = typia.createValidateEquals<InfoMessage>();
+const validateInfo = typia.createValidate<InfoMessage>();
 
 export const encode = (message: ClientMessage | ServerMessage): Buffer => Buffer.from(JSON.stringify(message), 'utf8');
 
