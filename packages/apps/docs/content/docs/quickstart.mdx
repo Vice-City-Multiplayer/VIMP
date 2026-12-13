@@ -1,0 +1,35 @@
+---
+title: Quickstart
+description: Install VIMP and join your first server.
+---
+
+You need a Windows PC with **VODKA** installed and GTA VI on game build **1.0.2.1**. Spawning other players only works on that build.
+
+<Steps>
+  <Step>
+    ### Download VIMP
+
+    Get `VIMP-Setup.exe` from the [latest release](https://github.com/Vice-City-Multiplayer/VIMP/releases/latest) and run it. The installer bundles Node.js, the launcher and the plugin, so there is nothing else to install.
+  </Step>
+  <Step>
+    ### Point it at VODKA
+
+    Open VIMP and go to **Settings**. By default it looks for VODKA in `%LOCALAPPDATA%\VODKA`; choose another folder if you installed it elsewhere. The install checks on the same page tell you what is missing.
+  </Step>
+  <Step>
+    ### Pick a nickname
+
+    Set the name other players will see. Names are unique per server: a repeated name gets a suffix, so `Ana` and `ana` become `Ana` and `ana#2`.
+  </Step>
+  <Step>
+    ### Join a server
+
+    Open the **Internet** tab, pick a server and press **Join**. VIMP installs or updates the plugin if needed (only that step needs the game closed), starts VODKA and tells the plugin which server to use.
+  </Step>
+</Steps>
+
+Once you are in, press `T` to chat, hold `Shift` for the player list and type `/help` for the commands. See [In-game controls](/docs/play/in-game).
+
+<Callout type="info">
+  Joining a different server while the game is running is just a write to `connect.json`; the plugin re-reads it every second. You do not need to restart.
+</Callout>
