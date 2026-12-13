@@ -18,6 +18,12 @@ pub struct PlayerState {
     pub veh: Option<VehState>,
 }
 
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct Spawn {
+    pub p: [f32; 3],
+    pub h: f32,
+}
+
 #[derive(Serialize, Debug)]
 #[serde(tag = "t", rename_all = "lowercase")]
 pub enum Out<'a> {
@@ -56,6 +62,8 @@ pub enum In {
         server: String,
         #[serde(default)]
         motd: String,
+        #[serde(default)]
+        spawn: Option<Spawn>,
     },
     Deny {
         reason: String,
@@ -131,6 +139,15 @@ mod tests {
         }
         assert_eq!(decode(br#"{"t":"future","x":1}"#), Some(In::Other));
         assert_eq!(decode(b"junk"), None);
+    }
+
+    #[test]
+    fn welcome_spawn() {
+        match decode(br#"{"t":"welcome","id":1,"server":"S","motd":"","spawn":{"p":[1,2,3],"h":90}}"#) {
+            Some(In::Welcome { spawn, .. }) => assert_eq!(spawn, Some(Spawn { p: [1.0, 2.0, 3.0], h: 90.0 })),
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(decode(br#"{"t":"welcome","id":1,"server":"S"}"#), Some(In::Welcome { spawn: None, .. })));
     }
 
     #[test]

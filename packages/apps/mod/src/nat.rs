@@ -47,6 +47,11 @@ mod id {
     pub const SET_BLIP_COORDS: u64 = 0x1DC2B631B0098B0A;
     pub const DOES_BLIP_EXIST: u64 = 0xBF7F4C4E327D05E8;
     pub const REMOVE_BLIP: u64 = 0xB8555AB50D3C3625;
+    pub const IS_ENTITY_DEAD: u64 = 0x18AFB44582A4E077;
+    pub const FREEZE_ENTITY_POSITION: u64 = 0x294E68AB82610485;
+    pub const NEW_LOAD_SCENE_START_SPHERE: u64 = 0x40D0E830AEC0755A;
+    pub const IS_LOAD_SCENE_LOADED: u64 = 0xA3F8F868F6F608E4;
+    pub const NEW_LOAD_SCENE_STOP: u64 = 0x63C1863CA574FEE6;
 }
 
 struct Call;
@@ -216,6 +221,22 @@ pub fn draw_text(text: &str, x: f32, y: f32, scale: f32, rgba: u32) {
 pub fn draw_text_at(text: &str, x: f32, y: f32, scale: f32, rgba: u32, centered: bool) {
     let c = cstr(text);
     unsafe { vh::drawText(c.as_ptr(), x, y, scale, rgba, i32::from(centered)) }
+}
+
+pub fn is_dead(e: Ent) -> bool {
+    Call::new(id::IS_ENTITY_DEAD).e(e).run().bool()
+}
+pub fn freeze(e: Ent, frozen: bool) {
+    Call::new(id::FREEZE_ENTITY_POSITION).e(e).b(frozen).run();
+}
+pub fn load_scene_start(p: V3, radius: f32) {
+    Call::new(id::NEW_LOAD_SCENE_START_SPHERE).v(p).f(radius).i(0).run();
+}
+pub fn load_scene_loaded() -> bool {
+    Call::new(id::IS_LOAD_SCENE_LOADED).run().bool()
+}
+pub fn load_scene_stop() {
+    Call::new(id::NEW_LOAD_SCENE_STOP).run();
 }
 
 pub fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) {

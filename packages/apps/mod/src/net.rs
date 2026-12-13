@@ -1,4 +1,4 @@
-use crate::proto::{self, In, Out, PlayerState};
+use crate::proto::{self, In, Out, PlayerState, Spawn};
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
 
@@ -22,6 +22,7 @@ pub struct Conn {
     pub server_name: Option<String>,
     pub message: Option<String>,
     pub ping_ms: Option<u32>,
+    pub spawn: Option<Spawn>,
     name: String,
     password: Option<String>,
     seq: u32,
@@ -54,6 +55,7 @@ impl Conn {
             server_name: None,
             message: None,
             ping_ms: None,
+            spawn: None,
             name: name.to_string(),
             password,
             seq: 0,
@@ -122,8 +124,9 @@ impl Conn {
                     let Some(msg) = proto::decode(&buf[..n]) else { continue };
                     self.last_recv = now;
                     match &msg {
-                        In::Welcome { id, server, motd } => {
+                        In::Welcome { id, server, motd, spawn } => {
                             self.state = State::Connected;
+                            self.spawn = spawn.clone();
                             self.id = Some(*id);
                             self.server_name = Some(server.clone());
                             self.message = (!motd.is_empty()).then(|| motd.clone());
