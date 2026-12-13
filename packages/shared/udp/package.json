@@ -1,0 +1,26 @@
+{
+  "name": "@vodka-mp/udp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vodka-mp/contracts": "workspace:*",
+    "typia": "^12.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@typia/unplugin": "^12.1.1",
+    "oxlint": "^1.71.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.5",
+    "vitest": "^4.1.10"
+  }
+}
