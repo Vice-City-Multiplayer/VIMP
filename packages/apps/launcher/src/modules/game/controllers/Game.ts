@@ -1,0 +1,39 @@
+import BaseController, { Route } from '@pollium/readable/http/Controller';
+import { Body } from '@pollium/readable/http/params';
+import { JoinInput } from '@vodka-mp/contracts/game/domain';
+import { gameRoutes } from '@vodka-mp/contracts/game/routes';
+import GameSession from '../services/GameSession';
+import { gameWatch } from '../services/GameWatch';
+
+export default class GameController extends BaseController{
+    #session = new GameSession();
+
+    @Route(gameRoutes.read)
+    read(){
+        return this.#session.read();
+    }
+
+    @Route(gameRoutes.join)
+    async join(@Body() input: JoinInput){
+        const joined = await this.#session.join(input);
+        await gameWatch.refresh();
+        return joined;
+    }
+
+    @Route(gameRoutes.leave)
+    async leave(){
+        const game = await this.#session.leave();
+        await gameWatch.refresh();
+        return game;
+    }
+
+    @Route(gameRoutes.install)
+    install(){
+        return this.#session.install();
+    }
+
+    @Route(gameRoutes.openVodka)
+    openVodka(){
+        return this.#session.openVodka();
+    }
+}
