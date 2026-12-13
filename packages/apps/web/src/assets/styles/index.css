@@ -1,42 +1,93 @@
 @import "@heroui/styles";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
 
 @theme inline {
     --color-canvas: var(--canvas);
-    --color-ember: var(--ember);
+    --color-side: var(--side);
+    --color-panel: var(--panel);
+    --color-band: var(--band);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-hover: var(--hover);
+    --color-pressed: var(--pressed);
+    --color-faint: var(--faint);
 }
 
 @theme static {
     --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
-    --duration-page: 240ms;
+    --duration-page: 200ms;
 }
 
 :root,
 .dark,
 [data-theme="dark"] {
-    --canvas: #0d0b12;
-    --background: #0d0b12;
-    --ember: #ff6a1a;
-    --accent: #ff6a1a;
-    --accent-foreground: #ffffff;
+    --side: #08090a;
+    --panel: #0f1011;
+    --band: #141516;
+    --raised: #1a1b1d;
+    --line: #1f2023;
+    --hover: rgba(255, 255, 255, 0.03);
+    --pressed: rgba(255, 255, 255, 0.06);
+    --faint: #5c6068;
+    --canvas: #08090a;
+    --background: #08090a;
+    --foreground: #f7f8f8;
+    --muted: #8a8f98;
+    --overlay: #1a1b1d;
+    --surface: #141516;
+    --surface-secondary: #1a1b1d;
+    --surface-tertiary: #222326;
+    --border: #1f2023;
+    --accent: var(--foreground);
+    --accent-foreground: var(--panel);
+    --accent-soft-foreground: var(--default-foreground);
+    --field-background: rgba(255, 255, 255, 0.02);
+    --field-shadow: 0 0 0 0 transparent inset;
+    --field-border-width: 1px;
+    --field-border: var(--line);
+    --scrollbar-width: none;
 }
 
-html {
-    background-color: var(--canvas);
+html,
+body {
+    background-color: var(--side);
 }
 
-@keyframes enter-rise {
+body {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "cv01", "ss03";
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    color: var(--foreground);
+}
+
+* {
+    scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+    display: none;
+}
+
+.button {
+    --spacing: 0.3rem;
+}
+
+@keyframes enter-slide {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateX(8px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateX(0);
     }
 }
 
 .animate-enter {
-    animation: enter-rise var(--duration-page) var(--ease-emphasized) both;
+    animation: enter-slide var(--duration-page) var(--ease-emphasized) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
