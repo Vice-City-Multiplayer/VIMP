@@ -1,3 +1,4 @@
+import { decodeInfo } from '../codec';
 import { parseAddress } from '../address';
 import { encode } from '../codec';
 import { discoverLan, queryServer } from '../query';
@@ -59,6 +60,12 @@ describe('queryServer', () => {
 });
 
 describe('parseAddress', () => {
+    it('reads info from newer servers that add fields', () => {
+        const info = { t: 'info', n: 1, name: 'New', desc: '', players: 0, max: 8, ver: '9.0.0', proto: 1, pw: false, names: [], res: 2, future: true };
+
+        expect(decodeInfo(Buffer.from(JSON.stringify(info)))).toMatchObject({ name: 'New', res: 2 });
+    });
+
     it('keeps the port that is written', () => {
         expect(parseAddress('play.example.com:9000')).toEqual({ host: 'play.example.com', port: 9000 });
     });
