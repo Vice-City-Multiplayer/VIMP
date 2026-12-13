@@ -8,6 +8,7 @@ use crate::nat::{self, V3};
 use crate::net::{self, Conn};
 use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
 use crate::spawn::{self, Command};
+use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
 use crate::world::{self, World};
@@ -98,6 +99,7 @@ pub struct App {
     was_dead: bool,
     spawn_job: Option<SpawnJob>,
     world: World,
+    story: Story,
     pub panics: u32,
 }
 
@@ -124,6 +126,7 @@ impl App {
             was_dead: false,
             spawn_job: None,
             world: World::default(),
+            story: Story::default(),
             panics: 0,
         };
         app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -174,8 +177,12 @@ impl App {
         }
         if self.connected().is_none() {
             self.world.release();
+            self.story.release(nat::set_mission_flag);
         } else if self.in_world {
             self.world.apply(now);
+            for id in self.story.hold(now, nat::set_mission_flag, nat::script_threads) {
+                self.log(&format!("script thread {id} started while connected"));
+            }
         }
 
         let keys = input::take();
@@ -294,6 +301,11 @@ impl App {
                 } else {
                     self.chat.push("* This server has no spawn point".into(), chat::ERROR);
                 }
+            }
+            Command::Scripts => {
+                let line = format!("* {} script threads at join, {} started since: {:?} (also in SixM.log)", self.story.baseline_len(), self.story.started().len(), self.story.started());
+                self.log(&line);
+                self.system(line);
             }
             Command::Teleport(query) => self.teleport_to(&query),
             Command::Help => {
@@ -426,6 +438,7 @@ impl App {
     fn disconnect(&mut self) {
         self.welcomed = false;
         self.world.clear();
+        self.story.release(nat::set_mission_flag);
         if let Some(c) = self.conn.take() {
             c.close();
         }

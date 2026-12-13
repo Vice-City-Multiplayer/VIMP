@@ -6,6 +6,7 @@ pub enum Command {
     Spawn,
     Help,
     Teleport(String),
+    Scripts,
 }
 
 pub const HELP: [&str; 3] = [
@@ -22,6 +23,7 @@ pub fn command_of(text: &str) -> Option<Command> {
         "pos" => Some(Command::Position),
         "spawn" => Some(Command::Spawn),
         "help" => Some(Command::Help),
+        "scripts" => Some(Command::Scripts),
         "tp" => Some(Command::Teleport(words.collect::<Vec<_>>().join(" "))),
         _ => None,
     }
