@@ -1,0 +1,61 @@
+{
+  "name": "@sixm/desktop",
+  "version": "0.3.0",
+  "private": true,
+  "description": "SixM desktop window",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dist": "electron-builder --win --publish never",
+    "lint": "oxlint --deny-warnings",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "build": {
+    "appId": "io.github.rodyherrera.sixm",
+    "productName": "SixM",
+    "directories": {
+      "output": "../../../package/desktop"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../../package/SixM",
+        "to": "sixm",
+        "filter": [
+          "**/*",
+          "!SixM.vbs",
+          "!SixM (console).cmd"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "SixM-Setup-${version}.${ext}",
+      "shortcutName": "SixM"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.97.0",
+    "typescript": "~6.0.3"
+  }
+}
