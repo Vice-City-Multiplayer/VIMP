@@ -45,6 +45,29 @@ describe('GameServer', () => {
         expect(snap.pl).toEqual([{ id: ana.id, n: 'Ana', p: [1, 2, 3], h: 90, m: 'abc', veh: { m: 'ff', p: [1, 2, 3], r: [0, 0, 45] } }]);
     });
 
+    it('relays the movement and the shared vehicle seat', async () => {
+        const ana = await joined('Ana');
+        const bo = await joined('Bo');
+        const state = { p: [1, 2, 3], h: 90, m: 'abc', a: 'sprint', sp: 6.5, veh: { m: 'ff', p: [1, 2, 3], r: [0, 0, 45], o: bo.id, s: 0 } };
+
+        ana.client.send({ t: 'st', s: 1, st: state });
+        const snap = await bo.client.next('snap', (message) => message.pl.length > 0);
+
+        expect(snap.pl).toEqual([{ id: ana.id, n: 'Ana', ...state }]);
+    });
+
+    it('drops states with an unknown movement or seat', async () => {
+        const ana = await joined('Ana');
+        const bo = await joined('Bo');
+        ana.client.send({ t: 'st', s: 1, st: { p: [1, 0, 0], h: 0, m: 'a', a: 'walk', sp: 1.2 } });
+        await bo.client.next('snap', (message) => message.pl[0]?.p[0] === 1);
+
+        ana.client.send({ t: 'st', s: 2, st: { p: [2, 0, 0], h: 0, m: 'a', a: 'fly' } });
+        ana.client.send({ t: 'st', s: 3, st: { p: [3, 0, 0], h: 0, m: 'a', veh: { m: 'ff', p: [3, 0, 0], r: [0, 0, 0], s: 99 } } });
+
+        await expect(bo.client.next('snap', (message) => message.pl[0]?.p[0] !== 1)).rejects.toThrow('no snap');
+    });
+
     it('never sends a player their own state', async () => {
         const ana = await joined('Ana');
         ana.client.send({ t: 'st', s: 1, st: { p: [1, 2, 3], h: 0, m: 'a' } });
