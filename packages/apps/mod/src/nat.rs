@@ -98,73 +98,73 @@ const DONT_DRAG_ME_OUT_CAR: i32 = 26;
 const NEVER_KNOCKED_OFF: i32 = 1;
 const ANY_MEANS_MAX_SHOOT_RANGE: f32 = -1.0;
 
-struct Call;
+pub(crate) struct Call;
 
 impl Call {
-    fn new(hash: u64) -> Self {
+    pub(crate) fn new(hash: u64) -> Self {
         unsafe { vh::nativeInit(hash) };
         Call
     }
-    fn u(self, v: u64) -> Self {
+    pub(crate) fn u(self, v: u64) -> Self {
         unsafe { vh::nativePush64(v) };
         self
     }
-    fn e(self, e: Ent) -> Self {
+    pub(crate) fn e(self, e: Ent) -> Self {
         self.u(e.a).u(e.b)
     }
-    fn f(self, v: f32) -> Self {
+    pub(crate) fn f(self, v: f32) -> Self {
         self.u(v.to_bits() as u64)
     }
-    fn i(self, v: i32) -> Self {
+    pub(crate) fn i(self, v: i32) -> Self {
         self.u(v as u32 as u64)
     }
-    fn b(self, v: bool) -> Self {
+    pub(crate) fn b(self, v: bool) -> Self {
         self.u(v as u64)
     }
-    fn v(self, v: V3) -> Self {
+    pub(crate) fn v(self, v: V3) -> Self {
         self.u(v.x.to_bits() as u64 | (v.y.to_bits() as u64) << 32)
             .u(v.z.to_bits() as u64)
     }
-    fn p<T>(self, ptr: *mut T) -> Self {
+    pub(crate) fn p<T>(self, ptr: *mut T) -> Self {
         self.u(ptr as u64)
     }
-    fn run(self) -> Ret {
+    pub(crate) fn run(self) -> Ret {
         Ret(unsafe { vh::nativeCall() })
     }
 }
 
-struct Ret(*mut u64);
+pub(crate) struct Ret(*mut u64);
 
 impl Ret {
-    fn ent(&self) -> Ent {
+    pub(crate) fn ent(&self) -> Ent {
         if self.0.is_null() {
             return Ent::NULL;
         }
         unsafe { Ent { a: *self.0, b: *self.0.add(1) } }
     }
-    fn v3(&self) -> V3 {
+    pub(crate) fn v3(&self) -> V3 {
         if self.0.is_null() {
             return V3::default();
         }
         let f = self.0 as *const f32;
         unsafe { V3::new(*f, *f.add(1), *f.add(2)) }
     }
-    fn f32(&self) -> f32 {
+    pub(crate) fn f32(&self) -> f32 {
         if self.0.is_null() {
             return 0.0;
         }
         unsafe { *(self.0 as *const f32) }
     }
-    fn u64(&self) -> u64 {
+    pub(crate) fn u64(&self) -> u64 {
         if self.0.is_null() {
             return 0;
         }
         unsafe { *self.0 }
     }
-    fn i32(&self) -> i32 {
+    pub(crate) fn i32(&self) -> i32 {
         self.u64() as u32 as i32
     }
-    fn bool(&self) -> bool {
+    pub(crate) fn bool(&self) -> bool {
         self.u64() & 0xff != 0
     }
 }

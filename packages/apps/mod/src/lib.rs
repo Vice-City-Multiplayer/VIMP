@@ -1,6 +1,9 @@
+mod actions;
 mod cfg;
 mod chat;
+mod combat;
 mod game;
+mod gnat;
 mod hud;
 mod input;
 mod interp;

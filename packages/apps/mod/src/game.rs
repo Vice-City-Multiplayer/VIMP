@@ -12,6 +12,8 @@ use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
 use crate::world::{self, World};
+mod sync;
+
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -74,11 +76,12 @@ struct Ghost {
     task_at: Option<Instant>,
     shared: Option<(Ent, i32)>,
     probe_at: Option<Instant>,
+    fx: sync::GhostFx,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default() }
     }
 
     fn remove(&mut self) {
@@ -119,6 +122,7 @@ pub struct App {
     spawn_job: Option<SpawnJob>,
     world: World,
     story: Story,
+    sync: sync::Local,
     pub panics: u32,
 }
 
@@ -146,6 +150,7 @@ impl App {
             spawn_job: None,
             world: World::default(),
             story: Story::default(),
+            sync: sync::Local::default(),
             panics: 0,
         };
         app.log(&format!("VIMP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -188,6 +193,7 @@ impl App {
                 if now - self.last_send >= SEND_EVERY {
                     self.last_send = now;
                     conn.send_state(st);
+                    self.sync.sent();
                 }
             }
         }
@@ -446,7 +452,11 @@ impl App {
                 veh = Some(VehState { m: proto::model_hex(vm), p: vp.arr(), r: nat::rotation(v).arr(), o, s });
             }
         }
-        PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: action, sp }
+        let mut st = PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: action, sp, ..Default::default() };
+        if self.connected().is_some() {
+            self.sync_fill(me, &mut st, Instant::now());
+        }
+        st
     }
 
     fn ghost_vehicles(&self) -> Vec<Candidate> {
@@ -533,6 +543,7 @@ impl App {
                 if let Some(mut g) = self.ghosts.remove(&id) {
                     g.remove();
                 }
+                self.forget_hits(id);
             }
             In::Snap { pl } => {
                 let my_id = self.conn.as_ref().and_then(|c| c.id);
@@ -551,6 +562,9 @@ impl App {
                     self.log(&format!("world: time {time}, weather {}", weather.as_deref().unwrap_or("left alone")));
                 }
             }
+            In::Dmg { by, w, dmg, .. } => self.on_damage(by, w, dmg, now),
+            In::Kill { id, by, w } => self.on_kill(id, by, w),
+            In::Act { rest } => self.on_act(&rest, now),
             In::Pong { .. } | In::Other => {}
         }
     }
@@ -584,7 +598,7 @@ impl App {
             let fallback = self.local_model;
             let mut spawned = self.spawned_this_tick;
             let g = self.ghosts.get_mut(&id).unwrap();
-            if can_spawn {
+            if can_spawn && !s.st.dead {
                 let ride = s.st.veh.as_ref().map(|v| motion::ride_of(v, id));
                 update_ghost(g, &s.st, ride, &hosts, V3::from_arr(s.vel), fallback, now, &mut spawned);
             }
@@ -599,6 +613,7 @@ impl App {
                 }
             }
         }
+        self.sync_ghosts(now);
     }
 
     fn update_blip(&mut self, id: u32, at: V3) {
