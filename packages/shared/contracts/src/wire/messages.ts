@@ -18,6 +18,11 @@ export interface VehicleState{
     r: Vector;
 }
 
+export interface SpawnPoint{
+    p: Vector;
+    h: number & tags.Minimum<-360> & tags.Maximum<360>;
+}
+
 export interface PlayerState{
     p: Vector;
     h: number & tags.Minimum<-3600> & tags.Maximum<3600>;
@@ -69,6 +74,7 @@ export interface WelcomeMessage{
     id: number;
     server: string;
     motd: string;
+    spawn?: SpawnPoint;
 }
 
 export interface DenyMessage{
