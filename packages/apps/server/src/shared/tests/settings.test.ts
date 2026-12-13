@@ -23,6 +23,12 @@ describe('settingsFrom', () => {
         expect(() => settingsFrom('{ "max": 0 }', 'server.json')).toThrow(/server\.json\.max/);
     });
 
+    it('turns pvp on by default and accepts false', () => {
+        expect(settingsFrom('{}', 'server.json').pvp).toBe(true);
+        expect(settingsFrom('{ "pvp": false }', 'server.json').pvp).toBe(false);
+        expect(() => settingsFrom('{ "pvp": "no" }', 'server.json')).toThrow(/server\.json\.pvp/);
+    });
+
     it('refuses a field it does not know', () => {
         expect(() => settingsFrom('{ "maxPlayers": 4 }', 'server.json')).toThrow(/maxPlayers/);
     });

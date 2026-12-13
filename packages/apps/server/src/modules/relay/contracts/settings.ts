@@ -22,6 +22,7 @@ export interface RelaySettings{
     spawn: SpawnPoint | null;
     world: WorldSettings | null;
     need: VimpVersion | null;
+    pvp?: boolean;
 }
 
 export type RelayLog = (line: string) => void;

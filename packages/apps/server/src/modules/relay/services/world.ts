@@ -34,6 +34,19 @@ export default class WorldClock{
         return (((this.#start + elapsed) % SECONDS_PER_DAY) + SECONDS_PER_DAY) % SECONDS_PER_DAY;
     }
 
+    change(next: WorldSettings, now: number){
+        const current = this.clockAt(now);
+        if(next.speed !== undefined) this.#speed = next.speed;
+        if(next.time !== undefined){
+            this.#start = next.time === null ? null : secondsOf(next.time);
+            this.#since = now;
+        }else if(next.speed !== undefined && current !== null){
+            this.#start = current;
+            this.#since = now;
+        }
+        if(next.weather !== undefined) this.#weather = next.weather;
+    }
+
     messageAt(now: number): WorldMessage{
         const clock = this.clockAt(now);
         return {

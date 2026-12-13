@@ -30,6 +30,11 @@ export default class FakeClient{
         throw new Error(`no ${type} within ${WAIT_MS} ms; got ${this.#inbox.map((message) => message.t).join(', ') || 'nothing'}`);
     }
 
+    async quiet(type: ServerMessage['t'], ms = 250){
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        return !this.#inbox.some((message) => message.t === type);
+    }
+
     close(){
         this.#socket.close();
     }

@@ -1,5 +1,9 @@
+import { GameListener, HostPlayer } from '../contracts/events';
 import { Player } from '../contracts/player';
-import { RelayLog, RelaySettings } from '../contracts/settings';
+import { RelayLog, RelaySettings, WorldSettings } from '../contracts/settings';
+import Combat, { HITS_PER_SECOND } from './Combat';
+import EventBus from './EventBus';
+import { hostOf } from './hostPlayer';
 import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
@@ -7,7 +11,7 @@ import Roster from './Roster';
 import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
-import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@vimp/contracts/wire/messages';
+import { ChatRequest, HelloMessage, InfoMessage, PlayerAction, PROTOCOL_VERSION, ServerMessage, UiMessage } from '@vimp/contracts/wire/messages';
 import { higherVersion, MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { encode } from '@vimp/udp/codec';
 import dgram from 'node:dgram';
@@ -32,6 +36,8 @@ export const COMMAND_HINTS = [
     'Your commands: /tp <name> goes to a player (as a passenger if they drive), /spawn, /pos and /help.'
 ];
 
+const commandKey = (name: string) => name.replace(/^\/+/, '').toLowerCase();
+
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
 const isNewer = (seq: number, last: number) => last === 0 || ((seq - last) >>> 0) <= SEQUENCE_HALF;
@@ -47,6 +53,10 @@ export default class GameServer{
     #timers: NodeJS.Timeout[] = [];
     #ticks = 0;
     #snapshots = new Snapshots();
+    #bus: EventBus;
+    #combat: Combat;
+    #commands = new Map<string, string>();
+    #tickedAt = performance.now();
     #port = 0;
     #votes = new VoteKick({
         announce: (text) => this.#broadcast({ t: 'sys', text }),
@@ -63,6 +73,13 @@ export default class GameServer{
         this.#announcer = new Announcer(settings, log);
         this.#resources = new ResourceHost(settings.resources, log);
         this.#world = new WorldClock(settings.world, performance.now());
+        this.#bus = new EventBus(log);
+        this.#combat = new Combat({
+            pvp: settings.pvp !== false,
+            players: () => this.#roster.players,
+            find: (id) => this.#roster.byId(id),
+            send: (message, player) => this.#send(message, player.host, player.port)
+        }, this.#bus);
     }
 
     get port(){
@@ -84,7 +101,7 @@ export default class GameServer{
                 await this.#resources.start(this.#settings.host, this.#port);
                 this.#timers.push(setInterval(() => this.#tick(), Math.round(1000 / TICK_HZ)));
                 this.#timers.push(setInterval(() => this.#sweep(), SWEEP_MS));
-                if(this.#world.active) this.#timers.push(setInterval(() => this.#broadcastWorld(), WORLD_EVERY_MS));
+                this.#timers.push(setInterval(() => this.#world.active && this.#broadcastWorld(), WORLD_EVERY_MS));
                 this.#announcer.start(this.#port);
                 this.#log(`"${this.#settings.name}" listening on udp ${this.#settings.host}:${this.#port}, up to ${this.#settings.max} players`);
                 resolve(this.#port);
@@ -117,6 +134,62 @@ export default class GameServer{
         };
     }
 
+    players(): HostPlayer[]{
+        return this.#roster.players.map(hostOf);
+    }
+
+    player(id: number): HostPlayer | undefined{
+        const found = this.#roster.byId(id);
+        return found && hostOf(found);
+    }
+
+    onEvent(listener: GameListener): () => void{
+        return this.#bus.on(listener);
+    }
+
+    registerCommand(name: string, help: string){
+        this.#commands.set(commandKey(name), help);
+    }
+
+    sendAction(id: number, action: PlayerAction){
+        this.#sendTo(id, { t: 'act', ...action });
+    }
+
+    sendUi(id: number, message: UiMessage){
+        this.#sendTo(id, message);
+    }
+
+    systemMessage(id: number, text: string){
+        this.#sendTo(id, { t: 'sys', text });
+    }
+
+    broadcastChat(text: string){
+        this.#broadcast({ t: 'sys', text });
+    }
+
+    kick(id: number, reason: string){
+        const player = this.#roster.byId(id);
+        if(!player) return;
+        this.#send({ t: 'deny', reason }, player.host, player.port);
+        this.#drop(player.key, reason);
+    }
+
+    setWorld(partial: WorldSettings){
+        this.#world.change(partial, performance.now());
+        this.#broadcastWorld();
+    }
+
+    #sendTo(id: number, message: ServerMessage){
+        const player = this.#roster.byId(id);
+        if(player) this.#send(message, player.host, player.port);
+    }
+
+    #hints(){
+        if(this.#commands.size === 0) return COMMAND_HINTS;
+        const extra = [...this.#commands].map(([name, help]) => `/${name} ${help}`.trim()).join('; ');
+        return [...COMMAND_HINTS, `Script commands: ${extra}`];
+    }
+
     #send(message: ServerMessage, host: string, port: number){
         this.#socket.send(encode(message), port, host);
     }
@@ -141,7 +214,7 @@ export default class GameServer{
             case 'st':
                 if(!isNewer(message.s, player.lastSeq)) return;
                 player.lastSeq = message.s;
-                player.state = message.st;
+                this.#combat.observe(player, message.st, Date.now());
                 return;
             case 'ping':
                 return this.#send({ t: 'pong', c: message.c }, host, port);
@@ -149,6 +222,13 @@ export default class GameServer{
                 return this.#drop(key, 'left');
             case 'chat':
                 return this.#chat(player, message);
+            case 'hit':
+                return this.#combat.hit(player, message, Date.now());
+            case 'dead':
+                return this.#combat.death(player, message, Date.now());
+            case 'uie':
+                this.#bus.emit({ type: 'uiEvent', player: hostOf(player), id: message.id, ...(message.item === undefined ? {} : { item: message.item }), ...(message.closed === undefined ? {} : { closed: message.closed }) });
+                return;
         }
     }
 
@@ -158,6 +238,7 @@ export default class GameServer{
         player.chattedAt = now;
         const text = message.text.trim();
         if(text.startsWith(COMMAND_PREFIX)) return this.#command(player, text, now);
+        if(this.#bus.emit({ type: 'chat', player: hostOf(player), text })) return;
         this.#broadcast({ t: 'chat', id: player.id, name: player.name, text });
         this.#log(`<${player.name}> ${text}`);
     }
@@ -166,7 +247,9 @@ export default class GameServer{
         const [name = '', ...rest] = text.split(/\s+/);
         this.#log(`${player.name}: ${text}`);
         if(name.toLowerCase() === VOTE_KICK_COMMAND) return this.#votes.vote(player, rest.join(' '), this.#roster.players, now);
-        this.#send({ t: 'sys', text: `Unknown command ${name}. ${COMMAND_HINTS.join(' ')}` }, player.host, player.port);
+        const args = rest.filter((part) => part !== '');
+        if(this.#bus.emit({ type: 'command', player: hostOf(player), name: commandKey(name), args })) return;
+        this.#send({ t: 'sys', text: `Unknown command ${name}. ${this.#hints().join(' ')}` }, player.host, player.port);
     }
 
     #spend(player: Player){
@@ -191,9 +274,11 @@ export default class GameServer{
 
         const player = this.#roster.admit(key, hello.name.trim(), host, port, Date.now());
         player.tokens = MESSAGES_PER_SECOND;
+        player.hitTokens = HITS_PER_SECOND;
         this.#welcome(player);
-        for(const text of COMMAND_HINTS) this.#send({ t: 'sys', text }, host, port);
+        for(const text of this.#hints()) this.#send({ t: 'sys', text }, host, port);
         if(this.#roster.size <= NOTICES_UP_TO) this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
+        this.#bus.emit({ type: 'join', player: hostOf(player) });
         this.#log(`+ ${player.name} (${key}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
@@ -221,6 +306,7 @@ export default class GameServer{
         if(!player) return;
         this.#votes.left(player, this.#roster.players, Date.now());
         if(this.#roster.size < NOTICES_UP_TO) this.#broadcast({ t: 'left', id: player.id, name: player.name });
+        this.#bus.emit({ type: 'leave', player: hostOf(player), why });
         this.#log(`- ${player.name} (${why}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
@@ -231,6 +317,9 @@ export default class GameServer{
     }
 
     #tick(){
+        const now = performance.now();
+        this.#bus.emit({ type: 'tick', dt: (now - this.#tickedAt) / 1000 });
+        this.#tickedAt = now;
         const players = this.#roster.players;
         this.#ticks = (this.#ticks + 1) >>> 0;
         for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks)){
