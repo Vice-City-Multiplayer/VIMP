@@ -7,6 +7,23 @@ pub struct VehState {
     pub m: String,
     pub p: [f32; 3],
     pub r: [f32; 3],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub o: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub s: Option<i32>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Action {
+    Idle,
+    Walk,
+    Run,
+    Sprint,
+    Jump,
+    Fall,
+    Swim,
+    Climb,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -16,6 +33,10 @@ pub struct PlayerState {
     pub m: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub veh: Option<VehState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub a: Option<Action>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sp: Option<f32>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -127,7 +148,7 @@ mod tests {
 
     #[test]
     fn state_shape() {
-        let st = PlayerState { p: [1.0, 2.0, 3.0], h: 90.0, m: "ab".into(), veh: None };
+        let st = PlayerState { p: [1.0, 2.0, 3.0], h: 90.0, m: "ab".into(), veh: None, a: None, sp: None };
         let b = encode(&Out::St { s: 7, st: &st });
         assert_eq!(
             std::str::from_utf8(&b).unwrap(),
@@ -147,6 +168,42 @@ mod tests {
         }
         assert_eq!(decode(br#"{"t":"future","x":1}"#), Some(In::Other));
         assert_eq!(decode(b"junk"), None);
+    }
+
+    #[test]
+    fn movement_and_seat_shape() {
+        let veh = VehState { m: "f".into(), p: [0.0; 3], r: [0.0; 3], o: Some(4), s: Some(0) };
+        let st = PlayerState { p: [0.0; 3], h: 0.0, m: "a".into(), veh: Some(veh), a: Some(Action::Sprint), sp: Some(6.5) };
+        assert_eq!(
+            std::str::from_utf8(&encode(&Out::St { s: 1, st: &st })).unwrap(),
+            r#"{"t":"st","s":1,"st":{"p":[0.0,0.0,0.0],"h":0.0,"m":"a","veh":{"m":"f","p":[0.0,0.0,0.0],"r":[0.0,0.0,0.0],"o":4,"s":0},"a":"sprint","sp":6.5}}"#
+        );
+    }
+
+    #[test]
+    fn snap_with_and_without_movement() {
+        let new = br#"{"t":"snap","pl":[{"id":2,"n":"Bo","p":[1,2,3],"h":5,"m":"ff","a":"swim","sp":1.5,"veh":{"m":"1","p":[0,0,0],"r":[0,0,0],"o":7,"s":2}}]}"#;
+        match decode(new) {
+            Some(In::Snap { pl }) => {
+                assert_eq!(pl[0].st.a, Some(Action::Swim));
+                assert_eq!(pl[0].st.sp, Some(1.5));
+                let v = pl[0].st.veh.as_ref().unwrap();
+                assert_eq!((v.o, v.s), (Some(7), Some(2)));
+            }
+            other => panic!("{other:?}"),
+        }
+        match decode(br#"{"t":"snap","pl":[{"id":2,"n":"Bo","p":[1,2,3],"h":5,"m":"ff","veh":{"m":"1","p":[0,0,0],"r":[0,0,0]}}]}"#) {
+            Some(In::Snap { pl }) => {
+                assert_eq!((pl[0].st.a, pl[0].st.sp), (None, None));
+                let v = pl[0].st.veh.as_ref().unwrap();
+                assert_eq!((v.o, v.s), (None, None));
+            }
+            other => panic!("{other:?}"),
+        }
+        for a in ["idle", "walk", "run", "sprint", "jump", "fall", "swim", "climb"] {
+            let json = format!(r#"{{"t":"snap","pl":[{{"id":1,"n":"A","p":[0,0,0],"h":0,"m":"1","a":"{a}"}}]}}"#);
+            assert!(matches!(decode(json.as_bytes()), Some(In::Snap { pl }) if pl[0].st.a.is_some()), "{a}");
+        }
     }
 
     #[test]

@@ -77,9 +77,9 @@ impl Buffer {
         }
         let veh = match (&a.veh, &b.veh) {
             (Some(va), Some(vb)) if va.m == vb.m && dist(va.p, vb.p) <= SNAP_DIST * 2.0 => Some(VehState {
-                m: vb.m.clone(),
                 p: lerp3(va.p, vb.p, f),
                 r: [lerp_deg(va.r[0], vb.r[0], f), lerp_deg(va.r[1], vb.r[1], f), lerp_deg(va.r[2], vb.r[2], f)],
+                ..vb.clone()
             }),
             _ => b.veh.clone(),
         };
@@ -88,7 +88,13 @@ impl Buffer {
             _ => vel_of(a.p, b.p),
         };
         Some(Sample {
-            st: PlayerState { p: lerp3(a.p, b.p, f), h: lerp_deg(a.h, b.h, f), m: b.m.clone(), veh },
+            st: PlayerState {
+                p: lerp3(a.p, b.p, f),
+                h: lerp_deg(a.h, b.h, f),
+                veh,
+                sp: b.sp.map(|sb| lerp(a.sp.unwrap_or(sb), sb, f.min(1.0))),
+                ..b.clone()
+            },
             vel,
         })
     }
@@ -97,9 +103,10 @@ impl Buffer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::proto::Action;
 
     fn st(x: f32, h: f32) -> PlayerState {
-        PlayerState { p: [x, 0.0, 0.0], h, m: "1".into(), veh: None }
+        PlayerState { p: [x, 0.0, 0.0], h, m: "1".into(), veh: None, a: None, sp: None }
     }
 
     #[test]
@@ -119,6 +126,20 @@ mod tests {
         b.push(0.0, st(0.0, 0.0));
         b.push(100.0, st(1000.0, 0.0));
         assert_eq!(b.sample(50.0 + DELAY_MS).unwrap().st.p[0], 1000.0);
+    }
+
+    #[test]
+    fn carries_movement_and_seat() {
+        let mut b = Buffer::default();
+        let veh = |x: f32| Some(VehState { m: "v".into(), p: [x, 0.0, 0.0], r: [0.0; 3], o: Some(3), s: Some(1) });
+        b.push(0.0, PlayerState { veh: veh(0.0), a: Some(Action::Walk), sp: Some(1.0), ..st(0.0, 0.0) });
+        b.push(100.0, PlayerState { veh: veh(10.0), a: Some(Action::Run), sp: Some(3.0), ..st(10.0, 0.0) });
+        let s = b.sample(50.0 + DELAY_MS).unwrap();
+        assert_eq!(s.st.a, Some(Action::Run));
+        assert!((s.st.sp.unwrap() - 2.0).abs() < 1e-3);
+        let v = s.st.veh.unwrap();
+        assert_eq!((v.o, v.s), (Some(3), Some(1)));
+        assert!((v.p[0] - 5.0).abs() < 1e-3);
     }
 
     #[test]

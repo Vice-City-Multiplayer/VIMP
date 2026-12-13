@@ -296,10 +296,10 @@ impl App {
         if !nat::on_foot(me) {
             let v = nat::vehicle_using(me);
             if nat::exists(v) {
-                veh = Some(VehState { m: proto::model_hex(nat::model(v)), p: nat::coords(v).arr(), r: nat::rotation(v).arr() });
+                veh = Some(VehState { m: proto::model_hex(nat::model(v)), p: nat::coords(v).arr(), r: nat::rotation(v).arr(), o: None, s: None });
             }
         }
-        PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh }
+        PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: None, sp: None }
     }
 
     fn apply_connect(&mut self, c: Connect) {
