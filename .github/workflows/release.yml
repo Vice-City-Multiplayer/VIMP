@@ -46,5 +46,6 @@ jobs:
           Copy-Item "package/desktop/SixM-Setup-$env:VERSION.exe" package/desktop/SixM-Setup.exe
           $zip = (Get-ChildItem package/SixM-*.zip).FullName
           Copy-Item $zip package/SixM.zip
-          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe", "package/desktop/SixM-Setup.exe", $zip, "package/SixM.zip")
+          Copy-Item package/SixM/server/server.js package/sixm-server.js
+          $files = @("package/desktop/SixM-Setup-$env:VERSION.exe", "package/desktop/SixM-Setup.exe", $zip, "package/SixM.zip", "package/sixm-server.js")
           gh release upload "${{ github.event.release.tag_name }}" @files --clobber
