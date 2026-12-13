@@ -69,6 +69,13 @@ describe('GameServer', () => {
         expect(snap.pl[0]?.p[0]).toBe(5);
     });
 
+    it('leaves the spawn point out when the server has none', async () => {
+        const ana = client();
+        ana.send({ t: 'hello', v: 1, name: 'Ana', pw: 'pw' });
+
+        expect(await ana.next('welcome')).not.toHaveProperty('spawn');
+    });
+
     it('gives a repeated name a suffix', async () => {
         await joined('Ana');
         const second = client();

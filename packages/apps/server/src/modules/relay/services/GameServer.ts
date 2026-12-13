@@ -168,7 +168,8 @@ export default class GameServer{
     }
 
     #welcome(player: Player){
-        this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd }, player.host, player.port);
+        const spawn = this.#settings.spawn;
+        this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd, ...(spawn === null ? {} : { spawn }) }, player.host, player.port);
     }
 
     #drop(key: string, why: string){
