@@ -43,6 +43,10 @@ mod id {
     pub const SET_PED_INTO_VEHICLE: u64 = 0x61E3F9C208A4F29D;
     pub const DELETE_ENTITY: u64 = 0x42E65B68B32C7387;
     pub const GET_SCREEN_COORD_FROM_WORLD_COORD: u64 = 0x3374F13934AF2850;
+    pub const BLIP_ADD_FOR_COORDS: u64 = 0x09692FFDAAB262AC;
+    pub const SET_BLIP_COORDS: u64 = 0x1DC2B631B0098B0A;
+    pub const DOES_BLIP_EXIST: u64 = 0xBF7F4C4E327D05E8;
+    pub const REMOVE_BLIP: u64 = 0xB8555AB50D3C3625;
 }
 
 struct Call;
@@ -207,9 +211,52 @@ pub fn log_line(text: &str) {
     unsafe { vh::logLine(c.as_ptr()) }
 }
 pub fn draw_text(text: &str, x: f32, y: f32, scale: f32, rgba: u32) {
+    draw_text_at(text, x, y, scale, rgba, true);
+}
+pub fn draw_text_at(text: &str, x: f32, y: f32, scale: f32, rgba: u32, centered: bool) {
     let c = cstr(text);
-    unsafe { vh::drawText(c.as_ptr(), x, y, scale, rgba, 1) }
+    unsafe { vh::drawText(c.as_ptr(), x, y, scale, rgba, i32::from(centered)) }
+}
+
+pub fn joaat(text: &str) -> u32 {
+    let mut hash: u32 = 0;
+    for byte in text.to_ascii_lowercase().bytes() {
+        hash = hash.wrapping_add(u32::from(byte));
+        hash = hash.wrapping_add(hash << 10);
+        hash ^= hash >> 6;
+    }
+    hash = hash.wrapping_add(hash << 3);
+    hash ^= hash >> 11;
+    hash.wrapping_add(hash << 15)
+}
+pub fn blip_for_coords(style: u32, p: V3) -> u64 {
+    Call::new(id::BLIP_ADD_FOR_COORDS).u(u64::from(style)).v(p).run().u64() & 0xffff_ffff
+}
+pub fn blip_exists(blip: u64) -> bool {
+    blip != 0 && Call::new(id::DOES_BLIP_EXIST).u(blip).run().bool()
+}
+pub fn move_blip(blip: u64, p: V3) {
+    Call::new(id::SET_BLIP_COORDS).u(blip).v(p).run();
+}
+pub fn remove_blip(blip: &mut u64) {
+    if *blip == 0 {
+        return;
+    }
+    let mut copy = *blip;
+    Call::new(id::REMOVE_BLIP).p(&mut copy as *mut u64).run();
+    *blip = 0;
 }
 pub fn can_spawn() -> bool {
     unsafe { vh::getGameVersion() == vh::SPAWN_BUILD }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::joaat;
+
+    #[test]
+    fn hashes_like_rage() {
+        assert_eq!(joaat("adder"), 0xB779_A091);
+        assert_eq!(joaat("ADDER"), joaat("adder"));
+    }
 }

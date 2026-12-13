@@ -102,6 +102,14 @@ impl Conn {
         }
     }
 
+    pub fn send_chat(&self, text: &str) -> bool {
+        if self.state != State::Connected {
+            return false;
+        }
+        self.send(&Out::Chat { text });
+        true
+    }
+
     pub fn receive(&mut self, now: Instant) -> Vec<In> {
         let mut out = Vec::new();
         let mut buf = [0u8; 65536];

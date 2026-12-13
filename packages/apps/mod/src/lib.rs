@@ -1,5 +1,8 @@
 mod cfg;
+mod chat;
 mod game;
+mod hud;
+mod input;
 mod interp;
 mod nat;
 mod net;
@@ -27,6 +30,7 @@ fn data_dir() -> PathBuf {
 }
 
 extern "C" fn script_main() {
+    input::start();
     let mut app = match catch_unwind(|| game::App::new(data_dir())) {
         Ok(a) => a,
         Err(_) => loop {

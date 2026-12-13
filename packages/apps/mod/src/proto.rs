@@ -34,6 +34,9 @@ pub enum Out<'a> {
     Ping {
         c: u64,
     },
+    Chat {
+        text: &'a str,
+    },
     Bye,
 }
 
@@ -70,6 +73,11 @@ pub enum In {
     },
     Pong {
         c: u64,
+    },
+    Chat {
+        id: u32,
+        name: String,
+        text: String,
     },
     #[serde(other)]
     Other,
@@ -123,6 +131,15 @@ mod tests {
         }
         assert_eq!(decode(br#"{"t":"future","x":1}"#), Some(In::Other));
         assert_eq!(decode(b"junk"), None);
+    }
+
+    #[test]
+    fn chat_shapes() {
+        assert_eq!(std::str::from_utf8(&encode(&Out::Chat { text: "hola" })).unwrap(), r#"{"t":"chat","text":"hola"}"#);
+        assert_eq!(
+            decode(br#"{"t":"chat","id":3,"name":"Bo","text":"hi"}"#),
+            Some(In::Chat { id: 3, name: "Bo".into(), text: "hi".into() })
+        );
     }
 
     #[test]
