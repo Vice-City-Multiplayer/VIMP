@@ -1,3 +1,4 @@
+import { DEFAULT_MASTER } from '@vodka-mp/contracts/listing/defaults';
 import { profileRoutes } from '@vodka-mp/contracts/profile/routes';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
@@ -9,7 +10,7 @@ describe('ProfileController', () => {
     it('starts with an empty profile', async () => {
         const res = await request(ctx.app, profileRoutes.read);
 
-        expect(res.data()).toEqual({ name: '', vodkaDir: null, nametags: true, masters: [] });
+        expect(res.data()).toEqual({ name: '', vodkaDir: null, nametags: true, masters: [DEFAULT_MASTER] });
     });
 
     it('keeps what changes and trims the name', async () => {

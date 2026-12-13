@@ -1,4 +1,5 @@
 import ProfileModel from '../models/Profile';
+import { DEFAULT_MASTER } from '@vodka-mp/contracts/listing/defaults';
 import { Profile, ProfileUpdate } from '@vodka-mp/contracts/profile/domain';
 
 const profileOf = (row: ProfileModel): Profile => ({
@@ -13,7 +14,7 @@ export default class Profiles{
         const existing = await ProfileModel.findOne({ where: {}, order: { createdAt: 'ASC' } });
         if(existing) return existing;
 
-        return ProfileModel.create({ name: '', vodkaDir: null, nametags: true, masters: [], hosting: null }).save();
+        return ProfileModel.create({ name: '', vodkaDir: null, nametags: true, masters: [DEFAULT_MASTER], hosting: null }).save();
     }
 
     async read(): Promise<Profile>{
