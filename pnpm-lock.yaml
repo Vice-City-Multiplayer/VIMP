@@ -8,6 +8,40 @@ importers:
 
   .: {}
 
+  packages/apps/bots:
+    dependencies:
+      '@sixm/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+    devDependencies:
+      '@sixm/server':
+        specifier: workspace:*
+        version: link:../server
+      '@types/node':
+        specifier: ^26.1.1
+        version: 26.6.12
+      '@typia/unplugin':
+        specifier: ^12.1.1
+        version: 12.1.1(typia@12.2.1(@types/node@26.6.12)(typescript@6.0.3))(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))
+      oxlint:
+        specifier: ^1.71.0
+        version: 1.97.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+      typia:
+        specifier: ^12.1.1
+        version: 12.2.1(@types/node@26.6.12)(typescript@6.0.3)
+      vite:
+        specifier: ^8.1.5
+        version: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)
+      vite-node:
+        specifier: ^6.0.0
+        version: 6.0.0(@types/node@26.6.12)(jiti@2.7.0)
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.12(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))
+
   packages/apps/desktop:
     devDependencies:
       '@types/node':
