@@ -1,0 +1,76 @@
+---
+title: Examples
+description: Two resources you can copy into your server and start.
+---
+
+The repository ships two examples in `examples/resources`. Copy a folder into your server's `resources` folder and start the server, or run `refresh` in its console.
+
+## hello
+
+Welcomes players, announces joins and leaves, and adds `/pos`.
+
+```json title="resource.json"
+{
+  "version": "1.0.0",
+  "description": "Welcomes players and adds /pos",
+  "author": "VIMP",
+  "server": ["main.js"]
+}
+```
+
+```js title="main.js"
+const format = (value) => value.toFixed(1);
+
+vimp.on('playerJoin', (player) => {
+    player.message('Welcome to the server, ' + player.name + '! Type /pos to see where you are.');
+    vimp.broadcast(player.name + ' joined (' + vimp.players().length + ' online)');
+});
+
+vimp.on('playerLeave', (player, why) => {
+    vimp.broadcast(player.name + ' left (' + why + ')');
+});
+
+vimp.registerCommand('pos', (player) => {
+    if(player.position === null){
+        player.message('Your position is not known yet.');
+        return;
+    }
+    const [x, y, z] = player.position;
+    player.message('You are at ' + format(x) + ', ' + format(y) + ', ' + format(z) + ' facing ' + format(player.heading));
+}, { help: 'show your position' });
+```
+
+## deathmatch
+
+A free for all: it counts kills, draws a scoreboard with [UI elements](/docs/scripting/ui), respawns the dead after 3 s with a weapon and adds `/heal`. Its settings live in `config.json`:
+
+```json title="config.json"
+{
+  "weapon": "1b06d571",
+  "ammo": 120,
+  "respawnMs": 3000,
+  "spawn": [0, 0, 70]
+}
+```
+
+The core of it:
+
+```js title="main.js"
+const config = vimp.getConfig();
+const kills = new Map();
+
+vimp.on('playerDeath', (victim, killer) => {
+    if(killer !== null && killer.id !== victim.id){
+        kills.set(killer.id, (kills.get(killer.id) || 0) + 1);
+        killer.ui.toast('You killed ' + victim.name);
+        vimp.broadcast(killer.name + ' killed ' + victim.name);
+    }
+    setTimeout(() => {
+        if(vimp.getPlayer(victim.id) === undefined) return;
+        victim.revive(config.spawn);
+        victim.giveWeapon(config.weapon, config.ammo);
+    }, config.respawnMs);
+});
+```
+
+The full file is in `examples/resources/deathmatch/main.js`.

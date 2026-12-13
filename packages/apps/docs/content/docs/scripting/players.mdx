@@ -1,0 +1,37 @@
+---
+title: Players
+description: The player object a script receives, and the methods that drive a player.
+---
+
+Player objects are refreshed with every event and with each `tick`. Read their properties again instead of keeping a copy. The object of a player who left stops updating.
+
+## Properties
+
+| Property | Value |
+|---|---|
+| `id`, `name` | The player's id and name. |
+| `position` | `[x, y, z]`, or `null` before the first state. |
+| `heading`, `model` | Degrees, and the model hash string. |
+| `health`, `armour`, `weapon`, `dead` | `weapon` is the equipped weapon hash or `null`. |
+| `vehicle` | `{ model, position, seat }`, or `null`. |
+
+## Methods
+
+| Method | What it does |
+|---|---|
+| `message(text)` | A system chat line for this player. |
+| `notify(text)` | An on-screen notification. |
+| `teleport(x, y, z, heading?)` | Moves the player. |
+| `setHealth(hp)`, `setArmour(ar)` | Sets health or armour. |
+| `giveWeapon(hash, ammo = 100)` | Hash as a number or a hex string. Equips it. |
+| `removeWeapons()` | Takes every weapon. |
+| `freeze(on = true)` | Freezes or unfreezes. |
+| `spawnVehicle(model, position?, heading?)` | Spawns a vehicle for the player. |
+| `revive(position?, heading?)` | Brings a dead player back. |
+| `kill()` | Kills the player. |
+| `kick(reason)` | Drops the player, with a reason of at most 200 characters. |
+| `ui.set(id, element)`, `ui.remove(id)`, `ui.clear()` | On-screen elements, see [UI](/docs/scripting/ui). |
+| `ui.menu(id, title, items, selected?)` | A selectable menu. Choices arrive as `playerUiEvent`. |
+| `ui.toast(text, ms?, color?)` | A short message (id `toast`). |
+
+Model and weapon hashes are the hex keys used on the wire, see the [wire protocol](/docs/develop/protocol).
