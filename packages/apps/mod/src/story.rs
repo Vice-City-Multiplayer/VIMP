@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 const KEEP_EVERY: Duration = Duration::from_secs(1);
-const SCAN_EVERY: Duration = Duration::from_secs(5);
-const MAX_THREADS: usize = 4096;
+const SCAN_EVERY: Duration = Duration::from_secs(15);
+const MAX_THREADS: usize = 1024;
 
 #[derive(Default)]
 pub struct Story {
