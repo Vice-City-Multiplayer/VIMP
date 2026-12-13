@@ -87,3 +87,9 @@ flowchart LR
     L -- "gets the server list (HTTPS)" --> M
     L -. "asks name and players (UDP)" .-> S
 ```
+
+## License
+
+SixM is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
+long as forks and redistributions keep the [NOTICE](NOTICE) file and credit the original author, Rodolfo Herrera
+Hernandez, with a link to https://github.com/rodyherrera/SixM.
