@@ -2,6 +2,7 @@
   "name": "@sixm/landing",
   "private": true,
   "version": "0.8.1",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

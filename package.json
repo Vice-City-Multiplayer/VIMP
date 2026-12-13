@@ -1,6 +1,7 @@
 {
   "name": "sixm",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "pnpm --parallel --filter @sixm/launcher --filter @sixm/web dev",
     "typecheck": "pnpm -r --if-present typecheck",
