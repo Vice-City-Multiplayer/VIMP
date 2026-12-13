@@ -1,11 +1,14 @@
 import VodkaInstall from '../services/VodkaInstall';
+import { dataDir } from '@/shared/config';
+import { eventBus } from '@pollium/readable/events/EventBus';
+import { ModsProgress } from '@sixm/contracts/game/domain';
 import { gameRoutes } from '@sixm/contracts/game/routes';
 import GameServer from '@sixm/server/modules/relay/services/GameServer';
 import { defaultSettings } from '@sixm/server/shared/settings';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { modsDir, resetVodka, testRoot } from '@tests/vodka';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,6 +85,35 @@ describe('server mods', () => {
         expect(existsSync(join(modsDir(), 'Kerosene.asi'))).toBe(false);
         expect(existsSync(join(modsDir(), '.sixm-disabled', 'Kerosene.asi'))).toBe(true);
         expect((await request(ctx.app, gameRoutes.mods, { query: { address: moddedAddress() } })).data().accepted).toBe(true);
+    });
+
+    it('reports the download progress of the mods it installs', async () => {
+        rmSync(join(dataDir, 'resources'), { recursive: true, force: true });
+        const emit = vi.spyOn(eventBus, 'emit');
+        const { hash } = (await request(ctx.app, gameRoutes.mods, { query: { address: moddedAddress() } })).data();
+
+        await join_(moddedAddress(), hash);
+
+        const frames = emit.mock.calls
+            .filter(([event]) => event === 'mods.progress')
+            .map(([, payload]) => (payload as { progress: ModsProgress }).progress);
+        expect(frames.map((frame) => frame.file).filter((file) => file !== null).sort()).toEqual(['Weather.asi', 'Weather/config.ini']);
+        expect(frames.every((frame) => frame.address === moddedAddress() && frame.total === 20)).toBe(true);
+        const done = frames.map((frame) => frame.done);
+        expect(done).toEqual([...done].sort((a, b) => a - b));
+        expect(frames.at(-1)).toEqual({ address: moddedAddress(), done: 20, total: 20, file: null });
+    });
+
+    it('counts cached mods as done without downloading them again', async () => {
+        const { hash } = (await request(ctx.app, gameRoutes.mods, { query: { address: moddedAddress() } })).data();
+        await join_(moddedAddress(), hash);
+        resetVodka();
+        const emit = vi.spyOn(eventBus, 'emit');
+
+        await join_(moddedAddress(), hash);
+
+        const frames = emit.mock.calls.filter(([event]) => event === 'mods.progress');
+        expect(frames).toEqual([['mods.progress', { progress: { address: moddedAddress(), done: 20, total: 20, file: null } }]]);
     });
 
     it('puts everything back when the player leaves with the game closed', async () => {
