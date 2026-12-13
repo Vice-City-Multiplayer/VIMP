@@ -10,6 +10,7 @@ export type Vector = [Coordinate, Coordinate, Coordinate];
 export type ModelKey = string & tags.Pattern<'^[0-9a-fA-F]{1,16}$'>;
 export type Nickname = string & tags.MinLength<1> & tags.MaxLength<24> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 export type Counter = number & tags.Type<'uint32'>;
+export type ChatText = string & tags.MinLength<1> & tags.MaxLength<120> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 
 export interface VehicleState{
     m: ModelKey;
@@ -51,7 +52,12 @@ export interface InfoRequest{
     n?: Counter;
 }
 
-export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest;
+export interface ChatRequest{
+    t: 'chat';
+    text: ChatText;
+}
+
+export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest;
 
 export interface SnapPlayer extends PlayerState{
     id: number;
@@ -92,6 +98,13 @@ export interface PongMessage{
     c: number;
 }
 
+export interface ChatMessage{
+    t: 'chat';
+    id: number;
+    name: string;
+    text: string;
+}
+
 export interface InfoMessage{
     t: 'info';
     n?: number;
@@ -105,4 +118,4 @@ export interface InfoMessage{
     names: (string & tags.MaxLength<32>)[] & tags.MaxItems<64>;
 }
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage;
