@@ -27,6 +27,16 @@ const BOARD_ME_BACK: u32 = 0x3B82_F640;
 const ID_COLUMN: f32 = 0.03;
 const PING_COLUMN: f32 = 0.07;
 const MUTED: u32 = 0x9AA0_A8FF;
+const HINT_SCALE: f32 = 0.014;
+const HINT: &str = "T  chat     Shift  players";
+
+const NOTICE_W: f32 = 0.34;
+const NOTICE_H: f32 = 0.085;
+const NOTICE_Y: f32 = 0.4;
+const NOTICE_BACK: u32 = 0x0B0C_0EE6;
+const NOTICE_EDGE: u32 = 0xF2C1_4EFF;
+const NOTICE_EDGE_H: f32 = 0.003;
+const DOTS_EVERY_MS: u128 = 400;
 
 fn fit(text: &str, width: f32) -> String {
     let room = (width / CHAR_WIDTH).floor().max(1.0) as usize;
@@ -50,8 +60,11 @@ pub fn draw_chat(lines: &[(String, u32)], draft: Option<&str>, clock_ms: u128) {
         let y = CHAT_Y + PAD + CHAT_LINE * (first + index) as f32;
         text(&fit(line, CHAT_W - PAD * 2.0), CHAT_X + PAD, y, TEXT_SCALE, *rgba);
     }
-    let Some(draft) = draft else { return };
     let y = CHAT_Y + height + PAD / 2.0;
+    let Some(draft) = draft else {
+        text(HINT, CHAT_X + PAD, y, HINT_SCALE, MUTED);
+        return;
+    };
     nat::draw_rect(CHAT_X, y, CHAT_W, CHAT_LINE + PAD, INPUT_BACK);
     let caret = if (clock_ms / CARET_EVERY_MS).is_multiple_of(2) { "_" } else { "" };
     let shown = format!("Say: {draft}{caret}");
@@ -103,9 +116,29 @@ pub fn draw_scoreboard(server: &str, rows: &[BoardRow]) {
     }
 }
 
+pub fn dots(clock_ms: u128) -> &'static str {
+    ["", ".", "..", "..."][((clock_ms / DOTS_EVERY_MS) % 4) as usize]
+}
+
+pub fn draw_notice(title: &str, detail: &str, edge: Option<u32>) {
+    let x = 0.5 - NOTICE_W / 2.0;
+    nat::draw_rect(x, NOTICE_Y, NOTICE_W, NOTICE_H, NOTICE_BACK);
+    nat::draw_rect(x, NOTICE_Y, NOTICE_W, NOTICE_EDGE_H, edge.unwrap_or(NOTICE_EDGE));
+    nat::draw_text_at(&fit(title, NOTICE_W - PAD * 2.0), 0.5, NOTICE_Y + PAD * 2.0, TITLE_SCALE, chat::WHITE, true);
+    nat::draw_text_at(&fit(detail, NOTICE_W - PAD * 2.0), 0.5, NOTICE_Y + PAD * 2.0 + 0.03, TEXT_SCALE, MUTED, true);
+}
+
 #[cfg(test)]
 mod tests {
-    use super::fit;
+    use super::{dots, fit};
+
+    #[test]
+    fn animates_the_dots() {
+        assert_eq!(dots(0), "");
+        assert_eq!(dots(1300), "...");
+        assert_eq!(dots(1700), "");
+    }
+
 
     #[test]
     fn cuts_long_text_to_the_box() {
