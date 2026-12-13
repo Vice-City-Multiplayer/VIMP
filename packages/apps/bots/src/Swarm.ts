@@ -13,6 +13,12 @@ const CHAT_EVERY_MS = 15_000;
 const CHURN_STAY_MS = [8000, 20_000] as const;
 const CHURN_AWAY_MS = 3000;
 const LINES = ['hi from a bot', 'testing the chat', 'is anyone driving?', 'nice weather', 'lag check'];
+const STOLEN = ['got a car!', 'nice ride, mine now', 'borrowing this one', 'hop in!'];
+const CHAOS_CYCLE = 36;
+const CHAOS_ON_FOOT = 14;
+const CHAOS_STAGGER = 5;
+const CHAOS_JUMP_EVERY = 2.6;
+const CHAOS_JUMP_FOR = 0.7;
 
 export interface Plan{
     state: PlayerState | null;
@@ -29,6 +35,8 @@ export default class Swarm{
     #vehicle: string | undefined;
     #started = Date.now();
     #saidAt = new Map<number, number>();
+    #angles = new Map<number, number>();
+    #stole = new Set<number>();
     #warned = new Set<string>();
     #timer: NodeJS.Timeout | null = null;
     #churn: NodeJS.Timeout[] = [];
@@ -119,6 +127,7 @@ export default class Swarm{
         const phase = (2 * Math.PI * index) / this.bots.length;
         if(mode === 'idle') return { state: { p: ringSpot(center, index, this.bots.length, Math.max(radius, 2)), h: 0, m: ped, a: 'idle', sp: 0 } };
         if(mode === 'drive') return { state: this.#drive(index, center, seconds) };
+        if(mode === 'chaos') return this.#chaos(index, center, seconds);
         const gait = mode === 'run' || mode === 'sprint' ? mode : 'walk';
         const pose = onCircle(center, radius + index * 0.5, SPEEDS[gait], seconds, phase);
         const state: PlayerState = { ...pose, m: ped, a: actionOf(SPEEDS[gait]), sp: SPEEDS[gait] };
@@ -146,6 +155,26 @@ export default class Swarm{
             p: pose.p, h: pose.h, m: ped, sp: SPEEDS.drive,
             veh: { m: vehicle, p: pose.p, r: [0, 0, pose.h], ...(passenger ? { o: owner, s: 0 } : { s: -1 }) }
         };
+    }
+
+    #chaos(index: number, center: Vector, seconds: number): Plan{
+        const { ped, radius } = this.#options;
+        const t = (seconds + index * CHAOS_STAGGER) % CHAOS_CYCLE;
+        const driving = t >= CHAOS_ON_FOOT && !!this.#vehicle;
+        const gait = driving ? 'drive' : t < CHAOS_ON_FOOT / 2 ? 'run' : 'sprint';
+        const speed = SPEEDS[gait];
+        const lane = radius + index * 1.5;
+        const angle = (this.#angles.get(index) ?? (2 * Math.PI * index) / this.bots.length) + (speed / lane) * (TICK_MS / 1000);
+        this.#angles.set(index, angle);
+        const pose = onCircle(center, lane, 0, 0, angle);
+        const line = driving && !this.#stole.has(index) ? STOLEN[Math.floor(Math.random() * STOLEN.length)] : undefined;
+        if(driving) this.#stole.add(index);
+        else this.#stole.delete(index);
+        if(driving && this.#vehicle){
+            return { state: { p: pose.p, h: pose.h, m: ped, sp: speed, veh: { m: this.#vehicle, p: pose.p, r: [0, 0, pose.h], s: -1 } }, say: line };
+        }
+        const jumping = t % CHAOS_JUMP_EVERY < CHAOS_JUMP_FOR;
+        return { state: { p: pose.p, h: pose.h, m: ped, a: jumping ? 'jump' : actionOf(speed), sp: speed } };
     }
 
     #follow(index: number, target: SnapPlayer | null): PlayerState | null{

@@ -20,6 +20,7 @@ on the VPS next to the server. Stop it with Ctrl+C; the bots say `bye` and leave
 | `chat` | Walk and talk every 15 s | chat, rate limits |
 | `idle` with `--count 2000` | Fill the server | load, the 2000 player cap |
 | `churn` | Leave after 8 to 20 s and come back | join and left lines, reconnects |
+| `chaos` | Run and sprint with jumps, then take a car (the model a real player drives, or `--vehicle`) and drive off, 36 s cycles | jump animation, vehicles appearing, players hopping into cars |
 
 Where they gather: `--at=x,y,z` (use `=` when x is negative), else the server's spawn point, else the player named by
 `--near` (or the first real player). Use `/pos` in game to get coordinates.
