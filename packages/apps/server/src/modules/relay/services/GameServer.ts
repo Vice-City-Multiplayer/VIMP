@@ -15,7 +15,7 @@ import { performance } from 'node:perf_hooks';
 
 export const RELAY_VERSION = '0.8.1';
 
-const TICK_HZ = 15;
+const TICK_HZ = 30;
 const INFO_NAMES = 64;
 export const NOTICES_UP_TO = 100;
 const SOCKET_BUFFER_BYTES = 8 * 1024 * 1024;
