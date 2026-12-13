@@ -2,6 +2,7 @@ use crate::cfg::{self, Connect, Files, Status};
 use crate::chat::{self, ChatLog};
 use crate::hud::{self, BoardRow};
 use crate::input::{self, Snapshot};
+use crate::ui;
 use crate::interp::Buffer;
 use crate::motion::{self, Candidate, Ride, Step, DRIVER};
 use crate::nat::{self, V3};
@@ -204,7 +205,15 @@ impl App {
             }
         }
 
+        input::set_menu_open(ui::menu_open());
         let keys = input::take();
+        for nav in keys.nav.iter().copied() {
+            let conn = self.conn.as_ref();
+            ui::dispatch(nav, |event| match event {
+                ui::Event::Pick { id, item } => conn.iter().for_each(|c| c.send_ui_event(id, Some(*item as u32), false)),
+                ui::Event::Close { id } => conn.iter().for_each(|c| c.send_ui_event(id, None, true)),
+            });
+        }
         for said in &keys.sent {
             self.say(said);
         }
@@ -361,6 +370,7 @@ impl App {
                 self.log(&line);
                 self.system(line);
             }
+            Command::UiTest => ui::demo(),
             Command::Teleport(query) => self.teleport_to(&query),
             Command::Help => {
                 for line in spawn::HELP {
@@ -389,9 +399,11 @@ impl App {
         let lines = self.chat.visible();
         let clock = (now - self.epoch).as_millis();
         hud::draw_mark();
+        ui::draw();
         hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), clock);
         self.draw_connection(clock);
         let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
+        hud::draw_status(conn.ping_ms, self.ghosts.len() + 1);
         if !keys.scoreboard {
             return;
         }
@@ -490,6 +502,7 @@ impl App {
     }
 
     fn disconnect(&mut self) {
+        ui::clear();
         self.welcomed = false;
         self.world.clear();
         self.story.release(nat::set_mission_flag);
@@ -505,7 +518,9 @@ impl App {
     fn on_message(&mut self, m: In, now: Instant) {
         let t = self.now_ms(now);
         match m {
+            In::Ui { op, id, el } => ui::apply(&op, id.as_deref(), el.as_ref()),
             In::Welcome { server, motd, spawn, .. } => {
+                ui::clear();
                 self.log(&format!("joined {server}"));
                 if spawn.is_some() && !self.welcomed {
                     self.want_spawn = true;

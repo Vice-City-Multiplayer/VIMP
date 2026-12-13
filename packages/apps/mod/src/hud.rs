@@ -1,4 +1,5 @@
 use crate::chat::{self, VISIBLE};
+use crate::layout;
 use crate::nat;
 
 const TEXT_SCALE: f32 = 0.016;
@@ -30,6 +31,11 @@ const MUTED: u32 = 0x9AA0_A8FF;
 const HINT_SCALE: f32 = 0.014;
 const HINT: &str = "T  chat     Shift  players";
 
+const STATUS_RIGHT: f32 = 0.988;
+const STATUS_Y: f32 = 0.012;
+const STATUS_SCALE: f32 = 0.015;
+const STATUS_COLOR: u32 = 0xFFFF_FFC8;
+
 const MARK: &str = "VIMP";
 const MARK_SCALE: f32 = 0.017;
 const MARK_Y: f32 = 0.972;
@@ -44,13 +50,23 @@ const NOTICE_EDGE_H: f32 = 0.003;
 const DOTS_EVERY_MS: u128 = 400;
 
 fn fit(text: &str, width: f32) -> String {
-    let room = (width / CHAR_WIDTH).floor().max(1.0) as usize;
-    if text.chars().count() <= room {
-        return text.to_string();
-    }
-    let mut cut: String = text.chars().take(room.saturating_sub(1)).collect();
-    cut.push('…');
-    cut
+    layout::truncate(text, (width / CHAR_WIDTH).floor().max(1.0) as usize)
+}
+
+pub fn wrap_rows(lines: &[(String, u32)], room: usize, keep: usize) -> Vec<(String, u32)> {
+    let rows: Vec<(String, u32)> = lines.iter().flat_map(|(line, rgba)| layout::wrap(line, room).into_iter().map(move |row| (row, *rgba))).collect();
+    let skip = rows.len().saturating_sub(keep);
+    rows.into_iter().skip(skip).collect()
+}
+
+pub fn status_line(ping_ms: Option<u32>, players: usize) -> String {
+    let ping = ping_ms.map_or("Ping --".to_string(), |ms| format!("Ping {ms} ms"));
+    format!("{ping}   {players} {}", if players == 1 { "player" } else { "players" })
+}
+
+pub fn draw_status(ping_ms: Option<u32>, players: usize) {
+    let line = status_line(ping_ms, players);
+    text(&line, STATUS_RIGHT - layout::text_width(&line, STATUS_SCALE), STATUS_Y, STATUS_SCALE, STATUS_COLOR);
 }
 
 fn text(line: &str, x: f32, y: f32, scale: f32, rgba: u32) {
@@ -58,7 +74,7 @@ fn text(line: &str, x: f32, y: f32, scale: f32, rgba: u32) {
 }
 
 pub fn draw_mark() {
-    nat::draw_text_at(MARK, 0.5, MARK_Y, MARK_SCALE, MARK_COLOR, true);
+    nat::draw_text(MARK, 0.5, MARK_Y, MARK_SCALE, MARK_COLOR);
 }
 
 const TAG_BASE: f32 = 0.0155;
@@ -89,10 +105,11 @@ pub fn draw_nametag(name: &str, x: f32, y: f32, dist: f32) {
 pub fn draw_chat(lines: &[(String, u32)], draft: Option<&str>, clock_ms: u128) {
     let height = CHAT_LINE * VISIBLE as f32 + PAD * 2.0;
     nat::draw_rect(CHAT_X, CHAT_Y, CHAT_W, height, CHAT_BACK);
-    let first = VISIBLE.saturating_sub(lines.len());
-    for (index, (line, rgba)) in lines.iter().enumerate() {
+    let rows = wrap_rows(lines, ((CHAT_W - PAD * 2.0) / CHAR_WIDTH) as usize, VISIBLE);
+    let first = VISIBLE.saturating_sub(rows.len());
+    for (index, (line, rgba)) in rows.iter().enumerate() {
         let y = CHAT_Y + PAD + CHAT_LINE * (first + index) as f32;
-        text(&fit(line, CHAT_W - PAD * 2.0), CHAT_X + PAD, y, TEXT_SCALE, *rgba);
+        text(line, CHAT_X + PAD, y, TEXT_SCALE, *rgba);
     }
     let y = CHAT_Y + height + PAD / 2.0;
     let Some(draft) = draft else {
@@ -164,7 +181,7 @@ pub fn draw_notice(title: &str, detail: &str, edge: Option<u32>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{dots, fit};
+    use super::{dots, fit, status_line, wrap_rows};
 
     #[test]
     fn animates_the_dots() {
@@ -173,6 +190,19 @@ mod tests {
         assert_eq!(dots(1700), "");
     }
 
+
+    #[test]
+    fn wraps_chat_lines_and_keeps_the_last_rows() {
+        let lines = vec![("aaa bbb ccc".to_string(), 1), ("ddd".to_string(), 2)];
+        assert_eq!(wrap_rows(&lines, 7, 10), vec![("aaa bbb".to_string(), 1), ("ccc".to_string(), 1), ("ddd".to_string(), 2)]);
+        assert_eq!(wrap_rows(&lines, 7, 2), vec![("ccc".to_string(), 1), ("ddd".to_string(), 2)]);
+    }
+
+    #[test]
+    fn status_text() {
+        assert_eq!(status_line(Some(32), 5), "Ping 32 ms   5 players");
+        assert_eq!(status_line(None, 1), "Ping --   1 player");
+    }
 
     #[test]
     fn cuts_long_text_to_the_box() {

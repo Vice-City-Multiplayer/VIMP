@@ -1,8 +1,8 @@
 use std::collections::VecDeque;
 pub const WHITE: u32 = 0xFFFF_FFFF;
-pub const SYSTEM: u32 = 0xF2C1_4EFF;
-pub const ERROR: u32 = 0xFF6B_6BFF;
-pub const VISIBLE: usize = 8;
+pub const SYSTEM: u32 = 0xFFD5_4FFF;
+pub const ERROR: u32 = 0xFF5A_5AFF;
+pub const VISIBLE: usize = 10;
 
 const KEEP: usize = 50;
 
