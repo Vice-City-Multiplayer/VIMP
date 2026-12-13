@@ -1,0 +1,133 @@
+use serde::{Deserialize, Serialize};
+
+pub const PROTOCOL_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct VehState {
+    pub m: String,
+    pub p: [f32; 3],
+    pub r: [f32; 3],
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct PlayerState {
+    pub p: [f32; 3],
+    pub h: f32,
+    pub m: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub veh: Option<VehState>,
+}
+
+#[derive(Serialize, Debug)]
+#[serde(tag = "t", rename_all = "lowercase")]
+pub enum Out<'a> {
+    Hello {
+        v: u32,
+        name: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pw: Option<&'a str>,
+    },
+    St {
+        s: u32,
+        st: &'a PlayerState,
+    },
+    Ping {
+        c: u64,
+    },
+    Bye,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct SnapPlayer {
+    pub id: u32,
+    pub n: String,
+    #[serde(flatten)]
+    pub st: PlayerState,
+}
+
+#[derive(Deserialize, Debug, PartialEq)]
+#[serde(tag = "t", rename_all = "lowercase")]
+pub enum In {
+    Welcome {
+        id: u32,
+        server: String,
+        #[serde(default)]
+        motd: String,
+    },
+    Deny {
+        reason: String,
+    },
+    Snap {
+        pl: Vec<SnapPlayer>,
+    },
+    Join {
+        id: u32,
+        name: String,
+    },
+    Left {
+        id: u32,
+        name: String,
+    },
+    Pong {
+        c: u64,
+    },
+    #[serde(other)]
+    Other,
+}
+
+pub fn encode(msg: &Out) -> Vec<u8> {
+    serde_json::to_vec(msg).unwrap_or_default()
+}
+
+pub fn decode(bytes: &[u8]) -> Option<In> {
+    serde_json::from_slice(bytes).ok()
+}
+
+pub fn model_hex(m: u64) -> String {
+    format!("{m:x}")
+}
+
+pub fn parse_model(s: &str) -> u64 {
+    u64::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hello_shape() {
+        let b = encode(&Out::Hello { v: 1, name: "Ana", pw: None });
+        assert_eq!(std::str::from_utf8(&b).unwrap(), r#"{"t":"hello","v":1,"name":"Ana"}"#);
+    }
+
+    #[test]
+    fn state_shape() {
+        let st = PlayerState { p: [1.0, 2.0, 3.0], h: 90.0, m: "ab".into(), veh: None };
+        let b = encode(&Out::St { s: 7, st: &st });
+        assert_eq!(
+            std::str::from_utf8(&b).unwrap(),
+            r#"{"t":"st","s":7,"st":{"p":[1.0,2.0,3.0],"h":90.0,"m":"ab"}}"#
+        );
+    }
+
+    #[test]
+    fn snap_parse() {
+        let m = decode(br#"{"t":"snap","pl":[{"id":2,"n":"Bo","p":[1,2,3],"h":5,"m":"ff","veh":{"m":"1","p":[0,0,0],"r":[0,0,90]}}]}"#);
+        match m {
+            Some(In::Snap { pl }) => {
+                assert_eq!(pl[0].id, 2);
+                assert_eq!(pl[0].st.veh.as_ref().unwrap().r[2], 90.0);
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(decode(br#"{"t":"future","x":1}"#), Some(In::Other));
+        assert_eq!(decode(b"junk"), None);
+    }
+
+    #[test]
+    fn models() {
+        assert_eq!(parse_model(&model_hex(0x84fa_c91e_d5fe_7b56)), 0x84fa_c91e_d5fe_7b56);
+        assert_eq!(parse_model("zz"), 0);
+    }
+}
