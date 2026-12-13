@@ -27,7 +27,7 @@ A state:
 
 | `t` | Fields |
 |---|---|
-| `welcome` | `id`, `server` (name), `motd` |
+| `welcome` | `id`, `server` (name), `motd`, `spawn?` (`{ p, h }`: where the player starts and respawns) |
 | `deny` | `reason`, an English sentence shown to the player |
 | `snap` | `pl`: `{ id, n, ...state }` of the other players, at most six per datagram |
 | `join` / `left` | `id`, `name` |
