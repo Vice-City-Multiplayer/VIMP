@@ -1,0 +1,22 @@
+---
+title: Play
+description: Everything a player needs: install, join and get along on a server.
+---
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart" description="Install VIMP and join a server." />
+  <Card title="In-game controls" href="/docs/play/in-game" description="Chat, the player list, riding with others and the slash commands." />
+  <Card title="The launcher" href="/docs/play/launcher" description="Server tabs, saved servers, hosting and settings." />
+</Cards>
+
+## Requirements
+
+- Windows with **VODKA**, the Xbox Series compatibility layer.
+- GTA VI on build **1.0.2.1**. ViceHook's `spawnPed` and `spawnVehicle` refuse any other build, so other players cannot appear on one.
+- A server that is reachable over UDP. Most public ones are in the **Internet** tab.
+
+## What VIMP changes on your PC
+
+VIMP does not modify VODKA. It copies `VIMP.asi` (and a bundled ViceHook) into `VODKA\mods`, and talks to it through `VODKA\mods\VIMP\connect.json` (launcher to plugin) and `status.json` (plugin to launcher). Plugin logs go to `VODKA\mods\VIMP\VIMP.log`.
+
+The plugin is replaced only while the game is closed. If you try to update it while the game runs, the launcher answers `Game::GameRunning`.
