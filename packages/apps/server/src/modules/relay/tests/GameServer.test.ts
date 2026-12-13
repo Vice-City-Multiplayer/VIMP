@@ -89,6 +89,13 @@ describe('GameServer', () => {
         expect(server.names).toEqual(['Ana']);
     });
 
+    it('ignores a name with control characters', async () => {
+        const stranger = client();
+        stranger.send({ t: 'hello', v: 1, name: 'bad\u0007bell', pw: 'pw' });
+
+        await expect(stranger.next('welcome')).rejects.toThrow();
+    });
+
     it('refuses a wrong password', async () => {
         const stranger = client();
         stranger.send({ t: 'hello', v: 1, name: 'X', pw: 'nope' });
@@ -120,6 +127,40 @@ describe('GameServer', () => {
         const snap = await bo.client.next('snap', (message) => message.pl.length > 0);
 
         expect(snap.pl[0]?.p[0]).toBe(7);
+    });
+
+    it('relays chat to every player, the sender too', async () => {
+        const ana = await joined('Ana');
+        const bo = await joined('Bo');
+
+        ana.client.send({ t: 'chat', text: '  hola  ' });
+
+        expect(await bo.client.next('chat')).toEqual({ t: 'chat', id: ana.id, name: 'Ana', text: 'hola' });
+        expect(await ana.client.next('chat')).toMatchObject({ name: 'Ana', text: 'hola' });
+    });
+
+    it('drops chat sent too fast', async () => {
+        const ana = await joined('Ana');
+        const bo = await joined('Bo');
+
+        ana.client.send({ t: 'chat', text: 'one' });
+        ana.client.send({ t: 'chat', text: 'two' });
+        await bo.client.next('chat', (message) => message.text === 'one');
+        await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+
+        await expect(bo.client.next('chat', (message) => message.text === 'two')).rejects.toThrow();
+    });
+
+    it('ignores chat that is blank, too long or has control characters', async () => {
+        const ana = await joined('Ana');
+        const bo = await joined('Bo');
+
+        for(const text of ['   ', 'x'.repeat(121), 'bad\u0007bell']){
+            ana.client.send({ t: 'chat', text });
+            await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+        }
+
+        await expect(bo.client.next('chat')).rejects.toThrow();
     });
 
     it('answers pings with the same counter', async () => {

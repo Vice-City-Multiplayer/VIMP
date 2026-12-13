@@ -10,4 +10,5 @@ export interface Player{
     lastSeq: number;
     state: PlayerState | null;
     tokens: number;
+    chattedAt: number;
 }

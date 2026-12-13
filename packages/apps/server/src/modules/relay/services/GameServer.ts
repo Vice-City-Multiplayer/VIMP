@@ -4,17 +4,18 @@ import Announcer from './Announcer';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
-import { HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
+import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
 import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
 
-export const RELAY_VERSION = '0.2.0';
+export const RELAY_VERSION = '0.3.0';
 
 const TICK_HZ = 15;
 const SWEEP_MS = 1000;
 const SILENCE_LIMIT_MS = 10_000;
 const MESSAGES_PER_SECOND = 60;
 const SEQUENCE_HALF = 0x7fffffff;
+const CHAT_GAP_MS = 750;
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
@@ -112,7 +113,18 @@ export default class GameServer{
                 return this.#send({ t: 'pong', c: message.c }, host, port);
             case 'bye':
                 return this.#drop(key, 'left');
+            case 'chat':
+                return this.#chat(player, message);
         }
+    }
+
+    #chat(player: Player, message: ChatRequest){
+        const now = Date.now();
+        if(now - player.chattedAt < CHAT_GAP_MS) return;
+        player.chattedAt = now;
+        const text = message.text.trim();
+        this.#broadcast({ t: 'chat', id: player.id, name: player.name, text });
+        this.#log(`<${player.name}> ${text}`);
     }
 
     #spend(player: Player){
