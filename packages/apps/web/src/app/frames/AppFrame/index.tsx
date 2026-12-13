@@ -2,7 +2,7 @@ import TitleBar from '@/app/components/TitleBar';
 import { useGoKeys } from '@/app/hooks/use-go-keys';
 import GameStatus from '@/modules/game/components/GameStatus';
 import UpdateBanner from '@/modules/updates/components/UpdateBanner';
-import { TitleSlotContext } from '@/shared/components/TitleSlot';
+import { TitleSlotContext } from '@/shared/components/TitleSlot/context';
 import { desktopBridge } from '@/shared/desktop/bridge';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
