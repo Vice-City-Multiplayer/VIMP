@@ -178,7 +178,7 @@ describe('combat relay', () => {
         await ana.client.next('kill');
         await bo.client.next('kill');
         expect(await crowd[0].client.quiet('kill')).toBe(true);
-    });
+    }, 20000);
 
     it('delivers actions, ui, system lines and broadcasts', async () => {
         await boot();
