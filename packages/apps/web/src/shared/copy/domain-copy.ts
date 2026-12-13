@@ -1,5 +1,6 @@
 import { GameErrors } from '@sixm/contracts/game/errors';
 import { HostingErrors } from '@sixm/contracts/hosting/errors';
+import { UpdateErrors } from '@sixm/contracts/updates/errors';
 import { copyFor } from '@pollium/readable-react/errors/copy';
 
 export const gameCopy = copyFor(GameErrors, {
@@ -15,4 +16,9 @@ export const gameCopy = copyFor(GameErrors, {
 export const hostingCopy = copyFor(HostingErrors, {
     AlreadyRunning: 'Your server is already running.',
     PortInUse: 'Another program is using that port. Pick another one.'
+});
+
+export const updateCopy = copyFor(UpdateErrors, {
+    UpToDate: 'You already have the latest SixM.',
+    NoInstaller: 'The new release has no installer yet. Try again later.'
 });
