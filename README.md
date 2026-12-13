@@ -28,12 +28,16 @@ node server/server.js
   "max": 16,
   "password": "",
   "masters": ["https://sixm.server.rodyherrera.com"],
-  "publicHost": "play.example.com"
+  "publicHost": "play.example.com",
+  "spawn": { "p": [-1034.5, -2733.2, 13.8], "h": 90 }
 }
 ```
 
 `publicHost`, `desc` and `password` are optional. Without `publicHost`, the server uses the VPS public IP; without
 `password`, anyone can join.
+
+`spawn` is optional too: players start there when they join and after they die. To get the numbers, stand where you
+want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\SixM\SixM.log`.
 
 Leave `masters` as it is: it is the central list the launcher uses by default to find servers, so changing it hides
 your server from players.
