@@ -10,6 +10,7 @@ import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
 import Roster from './Roster';
+import RosterCast from './RosterCast';
 import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
@@ -49,6 +50,7 @@ export default class GameServer{
     #log: RelayLog;
     #socket = dgram.createSocket({ type: 'udp4', recvBufferSize: SOCKET_BUFFER_BYTES, sendBufferSize: SOCKET_BUFFER_BYTES });
     #roster = new Roster();
+    #cast = new RosterCast();
     #announcer: Announcer;
     #resources: ResourceHost;
     #world: WorldClock;
@@ -337,5 +339,9 @@ export default class GameServer{
         for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks)){
             for(const packet of packets) this.#socket.send(packet, recipient.port, recipient.host);
         }
+        this.#cast.tick(players, now, (datagram, id) => {
+            const target = this.#roster.byId(id);
+            if(target) this.#socket.send(datagram, target.port, target.host);
+        });
     }
 }
