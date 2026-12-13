@@ -1,6 +1,7 @@
 import { isTyping } from '@/app/hooks/use-go-keys';
 import { playPlaces } from '@/app/places';
 import DirectJoin from '@/modules/browse/components/DirectJoin';
+import ModsDialog from '@/modules/browse/components/ModsDialog';
 import PasswordDialog from '@/modules/browse/components/PasswordDialog';
 import ServerDetails from '@/modules/browse/components/ServerDetails';
 import ServerList from '@/modules/browse/components/ServerList';
@@ -117,6 +118,15 @@ const ServerBrowser = ({ source }: ServerBrowserProps) => {
                 />
             </section>
             {opened === null ? null : <ServerDetails key={opened.address} server={opened} joining={join.loading} onJoin={() => start(opened)} onClose={() => setOpenAddress(null)} />}
+            {join.pending === null ? null : (
+                <ModsDialog
+                    address={join.pending.target.address}
+                    serverName={join.pending.target.name}
+                    isJoining={join.loading}
+                    onAccept={join.accept}
+                    onCancel={join.dismiss}
+                />
+            )}
             {asking === null ? null : (
                 <PasswordDialog
                     serverName={asking.name}

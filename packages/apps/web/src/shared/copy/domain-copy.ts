@@ -5,7 +5,10 @@ import { copyFor } from '@pollium/readable-react/errors/copy';
 export const gameCopy = copyFor(GameErrors, {
     VodkaNotFound: 'VODKA was not found. Set the folder that holds vodka.exe in Settings.',
     PluginNotBundled: 'SixM.asi is missing next to the launcher. Reinstall SixM.',
-    GameRunning: 'Close the game once to install the mod, then join again.'
+    GameRunning: 'Close the game once to install the mod, then join again.',
+    ModsNeedConsent: 'This server installs mods. Accept them to join.',
+    CloseGameForMods: 'This server uses other mods. Close the game, then join again.',
+    ModsUnavailable: 'Could not download this server\'s mods. Try again later.'
 });
 
 export const hostingCopy = copyFor(HostingErrors, {
