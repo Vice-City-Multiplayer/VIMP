@@ -1,5 +1,5 @@
 import { Player } from '../contracts/player';
-import Snapshots, { CELL_METERS, FAR_EVERY_TICKS, FAR_PLAYERS, Interest, NEAR_PLAYERS, RESELECT_TICKS, snapshotsFor } from '../services/snapshots';
+import Snapshots, { CELL_METERS, FAR_EVERY_TICKS, FAR_PLAYERS, Interest, NEAR_PLAYERS, RESELECT_TICKS, shareOf, snapshotsFor } from '../services/snapshots';
 import { describe, expect, it } from 'vitest';
 
 const at = (id: number, x: number, y: number): Player => ({
@@ -64,5 +64,23 @@ describe('snapshot interest', () => {
         let tick = 2;
         while((1 + tick) % RESELECT_TICKS !== 0) expect(ids(tick++)).toEqual([3, 2]);
         expect(ids(tick)).toEqual([2, 3]);
+    });
+
+    it('shares a packet budget so big servers stay inside it', () => {
+        expect(shareOf(10)).toEqual({ every: 1, near: NEAR_PLAYERS, far: FAR_PLAYERS });
+        expect(shareOf(200)).toEqual({ every: 1, near: NEAR_PLAYERS, far: FAR_PLAYERS });
+        expect(shareOf(500)).toEqual({ every: 1, near: 24, far: 0 });
+        expect(shareOf(1000)).toEqual({ every: 1, near: 12, far: 0 });
+        expect(shareOf(2000)).toEqual({ every: 2, near: 12, far: 0 });
+        expect(shareOf(100_000)).toEqual({ every: 100, near: 12, far: 0 });
+    });
+
+    it('sends a crowded server every other tick, to half of the players each time', () => {
+        const players = Array.from({ length: 2000 }, (_, index) => at(index + 1, index % 100, Math.floor(index / 100)));
+        const snapshots = new Snapshots();
+        const sent = snapshots.plan(players, 1).filter(([, packets]) => packets.length > 0);
+
+        expect(sent).toHaveLength(1000);
+        expect(sent.every(([, packets]) => packets.length === 2)).toBe(true);
     });
 });

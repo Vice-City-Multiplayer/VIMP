@@ -7,6 +7,8 @@ export const FAR_PLAYERS = 32;
 export const FAR_EVERY_TICKS = 3;
 export const CELL_METERS = 200;
 export const SEARCH_CELLS = 5;
+export const PACKETS_PER_TICK = 2000;
+const MIN_PACKETS = 2;
 
 type Placed = Player & { state: NonNullable<Player['state']> };
 
@@ -54,6 +56,15 @@ const snapOf = (player: Placed): SnapPlayer => ({ id: player.id, n: player.name,
 
 export const RESELECT_TICKS = 5;
 
+export const shareOf = (recipients: number) => {
+    const crowd = Math.max(1, recipients);
+    const every = Math.max(1, Math.ceil((crowd * MIN_PACKETS) / PACKETS_PER_TICK));
+    const packets = Math.max(1, Math.floor((PACKETS_PER_TICK * every) / crowd));
+    const near = Math.min(NEAR_PLAYERS, packets * PLAYERS_PER_PACKET);
+    const spare = Math.max(0, packets * PLAYERS_PER_PACKET - near) * FAR_EVERY_TICKS;
+    return { every, near, far: Math.min(FAR_PLAYERS, spare) };
+};
+
 const packetsOf = (parts: string[]) => {
     const packets: string[] = [];
     for(let start = 0; start < parts.length; start += PLAYERS_PER_PACKET){
@@ -70,17 +81,19 @@ export default class Snapshots{
         for(const player of players) if(player.state !== null) json.set(player.id, JSON.stringify(snapOf(player as Placed)));
         let interest: Interest | null = null;
         const picks = new Map<number, number[]>();
+        const { every, near, far } = shareOf(players.length);
         const farTick = tick % FAR_EVERY_TICKS === 0;
         const plan: Array<[Player, string[]]> = [];
         for(const recipient of players){
             let ids = this.#picks.get(recipient.id);
             if(!ids || (recipient.id + tick) % RESELECT_TICKS === 0){
                 interest ??= new Interest(players);
-                ids = interest.nearest(recipient, NEAR_PLAYERS + FAR_PLAYERS).map((player) => player.id);
+                ids = interest.nearest(recipient, near + far).map((player) => player.id);
             }
             picks.set(recipient.id, ids);
+            if((recipient.id + tick) % every !== 0) continue;
             const parts: string[] = [];
-            for(const id of farTick ? ids : ids.slice(0, NEAR_PLAYERS)){
+            for(const id of farTick ? ids : ids.slice(0, near)){
                 const part = json.get(id);
                 if(part) parts.push(part);
             }
