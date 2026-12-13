@@ -10,6 +10,7 @@ plugin goes into VODKA's `mods` folder, and a desktop launcher lists servers and
 | `packages/apps/master` (`@sixm/master`) | the master list on `@pollium/readable`: servers announce, launchers read | 7787 |
 | `packages/apps/launcher` (`@sixm/launcher`) | the desktop backend on `@pollium/readable`: profile, saved servers, browsing, hosting, the game link; serves the web | 7790 (127.0.0.1) |
 | `packages/apps/web` (`@sixm/web`) | the launcher window: React + Vite + Tailwind on HeroUI, mounted by `@pollium/readable-react` | 5178 in dev |
+| `packages/apps/desktop` (`@sixm/desktop`) | the Electron shell: a frameless window with its own title bar; spawns the bundled launcher (`resources\sixm`) and loads it; built into an NSIS installer by the release workflow | — |
 | `packages/shared/contracts` (`@sixm/contracts`) | the UDP wire messages, every route, error table and gateway | — |
 | `packages/shared/udp` (`@sixm/udp`) | addresses, the JSON codec, server info queries and LAN discovery | — |
 
