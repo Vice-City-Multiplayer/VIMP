@@ -13,12 +13,17 @@ export type Counter = number & tags.Type<'uint32'>;
 export type ClockTime = string & tags.Pattern<'^([01][0-9]|2[0-3]):[0-5][0-9]$'>;
 export type ClockSpeed = number & tags.Minimum<0> & tags.Maximum<3600>;
 export type WeatherName = string & tags.Pattern<'^[A-Za-z0-9_]{1,32}$'>;
+export type Speed = number & tags.Minimum<0> & tags.Maximum<1000>;
+export type Seat = number & tags.Type<'int32'> & tags.Minimum<-1> & tags.Maximum<15>;
+export type MoveAction = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'swim' | 'climb';
 export type ChatText = string & tags.MinLength<1> & tags.MaxLength<120> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 
 export interface VehicleState{
     m: ModelKey;
     p: Vector;
     r: Vector;
+    o?: Counter;
+    s?: Seat;
 }
 
 export interface SpawnPoint{
@@ -31,6 +36,8 @@ export interface PlayerState{
     h: number & tags.Minimum<-3600> & tags.Maximum<3600>;
     m: ModelKey;
     veh?: VehicleState | null;
+    a?: MoveAction;
+    sp?: Speed;
 }
 
 export interface HelloMessage{
