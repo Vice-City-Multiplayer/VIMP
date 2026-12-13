@@ -36,8 +36,8 @@ const Group = ({ group }: { group: PlaceGroup }) => {
     );
 };
 
-const Sidebar = () => (
-    <aside className='flex w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 pt-3'>
+const Sidebar = ({ isUnderTitleBar }: { isUnderTitleBar: boolean }) => (
+    <aside className={`flex w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 ${isUnderTitleBar ? 'pt-0' : 'pt-3'}`}>
         <nav aria-label='SixM' className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
             <Group group={playPlaces} />
             <Group group={hostPlaces} />
