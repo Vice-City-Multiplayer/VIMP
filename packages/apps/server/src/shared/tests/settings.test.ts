@@ -14,6 +14,11 @@ describe('settingsFrom', () => {
         expect(settings.publicHost).toBe('play.example.com');
     });
 
+    it('accepts a minimum SixM version and refuses one that is not x.y.z', () => {
+        expect(settingsFrom('{ "need": "0.7.0" }', 'server.json').need).toBe('0.7.0');
+        expect(() => settingsFrom('{ "need": "latest" }', 'server.json')).toThrow(/server\.json\.need/);
+    });
+
     it('names the field that is wrong', () => {
         expect(() => settingsFrom('{ "max": 0 }', 'server.json')).toThrow(/server\.json\.max/);
     });

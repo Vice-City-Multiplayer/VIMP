@@ -1,4 +1,5 @@
 import { ClockSpeed, ClockTime, SpawnPoint, WeatherName } from '@sixm/contracts/wire/messages';
+import { SixmVersion } from '@sixm/contracts/wire/version';
 import { tags } from 'typia';
 
 export interface WorldSettings{
@@ -20,6 +21,7 @@ export interface RelaySettings{
     resources: string & tags.MaxLength<260>;
     spawn: SpawnPoint | null;
     world: WorldSettings | null;
+    need: SixmVersion | null;
 }
 
 export type RelayLog = (line: string) => void;

@@ -51,7 +51,8 @@ class HostedServer{
             publicHost: '',
             resources: '',
             spawn: null,
-            world: null
+            world: null,
+            need: null
         }, (line) => this.#append(line));
         try{
             await server.start();

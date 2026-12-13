@@ -1,6 +1,7 @@
 import FakeClient from '../../../../tests/fake-client';
 import { defaultSettings } from '../../../shared/settings';
 import GameServer from '../services/GameServer';
+import { MINIMUM_SIXM_VERSION } from '@sixm/contracts/wire/version';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const MAX_PLAYERS = 3;
@@ -211,5 +212,19 @@ describe('GameServer', () => {
 
         expect(info).toMatchObject({ n: 7, name: 'Test', players: 1, max: MAX_PLAYERS, pw: true, names: ['Ana'] });
         expect(info).not.toHaveProperty('res');
+        expect(info.need).toBe(MINIMUM_SIXM_VERSION);
+    });
+
+    it('asks for a newer SixM when its settings raise the minimum', async () => {
+        const strict = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, need: '9.1.0' }, silent);
+        await strict.start();
+        const lax = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, need: '0.1.0' }, silent);
+        await lax.start();
+
+        const needs = [strict.info().need, lax.info().need];
+        await strict.stop();
+        await lax.stop();
+
+        expect(needs).toEqual(['9.1.0', MINIMUM_SIXM_VERSION]);
     });
 });

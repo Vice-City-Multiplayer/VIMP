@@ -7,6 +7,7 @@ import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
 import WorldClock from './world';
 import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
+import { higherVersion, MINIMUM_SIXM_VERSION } from '@sixm/contracts/wire/version';
 import { encode } from '@sixm/udp/codec';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
@@ -91,6 +92,7 @@ export default class GameServer{
             proto: PROTOCOL_VERSION,
             pw: this.#settings.password !== '',
             names: this.names,
+            need: higherVersion(MINIMUM_SIXM_VERSION, this.#settings.need ?? MINIMUM_SIXM_VERSION),
             ...(this.#resources.count > 0 ? { res: this.#resources.count } : {})
         };
     }
