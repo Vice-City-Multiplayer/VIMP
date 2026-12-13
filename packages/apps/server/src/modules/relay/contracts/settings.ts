@@ -1,0 +1,14 @@
+import { tags } from 'typia';
+
+export interface RelaySettings{
+    name: string & tags.MinLength<1> & tags.MaxLength<48>;
+    desc: string & tags.MaxLength<200>;
+    motd: string & tags.MaxLength<200>;
+    host: string;
+    port: number & tags.Type<'uint32'> & tags.Maximum<65535>;
+    max: number & tags.Type<'uint32'> & tags.Minimum<1> & tags.Maximum<64>;
+    password: string & tags.MaxLength<64>;
+    masters: (string & tags.Pattern<'^https?://[^\\s]+$'>)[];
+}
+
+export type RelayLog = (line: string) => void;
