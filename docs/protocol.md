@@ -110,3 +110,8 @@ A server takes up to 2000 players (`max` in `server.json`). Each player gets the
 (15 Hz) and the next 32 every third one (5 Hz), found on a 200 m grid up to about 1 km away; who is nearest is
 refreshed every 5 ticks. Players further away are not sent, so a client never draws more than 64 others. `info`
 lists the first 64 names; `players` is the full count.
+
+Snapshots stay within about 2000 datagrams per tick (30 000 a second). With more than 200 players each one gets
+fewer others (24 at 500, 12 at 1000), and past 1000 players each gets them every other tick (7.5 Hz). Above 100
+players the server stops sending `join` and `left` to everyone. Measured on the 8-core VPS: 2000 bots in one spot
+for 30 s with no timeouts, the server using one full core.
