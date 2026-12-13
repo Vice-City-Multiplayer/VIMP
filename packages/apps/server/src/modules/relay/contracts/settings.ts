@@ -1,3 +1,4 @@
+import { SpawnPoint } from '@sixm/contracts/wire/messages';
 import { tags } from 'typia';
 
 export interface RelaySettings{
@@ -11,6 +12,7 @@ export interface RelaySettings{
     masters: (string & tags.Pattern<'^https?://[^\\s]+$'>)[];
     publicHost: string & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]*$'>;
     resources: string & tags.MaxLength<260>;
+    spawn: SpawnPoint | null;
 }
 
 export type RelayLog = (line: string) => void;
