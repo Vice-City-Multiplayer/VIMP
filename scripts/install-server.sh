@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates a SixM dedicated server on Linux.
-#   curl -fsSL https://raw.githubusercontent.com/rodyherrera/SixM/main/scripts/install-server.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/rodyherrera/SixM/main/scripts/install-server.sh | SIXM_NAME="My server" SIXM_HOST=play.example.com bash
+#   curl -fsSL https://sixm.rodyherrera.com/install.sh | bash
+#   curl -fsSL https://sixm.rodyherrera.com/install.sh | SIXM_NAME="My server" SIXM_HOST=play.example.com bash
 # Settings (all optional): SIXM_NAME, SIXM_HOST (public domain or IP), SIXM_PORT (7788), SIXM_MAX (64), SIXM_PASSWORD,
 # SIXM_DIR (install folder), SIXM_VERSION (a tag like v0.8.1, default latest), SIXM_START (service|foreground|no).
 set -euo pipefail

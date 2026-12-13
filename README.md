@@ -10,7 +10,7 @@ On a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, one command ins
 ufw and starts it as a service (it also updates an existing install and keeps your `server.json`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/rodyherrera/SixM/main/scripts/install-server.sh | sudo SIXM_NAME="My server" SIXM_HOST=play.example.com bash
+curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo SIXM_NAME="My server" SIXM_HOST=play.example.com bash
 ```
 
 All settings are optional: `SIXM_NAME`, `SIXM_HOST` (your domain or IP), `SIXM_PORT`, `SIXM_MAX` (up to 2000),
