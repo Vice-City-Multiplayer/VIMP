@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import GameServer from './modules/relay/services/GameServer';
 import { bootScripting } from './modules/scripting';
-import { RelayHost } from './modules/scripting/contracts/host';
 import Scripting from './modules/scripting/services/Scripting';
 import { defaultSettings, settingsFromFile } from './shared/settings';
 
@@ -24,4 +23,4 @@ process.on('SIGTERM', () => void stop());
 
 await server.start();
 
-scripting = await bootScripting(Reflect.get(server, 'relayHost') as RelayHost | undefined, settings.resources, log);
+scripting = await bootScripting(server.relayHost, settings.resources, log);

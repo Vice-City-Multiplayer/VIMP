@@ -2,7 +2,9 @@ import { GameListener, HostPlayer } from '../contracts/events';
 import { Player } from '../contracts/player';
 import { RelayLog, RelaySettings, WorldSettings } from '../contracts/settings';
 import Combat, { HITS_PER_SECOND } from './Combat';
-import EventBus from './EventBus';
+import EventBus, { after } from './EventBus';
+import relayHostOf from './relayHost';
+import { RelayHost } from '../../scripting/contracts/host';
 import { hostOf } from './hostPlayer';
 import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
@@ -151,6 +153,14 @@ export default class GameServer{
         this.#commands.set(commandKey(name), help);
     }
 
+    unregisterCommand(name: string){
+        this.#commands.delete(commandKey(name));
+    }
+
+    get relayHost(): RelayHost{
+        return relayHostOf(this);
+    }
+
     sendAction(id: number, action: PlayerAction){
         this.#sendTo(id, { t: 'act', ...action });
     }
@@ -238,9 +248,10 @@ export default class GameServer{
         player.chattedAt = now;
         const text = message.text.trim();
         if(text.startsWith(COMMAND_PREFIX)) return this.#command(player, text, now);
-        if(this.#bus.emit({ type: 'chat', player: hostOf(player), text })) return;
-        this.#broadcast({ t: 'chat', id: player.id, name: player.name, text });
-        this.#log(`<${player.name}> ${text}`);
+        after(this.#bus.arbitrate({ type: 'chat', player: hostOf(player), text }), () => {
+            this.#broadcast({ t: 'chat', id: player.id, name: player.name, text });
+            this.#log(`<${player.name}> ${text}`);
+        });
     }
 
     #command(player: Player, text: string, now: number){
@@ -248,8 +259,9 @@ export default class GameServer{
         this.#log(`${player.name}: ${text}`);
         if(name.toLowerCase() === VOTE_KICK_COMMAND) return this.#votes.vote(player, rest.join(' '), this.#roster.players, now);
         const args = rest.filter((part) => part !== '');
-        if(this.#bus.emit({ type: 'command', player: hostOf(player), name: commandKey(name), args })) return;
-        this.#send({ t: 'sys', text: `Unknown command ${name}. ${this.#hints().join(' ')}` }, player.host, player.port);
+        after(this.#bus.arbitrate({ type: 'command', player: hostOf(player), name: commandKey(name), args }), () => {
+            this.#send({ t: 'sys', text: `Unknown command ${name}. ${this.#hints().join(' ')}` }, player.host, player.port);
+        });
     }
 
     #spend(player: Player){

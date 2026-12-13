@@ -124,7 +124,7 @@ describe('combat relay', () => {
 
     it('broadcasts a death once and counts it', async () => {
         await boot();
-        server.onEvent((event) => events.push(event));
+        server.onEvent((event) => { events.push(event); });
         const { ana, bo } = await pair();
         const watcher = await join('Watcher', 50);
 
@@ -198,7 +198,7 @@ describe('combat relay', () => {
 
     it('kicks a player and tells the listeners', async () => {
         await boot();
-        server.onEvent((event) => events.push(event));
+        server.onEvent((event) => { events.push(event); });
         const { ana, bo } = await pair();
 
         server.kick(bo.id, 'bye now');

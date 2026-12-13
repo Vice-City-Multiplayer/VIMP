@@ -1,6 +1,6 @@
 import { Player } from '../contracts/player';
 import { DeathReport, HitRequest, PlayerState, ServerMessage } from '@vimp/contracts/wire/messages';
-import EventBus from './EventBus';
+import EventBus, { after } from './EventBus';
 import { hostOf } from './hostPlayer';
 
 export const MAX_HIT_DAMAGE = 200;
@@ -44,9 +44,8 @@ export default class Combat{
         if(!victim || victim.dead || !attacker.state || !victim.state) return;
         if(distance(attacker.state, victim.state) > MAX_HIT_RANGE) return;
         const head = request.head === true;
-        const cancelled = this.#bus.emit({ type: 'hit', attacker: hostOf(attacker), victim: hostOf(victim), weapon: request.w, damage: request.dmg, head });
-        if(cancelled) return;
-        this.#host.send({ t: 'dmg', by: attacker.id, w: request.w, dmg: request.dmg, ...(head ? { head } : {}) }, victim);
+        const cancelled = this.#bus.arbitrate({ type: 'hit', attacker: hostOf(attacker), victim: hostOf(victim), weapon: request.w, damage: request.dmg, head });
+        after(cancelled, () => this.#host.send({ t: 'dmg', by: attacker.id, w: request.w, dmg: request.dmg, ...(head ? { head } : {}) }, victim));
     }
 
     death(victim: Player, report: DeathReport, now: number){

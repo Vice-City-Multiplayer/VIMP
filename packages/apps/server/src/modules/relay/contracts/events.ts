@@ -31,4 +31,4 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 export type GameEventDraft = DistributiveOmit<GameEvent, 'cancel'>;
 
-export type GameListener = (event: GameEvent) => void;
+export type GameListener = (event: GameEvent) => boolean | void | Promise<boolean | void>;
