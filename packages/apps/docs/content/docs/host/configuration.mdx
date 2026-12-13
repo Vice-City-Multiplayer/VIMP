@@ -1,0 +1,64 @@
+---
+title: Configuration
+description: Every field of server.json, the spawn point, the world clock and weather.
+---
+
+## server.json
+
+```json
+{
+  "name": "My VIMP server",
+  "desc": "",
+  "motd": "Welcome!",
+  "port": 7788,
+  "max": 16,
+  "password": "",
+  "masters": ["https://sixm.server.rodyherrera.com"],
+  "publicHost": "play.example.com",
+  "spawn": { "p": [-1034.5, -2733.2, 13.8], "h": 90 }
+}
+```
+
+Unknown fields are refused, so a typo fails at boot instead of being ignored.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string, 1 to 48 | Name in the server list. |
+| `desc` | string, up to 200 | Short description. |
+| `motd` | string, up to 200 | Message shown when a player joins. |
+| `host` | string | Address to bind. |
+| `port` | integer, up to 65535 | UDP port, `7788` by default. |
+| `max` | integer, 1 to 2000 | Player limit. |
+| `password` | string, up to 64 | Empty means anyone can join. |
+| `masters` | list of `http(s)` URLs | Master lists to announce to, every 30 s. |
+| `publicHost` | string | Your domain or IP. Without it, the server uses the VPS public IP. |
+| `resources` | string | Folder of [server mods](/docs/host/mods). |
+| `spawn` | `{ p, h }` or null | Where players start and respawn. |
+| `world` | object or null | Clock and weather, see below. |
+| `need` | `x.y.z` or null | The lowest VIMP version allowed to join. |
+
+<Callout type="info">
+  `need` is raised to the protocol minimum (`MINIMUM_VIMP_VERSION`, 0.5.0) when it is lower. A server without `need` takes any version.
+</Callout>
+
+## Spawn point
+
+`spawn` is optional. To get the numbers, stand where you want players to start, press `T` and type `/pos`. The line is also written to `VODKA\mods\VIMP\VIMP.log`. `p` is `[x, y, z]` and `h` is the heading.
+
+## World
+
+```json
+{ "world": { "time": "21:30", "speed": 30, "weather": "RAIN" } }
+```
+
+- `time`: `HH:MM`. The clock starts there when the server starts.
+- `speed`: game minutes per real minute. `0` or missing holds the time; `30` is the game's own pace.
+- `weather`: a weather type name (letters, digits, `_`).
+
+A `null` or missing `time` or `weather` is left to the game. The plugin applies the world every frame while connected, so menus cannot change it, and gives the clock and weather back when the player leaves.
+
+## Limits
+
+- A player silent for 10 s is dropped, and may send 60 messages a second.
+- Names and chat containing control characters are dropped.
+- States with coordinates outside ±100000 or unknown shapes are dropped.

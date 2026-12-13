@@ -1,0 +1,54 @@
+---
+title: Host a server
+description: Install a VIMP server on a Linux VPS with one command.
+---
+
+You need a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, and **UDP port 7788** reachable from the internet.
+
+## Install
+
+```sh
+curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo VIMP_NAME="My server" VIMP_HOST=play.example.com bash
+```
+
+The script installs the server, opens port 7788 in `ufw` and starts it as a service. Run it again to update: it keeps your `server.json`.
+
+### Options
+
+All of them are optional.
+
+| Variable | Meaning |
+|---|---|
+| `VIMP_NAME` | Server name shown in the list. |
+| `VIMP_HOST` | Your domain or IP. |
+| `VIMP_PORT` | UDP port, default `7788`. |
+| `VIMP_MAX` | Player limit, up to `2000`. |
+| `VIMP_PASSWORD` | Require a password to join. |
+| `VIMP_DIR` | Install folder, default `/opt/vimp-server`. |
+| `VIMP_VERSION` | A release to install, such as `v0.8.1`. |
+| `VIMP_START` | `service`, `foreground` or `no`. |
+
+## Logs
+
+```sh
+journalctl -u vimp-server -f
+docker logs -f vimp-server
+```
+
+Use the second one when the server runs in Docker.
+
+## Get listed
+
+Your server shows up in the **Internet** tab of every player once it announces itself to a master list. Leave `masters` at its default: it is the central list launchers use, so changing it hides your server from players. The master lists a server only after it answered an info query over UDP, so make sure the port is open. See [Master list](/docs/architecture/master).
+
+## Run it by hand
+
+From a checkout, the server reads `server.json` from the current folder, or the file named by the `SERVER_SETTINGS` environment variable. Without a file it starts with the defaults.
+
+## Next
+
+<Cards>
+  <Card title="Configuration" href="/docs/host/configuration" description="Every server.json field, the spawn point and the world clock." />
+  <Card title="Server mods" href="/docs/host/mods" description="Ship mods to your players." />
+  <Card title="Test bots" href="/docs/host/bots" description="Fill a server with fake players." />
+</Cards>
