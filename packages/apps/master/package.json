@@ -1,0 +1,35 @@
+{
+  "name": "@vodka-mp/master",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite-node --watch src/server.ts",
+    "build": "vite build",
+    "lint": "oxlint --deny-warnings",
+    "start": "vite-node src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pollium/readable": "^0.5.3",
+    "@vodka-mp/contracts": "workspace:*",
+    "@vodka-mp/udp": "workspace:*",
+    "better-sqlite3": "^12.0.0",
+    "dotenv": "17.4.2",
+    "fastify": "^5.12.5",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^1.1.0",
+    "typia": "^12.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@typia/unplugin": "^12.1.1",
+    "@vodka-mp/server": "workspace:*",
+    "oxlint": "^1.71.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.5",
+    "vite-node": "^6.0.0",
+    "vitest": "^4.1.10"
+  }
+}
