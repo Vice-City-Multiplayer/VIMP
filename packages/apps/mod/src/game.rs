@@ -246,7 +246,9 @@ impl App {
 
     fn draw_hud(&self, keys: &Snapshot, now: Instant) {
         let lines = self.chat.visible();
-        hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), (now - self.epoch).as_millis());
+        let clock = (now - self.epoch).as_millis();
+        hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), clock);
+        self.draw_connection(clock);
         let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
         if !keys.scoreboard {
             return;
@@ -261,6 +263,22 @@ impl App {
         others.sort_by_key(|row| row.name.to_lowercase());
         let rows: Vec<BoardRow> = std::iter::once(me).chain(others).collect();
         hud::draw_scoreboard(conn.server_name.as_deref().unwrap_or("Server"), &rows);
+    }
+
+    fn draw_connection(&self, clock: u128) {
+        let Some(conn) = self.conn.as_ref() else { return };
+        let server = conn.server_name.clone().or_else(|| self.connect.server.clone()).unwrap_or_else(|| "the server".into());
+        let dots = hud::dots(clock);
+        match conn.state {
+            net::State::Connected => {}
+            net::State::Connecting => hud::draw_notice(&format!("Connecting{dots}"), &server, None),
+            net::State::Lost => hud::draw_notice("Connection lost", &format!("Trying to reconnect to {server}{dots}"), None),
+            net::State::Denied => hud::draw_notice(
+                "The server refused you",
+                conn.message.as_deref().unwrap_or("no reason given"),
+                Some(chat::ERROR),
+            ),
+        }
     }
 
     fn read_local(&mut self, me: Ent) -> PlayerState {
