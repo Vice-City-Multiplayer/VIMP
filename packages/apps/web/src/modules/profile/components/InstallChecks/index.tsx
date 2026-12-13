@@ -1,6 +1,6 @@
 import { useLiveGame } from '@/modules/game/hooks/use-live-game';
 import { gameCopy } from '@/shared/copy/domain-copy';
-import { Game, PluginState } from '@sixm/contracts/game/domain';
+import { Game, LoaderState, PluginState } from '@sixm/contracts/game/domain';
 import { gameRoutes } from '@sixm/contracts/game/routes';
 import Section from '@/shared/components/Section';
 import Tool from '@/shared/components/Tool';
@@ -29,9 +29,16 @@ const PLUGIN_TEXT: Record<PluginState, [Check, string]> = {
     [PluginState.Missing]: [Check.Warn, 'The mod is not installed yet (it installs when you join)']
 };
 
+const LOADER_TEXT: Record<LoaderState, [Check, string]> = {
+    [LoaderState.Present]: [Check.Ok, 'ViceHook is installed beside vodka.exe'],
+    [LoaderState.Foreign]: [Check.Warn, 'Another mod installed its own xinput1_4.dll or ViceHook.dll: SixM keeps it and uses it'],
+    [LoaderState.Missing]: [Check.Warn, 'ViceHook is not installed yet (it installs when you join with the game closed)']
+};
+
 const checksOf = (game: Game): [Check, string][] => [
     game.vodkaDir === null ? [Check.Fail, 'VODKA not found: set the folder above'] : [Check.Ok, `VODKA found in ${game.vodkaDir}`],
     PLUGIN_TEXT[game.plugin],
+    ...(game.loader === undefined ? [] : [LOADER_TEXT[game.loader]]),
     game.running ? [Check.Ok, 'The game is open'] : [Check.Warn, 'The game is closed'],
     ...(game.link !== null && !game.link.canSpawn ? [[Check.Fail, 'This game build is not 1.0.2.1: ViceHook cannot spawn the other players'] as [Check, string]] : [])
 ];
