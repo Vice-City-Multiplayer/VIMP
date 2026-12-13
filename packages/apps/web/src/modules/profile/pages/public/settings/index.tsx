@@ -1,5 +1,7 @@
+import { settingsPlace } from '@/app/places';
 import InstallChecks from '@/modules/profile/components/InstallChecks';
 import SettingsForm from '@/modules/profile/components/SettingsForm';
+import Page from '@/shared/components/Page';
 import { profileRoutes } from '@sixm/contracts/profile/routes';
 import { Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
@@ -8,11 +10,10 @@ const SettingsPage = () => {
     const profile = useQuery(profileRoutes.read);
 
     return (
-        <section aria-labelledby='settings-title' className='flex max-w-2xl flex-col gap-4'>
-            <h1 id='settings-title' className='text-xl font-bold'>Settings</h1>
-            {profile.data === null ? <Spinner /> : <SettingsForm profile={profile.data} />}
+        <Page icon={settingsPlace.icon} label={settingsPlace.label} title='Settings' note='Where VODKA lives, which master lists to read, and how other players look in game.'>
+            {profile.data === null ? <Spinner size='sm' /> : <SettingsForm profile={profile.data} />}
             <InstallChecks />
-        </section>
+        </Page>
     );
 };
 

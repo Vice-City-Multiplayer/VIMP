@@ -1,6 +1,9 @@
+import { FIELD, FieldRow } from '@/shared/components/Field';
+import Section from '@/shared/components/Section';
+import Tool from '@/shared/components/Tool';
 import { Profile } from '@sixm/contracts/profile/domain';
 import { profileRoutes } from '@sixm/contracts/profile/routes';
-import { Button, FieldError, Input, Label, SwitchContent, SwitchControl, SwitchRoot, SwitchThumb, TextArea, TextField, toast } from '@heroui/react';
+import { FieldError, Input, Label, SwitchControl, SwitchRoot, SwitchThumb, TextArea, TextField, toast } from '@heroui/react';
 import { useForm } from '@pollium/readable-react/forms/useForm';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 
@@ -28,26 +31,33 @@ const SettingsForm = ({ profile }: SettingsFormProps) => {
     const nametags = form.field('nametags');
 
     return (
-        <form onSubmit={form.handleSubmit} className='flex flex-col gap-4 rounded-xl border border-border bg-surface p-4'>
-            <TextField {...vodkaDir}>
-                <Label>VODKA folder (the one with vodka.exe)</Label>
-                <Input placeholder='Found on its own in %LOCALAPPDATA%\VODKA' />
-                <FieldError>{vodkaDir.errorMessage}</FieldError>
-            </TextField>
-            <TextField {...masters}>
-                <Label>Master lists, one URL per line</Label>
-                <TextArea rows={3} placeholder='http://my-vps.example.com:7787' />
-                <FieldError>{masters.errorMessage}</FieldError>
-            </TextField>
-            <SwitchRoot name={nametags.name} isSelected={nametags.value} onChange={nametags.onChange}>
-                <SwitchContent>
-                    <SwitchControl><SwitchThumb /></SwitchControl>
-                    Show names above other players
-                </SwitchContent>
-            </SwitchRoot>
-            {form.submitError !== null && <p role='alert' className='text-sm text-danger'>{form.submitError}</p>}
-            <div>
-                <Button type='submit' isDisabled={form.submitting}>Save</Button>
+        <form onSubmit={form.handleSubmit} className='flex flex-col gap-4'>
+            <Section title='Game'>
+                <FieldRow label='VODKA folder' note='The folder that holds vodka.exe.'>
+                    <TextField {...vodkaDir} className={FIELD}>
+                        <Label className='sr-only'>VODKA folder</Label>
+                        <Input placeholder='%LOCALAPPDATA%\VODKA' className='font-mono' />
+                        <FieldError>{vodkaDir.errorMessage}</FieldError>
+                    </TextField>
+                </FieldRow>
+                <FieldRow label='Name tags' note='Show names above other players.'>
+                    <SwitchRoot name={nametags.name} isSelected={nametags.value} onChange={nametags.onChange} aria-label='Name tags'>
+                        <SwitchControl><SwitchThumb /></SwitchControl>
+                    </SwitchRoot>
+                </FieldRow>
+            </Section>
+            <Section title='Master lists' note='Where the Internet list comes from. One URL per line.'>
+                <div className='px-4 py-3'>
+                    <TextField {...masters} className={FIELD}>
+                        <Label className='sr-only'>Master lists</Label>
+                        <TextArea rows={3} placeholder='http://my-vps.example.com:7787' className='font-mono' />
+                        <FieldError>{masters.errorMessage}</FieldError>
+                    </TextField>
+                </div>
+            </Section>
+            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-danger'>{form.submitError}</p>}
+            <div className='flex justify-end'>
+                <Tool label='Save' tone='solid' type='submit' isDisabled={form.submitting} />
             </div>
         </form>
     );

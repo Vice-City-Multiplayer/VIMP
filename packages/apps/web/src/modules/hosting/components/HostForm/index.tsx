@@ -1,10 +1,14 @@
 import { useJoin } from '@/modules/browse/hooks/use-join';
+import { FIELD, FieldRow } from '@/shared/components/Field';
+import Section from '@/shared/components/Section';
+import Tool from '@/shared/components/Tool';
 import { hostingCopy } from '@/shared/copy/domain-copy';
 import { Hosting } from '@sixm/contracts/hosting/domain';
 import { hostingRoutes } from '@sixm/contracts/hosting/routes';
-import { Button, FieldError, Input, Label, NumberFieldGroup, NumberFieldInput, NumberFieldRoot, SwitchContent, SwitchControl, SwitchRoot, SwitchThumb, TextField } from '@heroui/react';
+import { FieldError, Input, Label, NumberFieldGroup, NumberFieldInput, NumberFieldRoot, SwitchControl, SwitchRoot, SwitchThumb, TextField } from '@heroui/react';
 import { useForm } from '@pollium/readable-react/forms/useForm';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
+import { Play, Square } from 'lucide-react';
 
 const LOCALHOST = '127.0.0.1';
 
@@ -23,52 +27,66 @@ const HostForm = ({ hosting }: HostFormProps) => {
     const password = form.field('password');
     const announce = form.field('announce');
     const locked = hosting.running;
+    const joinMine = () => {
+        void join.run({ address: `${LOCALHOST}:${hosting.settings.port}`, name: hosting.settings.name, locked: false }, hosting.settings.password || null);
+    };
 
     return (
-        <form onSubmit={form.handleSubmit} className='grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface p-4'>
-            <TextField {...name} isDisabled={locked}>
-                <Label>Name</Label>
-                <Input maxLength={48} />
-                <FieldError>{name.errorMessage}</FieldError>
-            </TextField>
-            <TextField {...desc} isDisabled={locked}>
-                <Label>Description</Label>
-                <Input maxLength={200} />
-                <FieldError>{desc.errorMessage}</FieldError>
-            </TextField>
-            <NumberFieldRoot {...port} minValue={1024} maxValue={65535} formatOptions={{ useGrouping: false }} isDisabled={locked}>
-                <Label>UDP port</Label>
-                <NumberFieldGroup><NumberFieldInput /></NumberFieldGroup>
-                <FieldError>{port.errorMessage}</FieldError>
-            </NumberFieldRoot>
-            <NumberFieldRoot {...max} minValue={2} maxValue={32} isDisabled={locked}>
-                <Label>Max players</Label>
-                <NumberFieldGroup><NumberFieldInput /></NumberFieldGroup>
-                <FieldError>{max.errorMessage}</FieldError>
-            </NumberFieldRoot>
-            <TextField {...password} type='password' isDisabled={locked}>
-                <Label>Password (optional)</Label>
-                <Input maxLength={64} />
-                <FieldError>{password.errorMessage}</FieldError>
-            </TextField>
-            <SwitchRoot name={announce.name} isSelected={announce.value} onChange={announce.onChange} isDisabled={locked} className='self-end'>
-                <SwitchContent>
-                    <SwitchControl><SwitchThumb /></SwitchControl>
-                    Announce to my master lists
-                </SwitchContent>
-            </SwitchRoot>
-            {form.submitError !== null && <p role='alert' className='col-span-2 text-sm text-danger'>{form.submitError}</p>}
-            <div className='col-span-2 flex gap-2'>
+        <form onSubmit={form.handleSubmit} className='flex flex-col gap-4'>
+            <Section title='Server' note={locked ? 'Stop the server to change these.' : 'What players see in the server list.'}>
+                <FieldRow label='Name'>
+                    <TextField {...name} isDisabled={locked} className={FIELD}>
+                        <Label className='sr-only'>Name</Label>
+                        <Input maxLength={48} />
+                        <FieldError>{name.errorMessage}</FieldError>
+                    </TextField>
+                </FieldRow>
+                <FieldRow label='Description'>
+                    <TextField {...desc} isDisabled={locked} className={FIELD}>
+                        <Label className='sr-only'>Description</Label>
+                        <Input maxLength={200} placeholder='Optional' />
+                        <FieldError>{desc.errorMessage}</FieldError>
+                    </TextField>
+                </FieldRow>
+                <FieldRow label='Password' note='Leave empty for a public server.'>
+                    <TextField {...password} type='password' isDisabled={locked} className={FIELD}>
+                        <Label className='sr-only'>Password</Label>
+                        <Input maxLength={64} placeholder='None' />
+                        <FieldError>{password.errorMessage}</FieldError>
+                    </TextField>
+                </FieldRow>
+            </Section>
+            <Section title='Network'>
+                <FieldRow label='UDP port' note='Forward it on your router to play over the internet.'>
+                    <NumberFieldRoot {...port} minValue={1024} maxValue={65535} formatOptions={{ useGrouping: false }} isDisabled={locked} className={FIELD}>
+                        <Label className='sr-only'>UDP port</Label>
+                        <NumberFieldGroup><NumberFieldInput /></NumberFieldGroup>
+                        <FieldError>{port.errorMessage}</FieldError>
+                    </NumberFieldRoot>
+                </FieldRow>
+                <FieldRow label='Max players'>
+                    <NumberFieldRoot {...max} minValue={2} maxValue={32} isDisabled={locked} className={FIELD}>
+                        <Label className='sr-only'>Max players</Label>
+                        <NumberFieldGroup><NumberFieldInput /></NumberFieldGroup>
+                        <FieldError>{max.errorMessage}</FieldError>
+                    </NumberFieldRoot>
+                </FieldRow>
+                <FieldRow label='Announce' note='List the server on your master lists.'>
+                    <SwitchRoot name={announce.name} isSelected={announce.value} onChange={announce.onChange} isDisabled={locked} aria-label='Announce'>
+                        <SwitchControl><SwitchThumb /></SwitchControl>
+                    </SwitchRoot>
+                </FieldRow>
+            </Section>
+            {form.submitError === null ? null : <p role='alert' className='text-[12.5px] text-danger'>{form.submitError}</p>}
+            <div className='flex justify-end gap-1.5'>
                 {locked
                     ? (
                         <>
-                            <Button onPress={() => { void join.run({ address: `${LOCALHOST}:${hosting.settings.port}`, name: hosting.settings.name, locked: false }, hosting.settings.password || null); }}>
-                                Join my server
-                            </Button>
-                            <Button variant='ghost' isDisabled={stop.loading} onPress={() => { void stop.run(); }}>Stop</Button>
+                            <Tool icon={Square} label='Stop' tone='outline' isDisabled={stop.loading} onPress={() => { void stop.run(); }} />
+                            <Tool icon={Play} label='Join my server' tone='solid' onPress={joinMine} />
                         </>
                     )
-                    : <Button type='submit' isDisabled={form.submitting}>Start server</Button>}
+                    : <Tool icon={Play} label='Start server' tone='solid' type='submit' isDisabled={form.submitting} />}
             </div>
         </form>
     );
