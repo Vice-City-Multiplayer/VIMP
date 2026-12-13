@@ -14,6 +14,7 @@ mod motion;
 mod nat;
 mod net;
 mod proto;
+mod roster;
 mod spawn;
 mod story;
 mod tp;
