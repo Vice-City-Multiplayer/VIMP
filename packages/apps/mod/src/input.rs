@@ -6,6 +6,8 @@ const VK_BACK: u32 = 0x08;
 const VK_RETURN: u32 = 0x0D;
 const VK_SHIFT: u32 = 0x10;
 const VK_ESCAPE: u32 = 0x1B;
+const VK_PRIOR: u32 = 0x21;
+const VK_NEXT: u32 = 0x22;
 const VK_UP: u32 = 0x26;
 const VK_DOWN: u32 = 0x28;
 const VK_T: u32 = 0x54;
@@ -31,6 +33,23 @@ pub fn nav_of(vk: u32) -> Option<Nav> {
     }
 }
 
+const PAGE_ROWS: i32 = 8;
+
+pub fn scroll_step(vk: u32) -> Option<i32> {
+    match vk {
+        VK_PRIOR => Some(-PAGE_ROWS),
+        VK_NEXT => Some(PAGE_ROWS),
+        VK_UP => Some(-1),
+        VK_DOWN => Some(1),
+        _ => None,
+    }
+}
+
+pub fn scroll(offset: usize, delta: i32, total: usize, visible: usize) -> usize {
+    let last = total.saturating_sub(visible);
+    (offset as i64 + i64::from(delta)).clamp(0, last as i64) as usize
+}
+
 #[derive(Default)]
 pub struct Keys {
     pub menu_open: bool,
@@ -40,6 +59,7 @@ pub struct Keys {
     sent: Vec<String>,
     shift: bool,
     enter: bool,
+    scroll: i32,
 }
 
 #[derive(Default, Debug, PartialEq)]
@@ -48,6 +68,7 @@ pub struct Snapshot {
     pub draft: String,
     pub sent: Vec<String>,
     pub scoreboard: bool,
+    pub scroll: i32,
     pub enter: bool,
     pub nav: Vec<Nav>,
 }
@@ -74,6 +95,9 @@ impl Keys {
             }
             if down && vk == VK_H {
                 self.enter = true;
+            }
+            if down && self.shift {
+                self.scroll = self.scroll.saturating_add(scroll_step(vk).unwrap_or(0));
             }
             return false;
         }
@@ -118,6 +142,7 @@ impl Keys {
             draft: self.draft.clone(),
             sent: std::mem::take(&mut self.sent),
             scoreboard: self.shift && !self.chat_open,
+            scroll: std::mem::take(&mut self.scroll),
             enter: std::mem::take(&mut self.enter),
             nav: std::mem::take(&mut self.nav),
         }
@@ -317,6 +342,52 @@ mod tests {
         press(&mut keys, VK_T, "t");
         keys.on_key(VK_LSHIFT, true, "");
         assert!(!keys.take().scoreboard);
+    }
+
+    #[test]
+    fn page_keys_scroll_while_shift_is_held_and_are_not_swallowed() {
+        let mut keys = Keys::default();
+        assert!(!press(&mut keys, VK_NEXT, ""));
+        assert_eq!(keys.take().scroll, 0);
+        keys.on_key(VK_LSHIFT, true, "");
+        assert!(!press(&mut keys, VK_NEXT, ""));
+        assert!(!press(&mut keys, VK_DOWN, ""));
+        assert!(!press(&mut keys, VK_UP, ""));
+        assert!(!press(&mut keys, VK_PRIOR, ""));
+        assert!(!press(&mut keys, VK_NEXT, ""));
+        assert!(!press(&mut keys, 0x57, "w"));
+        assert_eq!(keys.take().scroll, PAGE_ROWS);
+        assert_eq!(keys.take().scroll, 0);
+    }
+
+    #[test]
+    fn scroll_is_ignored_in_the_chat() {
+        let mut keys = Keys::default();
+        keys.on_key(VK_LSHIFT, true, "");
+        press(&mut keys, VK_T, "t");
+        press(&mut keys, VK_NEXT, "");
+        assert_eq!(keys.take().scroll, 0);
+    }
+
+    #[test]
+    fn menu_keeps_up_and_down_even_with_shift() {
+        let mut keys = Keys { menu_open: true, ..Default::default() };
+        keys.on_key(VK_LSHIFT, true, "");
+        press(&mut keys, VK_DOWN, "");
+        let snap = keys.take();
+        assert_eq!((snap.scroll, snap.nav), (0, vec![Nav::Down]));
+    }
+
+    #[test]
+    fn scroll_clamps_to_the_list() {
+        assert_eq!(scroll(0, -5, 100, 15), 0);
+        assert_eq!(scroll(0, 8, 100, 15), 8);
+        assert_eq!(scroll(80, 8, 100, 15), 85);
+        assert_eq!(scroll(85, 1, 100, 15), 85);
+        assert_eq!(scroll(50, 0, 10, 15), 0);
+        assert_eq!(scroll(9, 0, 20, 15), 5);
+        assert_eq!(scroll(3, i32::MIN, 20, 15), 0);
+        assert_eq!(scroll(3, i32::MAX, 20, 15), 5);
     }
 
     #[test]

@@ -8,6 +8,7 @@ use crate::motion::{self, Candidate, Ride, Step, DRIVER};
 use crate::nat::{self, V3};
 use crate::net::{self, Conn};
 use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
+use crate::roster::{self, Roster};
 use crate::spawn::{self, Command};
 use crate::story::Story;
 use crate::tp::{self, Miss};
@@ -25,6 +26,7 @@ const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
 const ENTER_RANGE: f32 = 8.0;
 const RADAR_EDGE: f32 = 45.0;
+const ROSTER_BLIPS_EVERY: Duration = Duration::from_millis(500);
 
 fn radar_edge(me: Option<V3>, at: V3) -> V3 {
     let Some(m) = me else { return at };
@@ -107,6 +109,10 @@ pub struct App {
     connect: Connect,
     conn: Option<Conn>,
     ghosts: HashMap<u32, Ghost>,
+    roster: Roster,
+    roster_blips: HashMap<u32, u64>,
+    roster_blips_at: Instant,
+    board_scroll: usize,
     epoch: Instant,
     last_send: Instant,
     last_files: Instant,
@@ -135,6 +141,10 @@ impl App {
             connect: Connect::default(),
             conn: None,
             ghosts: HashMap::new(),
+            roster: Roster::default(),
+            roster_blips: HashMap::new(),
+            roster_blips_at: now,
+            board_scroll: 0,
             epoch: now,
             last_send: now,
             last_files: now - FILES_EVERY,
@@ -201,6 +211,7 @@ impl App {
         for m in msgs {
             self.on_message(m, now);
         }
+        self.roster.expire(self.now_ms(now));
         if self.connected().is_none() {
             self.world.release();
             self.story.release(nat::set_mission_flag);
@@ -230,6 +241,7 @@ impl App {
         if self.in_world {
             self.update_spawn(me, now);
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
+            self.update_roster_blips(now, local.as_ref().map(|s| V3::from_arr(s.p)));
             self.draw_hud(&keys, now);
         }
     }
@@ -318,7 +330,7 @@ impl App {
             return;
         }
         let names: Vec<(u32, &str)> = self.ghosts.iter().map(|(id, g)| (*id, g.name.as_str())).collect();
-        let id = match tp::find_player(query, &names) {
+        let id = match self.roster.find(query, &names) {
             Ok(id) => id,
             Err(miss) => {
                 let line = match miss {
@@ -332,7 +344,10 @@ impl App {
         };
         let now = Instant::now();
         let t = self.now_ms(now);
-        let Some(g) = self.ghosts.get(&id) else { return };
+        let Some(g) = self.ghosts.get(&id) else {
+            self.teleport_far(me, id, now);
+            return;
+        };
         let name = g.name.clone();
         let car = g.shared.map(|(veh, _)| veh).or(g.seated.then_some(g.veh)).filter(|v| !v.is_null() && nat::exists(*v));
         if let Some(car) = car {
@@ -350,6 +365,13 @@ impl App {
         self.warp(me, at, sample.st.h, now);
         let full = if car.is_some() { " (their vehicle is full)" } else { "" };
         self.system(format!("* Teleported to {name}{full}"));
+    }
+
+    fn teleport_far(&mut self, me: Ent, id: u32, now: Instant) {
+        let Some((name, pos)) = self.roster.get(id).map(|e| (e.name.clone(), e.pos)) else { return };
+        let at = V3::from_arr(tp::far_target(pos));
+        self.warp(me, at, nat::heading(me), now);
+        self.system(format!("* Teleporting to {name} (far away)"));
     }
 
     fn run_command(&mut self, command: Command) {
@@ -401,28 +423,32 @@ impl App {
         self.chat.push(text, chat::SYSTEM);
     }
 
-    fn draw_hud(&self, keys: &Snapshot, now: Instant) {
+    fn draw_hud(&mut self, keys: &Snapshot, now: Instant) {
         let lines = self.chat.visible();
         let clock = (now - self.epoch).as_millis();
         hud::draw_mark();
         ui::draw();
         hud::draw_chat(&lines, keys.chat_open.then_some(keys.draft.as_str()), clock);
         self.draw_connection(clock);
+        let t = self.now_ms(now);
         let Some(conn) = self.conn.as_ref().filter(|c| c.state == net::State::Connected) else { return };
-        hud::draw_status(conn.ping_ms, self.ghosts.len() + 1);
+        let my_id = conn.id.unwrap_or(0);
+        let my_ping = conn.ping_ms;
+        let server = conn.server_name.clone().unwrap_or_else(|| "Server".into());
+        let here = nat::coords(nat::player_ped()).arr();
+        let ghost_info: Vec<(u32, &str, Option<[f32; 3]>)> = self.ghosts.iter().map(|(id, g)| (*id, g.name.as_str(), g.buf.sample(t).map(|s| s.st.p))).collect();
+        let listing = roster::listing(&self.roster, &ghost_info, here);
+        let players = (listing.len() + 1).max(self.roster.total(t));
+        hud::draw_status(my_ping, players);
         if !keys.scoreboard {
+            self.board_scroll = 0;
             return;
         }
-        let me = BoardRow {
-            id: conn.id.unwrap_or(0),
-            name: self.connect.name.trim().to_string(),
-            ping: conn.ping_ms.map(|ms| format!("{ms} ms")),
-            is_me: true,
-        };
-        let mut others: Vec<BoardRow> = self.ghosts.iter().map(|(id, g)| BoardRow { id: *id, name: g.name.clone(), ping: None, is_me: false }).collect();
-        others.sort_by_key(|row| row.name.to_lowercase());
+        self.board_scroll = input::scroll(self.board_scroll, keys.scroll, listing.len(), hud::BOARD_OTHERS);
+        let me = BoardRow { id: my_id, name: self.connect.name.trim().to_string(), ping: my_ping.map(|ms| format!("{ms} ms")), is_me: true };
+        let others = listing.into_iter().map(|l| BoardRow { id: l.id, name: l.name, ping: None, is_me: false });
         let rows: Vec<BoardRow> = std::iter::once(me).chain(others).collect();
-        hud::draw_scoreboard(conn.server_name.as_deref().unwrap_or("Server"), &rows);
+        hud::draw_scoreboard(&server, &rows, players, self.board_scroll);
     }
 
     fn draw_connection(&self, clock: u128) {
@@ -523,14 +549,25 @@ impl App {
             g.remove();
         }
         self.ghosts.clear();
+        self.clear_roster();
+    }
+
+    fn clear_roster(&mut self) {
+        self.roster.clear();
+        for blip in self.roster_blips.values_mut() {
+            nat::remove_blip(blip);
+        }
+        self.roster_blips.clear();
     }
 
     fn on_message(&mut self, m: In, now: Instant) {
         let t = self.now_ms(now);
         match m {
             In::Ui { op, id, el } => ui::apply(&op, id.as_deref(), el.as_ref()),
-            In::Welcome { server, motd, spawn, .. } => {
+            In::Welcome { id, server, motd, spawn } => {
                 ui::clear();
+                self.clear_roster();
+                self.roster.set_me(Some(id));
                 self.log(&format!("joined {server}"));
                 if spawn.is_some() && !self.welcomed {
                     self.want_spawn = true;
@@ -549,6 +586,7 @@ impl App {
                     g.remove();
                 }
                 self.ghosts.clear();
+                self.clear_roster();
             }
             In::Join { name, .. } => self.system(format!("* {name} joined the game")),
             In::Chat { name, text, .. } => self.chat.push(format!("{name}: {text}"), chat::WHITE),
@@ -558,8 +596,10 @@ impl App {
                 if let Some(mut g) = self.ghosts.remove(&id) {
                     g.remove();
                 }
+                self.roster.remove(id);
                 self.forget_hits(id);
             }
+            In::Roster { g, ms, n, pl, .. } => self.roster.apply(g, ms, n, &pl, t),
             In::Snap { pl } => {
                 let my_id = self.conn.as_ref().and_then(|c| c.id);
                 for p in pl {
@@ -645,6 +685,46 @@ impl App {
             return;
         }
         g.blip = nat::blip_for_coords(style, at);
+    }
+
+    fn update_roster_blips(&mut self, now: Instant, me: Option<V3>) {
+        if now.duration_since(self.roster_blips_at) < ROSTER_BLIPS_EVERY {
+            return;
+        }
+        self.roster_blips_at = now;
+        let wanted = match (me, self.blips) {
+            (Some(me), blips) if blips != Blips::Off && self.connected().is_some() => self.roster.nearest(me.arr(), roster::BLIP_CAP, |id| self.ghosts.contains_key(&id)),
+            _ => Vec::new(),
+        };
+        let gone: Vec<u32> = self.roster_blips.keys().filter(|id| !wanted.contains(id)).copied().collect();
+        for id in gone {
+            if let Some(mut blip) = self.roster_blips.remove(&id) {
+                nat::remove_blip(&mut blip);
+            }
+        }
+        let Some(me) = me else { return };
+        for id in wanted {
+            let Some(pos) = self.roster.get(id).map(|e| V3::from_arr(e.pos)) else { continue };
+            let Some((style, sticks)) = self.blip_style(pos) else { return };
+            let at = if sticks { pos } else { radar_edge(Some(me), pos) };
+            match self.roster_blips.get_mut(&id) {
+                Some(blip) if *blip != 0 && nat::blip_exists(*blip) => nat::move_blip(*blip, at),
+                Some(blip) => *blip = nat::blip_for_coords(style, at),
+                None => {
+                    self.roster_blips.insert(id, nat::blip_for_coords(style, at));
+                }
+            }
+        }
+    }
+
+    fn blip_style(&mut self, at: V3) -> Option<(u32, bool)> {
+        if self.blips == Blips::Unknown {
+            self.blips = self.find_blip_style(at);
+        }
+        match self.blips {
+            Blips::Style(style, sticks) => Some((style, sticks)),
+            _ => None,
+        }
     }
 
     fn find_blip_style(&self, at: V3) -> Blips {

@@ -7,6 +7,7 @@ pub enum Miss {
 
 const MAX_SEAT: i32 = 15;
 const AMBIGUOUS_SHOWN: usize = 4;
+const FAR_LIFT: f32 = 1.0;
 
 pub fn find_player(query: &str, players: &[(u32, &str)]) -> Result<u32, Miss> {
     let query = query.trim();
@@ -30,6 +31,10 @@ pub fn find_player(query: &str, players: &[(u32, &str)]) -> Result<u32, Miss> {
 
 pub fn free_seat(max_passengers: i32, is_free: impl Fn(i32) -> bool) -> Option<i32> {
     (0..max_passengers.clamp(0, MAX_SEAT)).find(|seat| is_free(*seat))
+}
+
+pub fn far_target(p: [f32; 3]) -> [f32; 3] {
+    [p[0], p[1], p[2] + FAR_LIFT]
 }
 
 pub fn beside(p: [f32; 3], heading_deg: f32) -> [f32; 3] {
@@ -60,6 +65,19 @@ mod tests {
         assert_eq!(free_seat(3, |_| false), None);
         assert_eq!(free_seat(0, |_| true), None);
         assert_eq!(free_seat(-1, |_| true), None);
+    }
+
+    #[test]
+    fn far_players_are_reached_one_metre_up() {
+        assert_eq!(far_target([100.0, -50.0, 20.5]), [100.0, -50.0, 21.5]);
+    }
+
+    #[test]
+    fn finds_far_players_through_a_longer_list() {
+        let far: Vec<(u32, &str)> = vec![(3, "Ana"), (900, "Zed"), (901, "Zoe")];
+        assert_eq!(find_player("zed", &far), Ok(900));
+        assert_eq!(find_player("901", &far), Ok(901));
+        assert_eq!(find_player("z", &far), Err(Miss::Ambiguous(vec!["Zed".into(), "Zoe".into()])));
     }
 
     #[test]

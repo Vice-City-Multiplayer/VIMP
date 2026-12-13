@@ -131,14 +131,27 @@ pub struct BoardRow {
     pub is_me: bool,
 }
 
-pub fn draw_scoreboard(server: &str, rows: &[BoardRow]) {
-    let shown = rows.len().min(BOARD_ROWS);
-    let more = rows.len() > BOARD_ROWS;
-    let body = BOARD_ROW * (shown + 1 + usize::from(more)) as f32;
+pub const BOARD_OTHERS: usize = BOARD_ROWS - 1;
+
+pub fn board_footer(shown_from: usize, shown: usize, others: usize) -> Option<String> {
+    (others > BOARD_OTHERS).then(|| format!("{}-{} of {others}   PgUp/PgDn", shown_from + 1, shown_from + shown))
+}
+
+pub fn board_window(rows: &[BoardRow], offset: usize) -> (Vec<&BoardRow>, usize) {
+    let others = rows.len().saturating_sub(1);
+    let from = offset.min(others.saturating_sub(BOARD_OTHERS));
+    let list = rows.iter().take(1).chain(rows.iter().skip(1 + from).take(BOARD_OTHERS)).collect();
+    (list, from)
+}
+
+pub fn draw_scoreboard(server: &str, rows: &[BoardRow], total: usize, offset: usize) {
+    let (shown, from) = board_window(rows, offset);
+    let footer = board_footer(from, shown.len().saturating_sub(1), rows.len().saturating_sub(1));
+    let body = BOARD_ROW * (shown.len() + 1 + usize::from(footer.is_some())) as f32;
     nat::draw_rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_HEAD + body + PAD, BOARD_BACK);
     nat::draw_rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_HEAD, BOARD_HEAD_BACK);
 
-    let count = format!("{} {}", rows.len(), if rows.len() == 1 { "player" } else { "players" });
+    let count = format!("{total} {}", if total == 1 { "player" } else { "players" });
     let count_x = BOARD_X + BOARD_W - PAD - CHAR_WIDTH * count.chars().count() as f32;
     text(&fit(server, count_x - BOARD_X - PAD * 3.0), BOARD_X + PAD * 1.5, BOARD_Y + PAD, TITLE_SCALE, chat::WHITE);
     text(&count, count_x, BOARD_Y + PAD * 1.3, TEXT_SCALE, MUTED);
@@ -151,7 +164,7 @@ pub fn draw_scoreboard(server: &str, rows: &[BoardRow]) {
     text("Ping", ping_x, y, TEXT_SCALE, MUTED);
     y += BOARD_ROW;
 
-    for (index, row) in rows.iter().take(BOARD_ROWS).enumerate() {
+    for (index, row) in shown.iter().enumerate() {
         if row.is_me {
             nat::draw_rect(BOARD_X, y - PAD / 3.0, BOARD_W, BOARD_ROW, BOARD_ME_BACK);
         } else if index % 2 == 1 {
@@ -162,8 +175,8 @@ pub fn draw_scoreboard(server: &str, rows: &[BoardRow]) {
         text(row.ping.as_deref().unwrap_or("–"), ping_x, y, TEXT_SCALE, if row.ping.is_some() { chat::WHITE } else { MUTED });
         y += BOARD_ROW;
     }
-    if more {
-        text(&format!("and {} more", rows.len() - BOARD_ROWS), name_x, y, TEXT_SCALE, MUTED);
+    if let Some(footer) = footer {
+        text(&footer, name_x, y, TEXT_SCALE, MUTED);
     }
 }
 
@@ -181,7 +194,7 @@ pub fn draw_notice(title: &str, detail: &str, edge: Option<u32>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{dots, fit, status_line, wrap_rows};
+    use super::{board_footer, board_window, dots, fit, status_line, wrap_rows, BoardRow, BOARD_OTHERS};
 
     #[test]
     fn animates_the_dots() {
@@ -196,6 +209,32 @@ mod tests {
         let lines = vec![("aaa bbb ccc".to_string(), 1), ("ddd".to_string(), 2)];
         assert_eq!(wrap_rows(&lines, 7, 10), vec![("aaa bbb".to_string(), 1), ("ccc".to_string(), 1), ("ddd".to_string(), 2)]);
         assert_eq!(wrap_rows(&lines, 7, 2), vec![("ccc".to_string(), 1), ("ddd".to_string(), 2)]);
+    }
+
+    fn rows(n: u32) -> Vec<BoardRow> {
+        (0..n).map(|id| BoardRow { id, name: format!("p{id}"), ping: None, is_me: id == 0 }).collect()
+    }
+
+    #[test]
+    fn board_window_pins_me_and_scrolls_the_rest() {
+        let all = rows(40);
+        let (list, from) = board_window(&all, 0);
+        assert_eq!((list.len(), list[0].id, list[1].id, from), (BOARD_OTHERS + 1, 0, 1, 0));
+        let (list, from) = board_window(&all, 10);
+        assert_eq!((list[0].id, list[1].id, from), (0, 11, 10));
+        let (list, from) = board_window(&all, 500);
+        assert_eq!((list.last().unwrap().id, from), (39, 39 - BOARD_OTHERS));
+        let few = rows(5);
+        let (list, from) = board_window(&few, 3);
+        assert_eq!((list.len(), from), (5, 0));
+        assert!(board_window(&[], 0).0.is_empty());
+    }
+
+    #[test]
+    fn board_footer_only_when_scrollable() {
+        assert_eq!(board_footer(0, 15, 15), None);
+        assert_eq!(board_footer(0, 15, 39).as_deref(), Some("1-15 of 39   PgUp/PgDn"));
+        assert_eq!(board_footer(24, 15, 39).as_deref(), Some("25-39 of 39   PgUp/PgDn"));
     }
 
     #[test]
