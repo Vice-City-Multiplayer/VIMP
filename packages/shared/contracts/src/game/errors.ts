@@ -5,6 +5,9 @@ export const GameErrors = defineErrors({
     causes: {
         VodkaNotFound: 409,
         PluginNotBundled: 500,
-        GameRunning: 409
+        GameRunning: 409,
+        ModsNeedConsent: 409,
+        CloseGameForMods: 409,
+        ModsUnavailable: 502
     }
 });

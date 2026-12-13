@@ -40,6 +40,25 @@ export interface Game{
 export interface JoinInput{
     address: ServerAddress;
     password: string | null;
+    acceptMods?: string | null;
+}
+
+export interface ModsQuery{
+    address: ServerAddress;
+}
+
+export interface ServerMod{
+    name: string;
+    version: string;
+    files: number;
+    size: number;
+}
+
+export interface ServerMods{
+    hash: string | null;
+    mods: ServerMod[];
+    size: number;
+    accepted: boolean;
 }
 
 export interface Joined{

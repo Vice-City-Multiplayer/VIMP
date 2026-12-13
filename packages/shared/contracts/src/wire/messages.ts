@@ -116,6 +116,7 @@ export interface InfoMessage{
     proto: number;
     pw: boolean;
     names: (string & tags.MaxLength<32>)[] & tags.MaxItems<64>;
+    res?: number & tags.Type<'uint32'>;
 }
 
 export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage;
