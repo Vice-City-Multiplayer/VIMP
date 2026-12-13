@@ -11,4 +11,14 @@ export interface Player{
     state: PlayerState | null;
     tokens: number;
     chattedAt: number;
+    health: number;
+    armour: number;
+    weapon: string | null;
+    dead: boolean;
+    diedAt: number;
+    kills: number;
+    deaths: number;
+    joinedAt: number;
+    hitTokens: number;
+    hitAt: number;
 }

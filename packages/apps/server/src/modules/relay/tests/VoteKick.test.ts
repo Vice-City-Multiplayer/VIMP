@@ -15,7 +15,8 @@ const silent = () => undefined;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const playerOf = (id: number, name: string, host = `10.0.0.${id}`): Player => ({
-    id, key: `${host}:7000`, name, host, port: 7000, seenAt: 0, lastSeq: 0, state: null, tokens: 0, chattedAt: 0
+    id, key: `${host}:7000`, name, host, port: 7000, seenAt: 0, lastSeq: 0, state: null, tokens: 0, chattedAt: 0,
+    health: 100, armour: 0, weapon: null, dead: false, diedAt: 0, kills: 0, deaths: 0, joinedAt: 0, hitTokens: 0, hitAt: 0
 });
 
 describe('/vote-kick on a server', () => {

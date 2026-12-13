@@ -4,6 +4,8 @@ import dgram from 'node:dgram';
 const HELLO_EVERY_MS = 1000;
 const JOIN_TIMEOUT_MS = 10_000;
 const PING_EVERY_MS = 3000;
+const FULL_HEALTH = 100;
+const RESPAWN_MS = 3000;
 const SNAP_PREFIX = Buffer.from('{"t":"snap"');
 
 export type Log = (line: string) => void;
@@ -13,6 +15,10 @@ export default class Bot{
     id: number | null = null;
     spawn: SpawnPoint | null = null;
     players = new Map<number, SnapPlayer>();
+    health = FULL_HEALTH;
+    dead = false;
+    kills = 0;
+    #revive: NodeJS.Timeout | null = null;
     #socket: dgram.Socket | null = null;
     #host: string;
     #port: number;
@@ -86,6 +92,10 @@ export default class Bot{
         if(this.online) this.#send({ t: 'chat', text });
     }
 
+    hit(id: number, weapon: string, damage: number, head = false){
+        if(this.online && !this.dead) this.#send({ t: 'hit', id, w: weapon, dmg: damage, ...(head ? { head } : {}) });
+    }
+
     leave(){
         const socket = this.#socket;
         this.#socket = null;
@@ -95,6 +105,10 @@ export default class Bot{
 
     close(){
         if(this.#ping) clearInterval(this.#ping);
+        if(this.#revive) clearTimeout(this.#revive);
+        this.#revive = null;
+        this.health = FULL_HEALTH;
+        this.dead = false;
         this.#ping = null;
         this.#socket?.close();
         this.#socket = null;
@@ -106,6 +120,12 @@ export default class Bot{
         switch(message.t){
             case 'snap':
                 for(const player of message.pl) if(player.id !== this.id) this.players.set(player.id, player);
+                break;
+            case 'dmg':
+                this.#hurt(message.by, message.w, message.dmg);
+                break;
+            case 'kill':
+                if(message.by === this.id) this.kills++;
                 break;
             case 'left':
                 this.players.delete(message.id);
@@ -119,6 +139,18 @@ export default class Bot{
             default:
                 break;
         }
+    }
+
+    #hurt(by: number, weapon: string, damage: number){
+        if(this.dead) return;
+        this.health = Math.max(0, this.health - damage);
+        if(this.health > 0) return;
+        this.dead = true;
+        this.#send({ t: 'dead', by, w: weapon });
+        this.#revive = setTimeout(() => {
+            this.health = FULL_HEALTH;
+            this.dead = false;
+        }, RESPAWN_MS);
     }
 
     #parse(packet: Buffer): ServerMessage | null{

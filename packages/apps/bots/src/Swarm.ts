@@ -12,6 +12,9 @@ const PASSENGER_SEATS = 3;
 const CHAT_EVERY_MS = 15_000;
 const CHURN_STAY_MS = [8000, 20_000] as const;
 const CHURN_AWAY_MS = 3000;
+const FIGHT_WEAPON = 'a1';
+const FIGHT_EVERY_MS = 400;
+const FIGHT_DAMAGE = 20;
 const LINES = ['hi from a bot', 'testing the chat', 'is anyone driving?', 'nice weather', 'lag check'];
 const STOLEN = ['got a car!', 'nice ride, mine now', 'borrowing this one', 'hop in!'];
 const CHAOS_CYCLE = 36;
@@ -23,6 +26,7 @@ const CHAOS_JUMP_FOR = 0.7;
 export interface Plan{
     state: PlayerState | null;
     say?: string;
+    shoot?: number;
 }
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
@@ -113,6 +117,7 @@ export default class Swarm{
             const plan = this.plan(index, seconds, target, now);
             if(plan.state) bot.send(plan.state);
             if(plan.say) bot.say(plan.say);
+            if(plan.shoot !== undefined) bot.hit(plan.shoot, FIGHT_WEAPON, FIGHT_DAMAGE, Math.random() < 0.2);
         });
     }
 
@@ -128,6 +133,7 @@ export default class Swarm{
         if(mode === 'idle') return { state: { p: ringSpot(center, index, this.bots.length, Math.max(radius, 2)), h: 0, m: ped, a: 'idle', sp: 0 } };
         if(mode === 'drive') return { state: this.#drive(index, center, seconds) };
         if(mode === 'chaos') return this.#chaos(index, center, seconds);
+        if(mode === 'fight') return this.#fight(index, center, now);
         const gait = mode === 'run' || mode === 'sprint' ? mode : 'walk';
         const pose = onCircle(center, radius + index * 0.5, SPEEDS[gait], seconds, phase);
         const state: PlayerState = { ...pose, m: ped, a: actionOf(SPEEDS[gait]), sp: SPEEDS[gait] };
@@ -155,6 +161,20 @@ export default class Swarm{
             p: pose.p, h: pose.h, m: ped, sp: SPEEDS.drive,
             veh: { m: vehicle, p: pose.p, r: [0, 0, pose.h], ...(passenger ? { o: owner, s: 0 } : { s: -1 }) }
         };
+    }
+
+    #fight(index: number, center: Vector, now: number): Plan{
+        const { ped, radius } = this.#options;
+        const bot = this.bots[index];
+        const p = ringSpot(center, index, this.bots.length, Math.max(radius, 2));
+        const state: PlayerState = { p, h: 0, m: ped, a: 'idle', sp: 0, hp: bot.health, w: FIGHT_WEAPON, dead: bot.dead };
+        const last = this.#saidAt.get(index) ?? 0;
+        if(bot.dead || now - last < FIGHT_EVERY_MS) return { state };
+        const foes = this.bots.filter((other, at) => at !== index && other.online && !other.dead && other.id !== null);
+        const foe = foes[Math.floor(Math.random() * foes.length)];
+        if(!foe) return { state };
+        this.#saidAt.set(index, now);
+        return { state: { ...state, fire: true }, shoot: foe.id ?? undefined };
     }
 
     #chaos(index: number, center: Vector, seconds: number): Plan{

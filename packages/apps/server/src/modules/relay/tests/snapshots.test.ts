@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const at = (id: number, x: number, y: number): Player => ({
     id, key: `k${id}`, name: `P${id}`, host: '10.0.0.1', port: 7000 + id, seenAt: 0, lastSeq: 0, tokens: 0, chattedAt: 0,
+    health: 100, armour: 0, weapon: null, dead: false, diedAt: 0, kills: 0, deaths: 0, joinedAt: 0, hitTokens: 0, hitAt: 0,
     state: { p: [x, y, 0], h: 0, m: '1' }
 });
 
@@ -82,5 +83,18 @@ describe('snapshot interest', () => {
 
         expect(sent).toHaveLength(1000);
         expect(sent.every(([, packets]) => packets.length === 2)).toBe(true);
+    });
+});
+
+describe('combat fields in snapshots', () => {
+    it('carries health, weapon, aim and the dead flag', () => {
+        const ana = at(1, 0, 0);
+        const bo = at(2, 5, 0);
+        bo.state = { p: [5, 0, 0], h: 0, m: '1', hp: 40, ar: 10, w: 'ab', aim: [1, 2, 3], fire: true };
+        bo.dead = true;
+
+        const [snap] = snapshotsFor(ana, [ana, bo], 1);
+
+        expect(snap.pl[0]).toMatchObject({ id: 2, hp: 40, ar: 10, w: 'ab', aim: [1, 2, 3], fire: true, dead: true });
     });
 });

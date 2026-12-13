@@ -52,7 +52,7 @@ export class Interest{
     }
 }
 
-const snapOf = (player: Placed): SnapPlayer => ({ id: player.id, n: player.name, ...player.state });
+const snapOf = (player: Placed): SnapPlayer => ({ id: player.id, n: player.name, ...player.state, ...(player.dead ? { dead: true } : {}) });
 
 export const RESELECT_TICKS = 5;
 
