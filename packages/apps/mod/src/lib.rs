@@ -7,6 +7,7 @@ mod interp;
 mod nat;
 mod net;
 mod proto;
+mod spawn;
 mod vh;
 
 use std::ffi::c_void;

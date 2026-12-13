@@ -5,7 +5,8 @@ use crate::input::{self, Snapshot};
 use crate::interp::Buffer;
 use crate::nat::{self, V3};
 use crate::net::{self, Conn};
-use crate::proto::{self, In, PlayerState, VehState};
+use crate::proto::{self, In, PlayerState, Spawn, VehState};
+use crate::spawn::{self, Command};
 use crate::vh::Ent;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -16,6 +17,15 @@ const SPAWN_RETRY: Duration = Duration::from_secs(5);
 const STALE_MS: f64 = 5000.0;
 const TAG_RANGE: f32 = 120.0;
 const NAMETAG_SCALE: f32 = 0.017;
+const SPAWN_LOAD_FOR: Duration = Duration::from_secs(8);
+const SPAWN_LOAD_RADIUS: f32 = 120.0;
+
+struct SpawnJob {
+    target: Ent,
+    at: V3,
+    heading: f32,
+    deadline: Instant,
+}
 const BLIP_STYLES: [&str; 5] = ["BLIP_STYLE_FRIENDLY", "BLIP_STYLE_PLAYER", "BLIP_STYLE_COOP_PLAYER", "BLIP_STYLE_OBJECTIVE", "BLIP_STYLE_WAYPOINT"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -64,6 +74,10 @@ pub struct App {
     warned_build: bool,
     chat: ChatLog,
     blips: Blips,
+    want_spawn: bool,
+    welcomed: bool,
+    was_dead: bool,
+    spawn_job: Option<SpawnJob>,
     pub panics: u32,
 }
 
@@ -84,6 +98,10 @@ impl App {
             warned_build: false,
             chat: ChatLog::default(),
             blips: Blips::Unknown,
+            want_spawn: false,
+            welcomed: false,
+            was_dead: false,
+            spawn_job: None,
             panics: 0,
         };
         app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -111,7 +129,11 @@ impl App {
         }
 
         let me = nat::player_ped();
+        let was_in_world = self.in_world;
         self.in_world = nat::exists(me);
+        if self.in_world && !was_in_world {
+            self.want_spawn = true;
+        }
         let local = if self.in_world { Some(self.read_local(me)) } else { None };
 
         let mut msgs = Vec::new();
@@ -135,12 +157,83 @@ impl App {
         }
 
         if self.in_world {
+            self.update_spawn(me, now);
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
             self.draw_hud(&keys, now);
         }
     }
 
+    fn connected(&self) -> Option<&Conn> {
+        self.conn.as_ref().filter(|c| c.state == net::State::Connected)
+    }
+
+    fn server_spawn(&self) -> Option<Spawn> {
+        self.connected().and_then(|c| c.spawn.clone())
+    }
+
+    fn update_spawn(&mut self, me: Ent, now: Instant) {
+        if let Some(job) = self.spawn_job.take() {
+            if nat::load_scene_loaded() || now >= job.deadline {
+                nat::set_coords(job.target, job.at);
+                nat::set_heading(job.target, job.heading);
+                nat::load_scene_stop();
+                nat::freeze(job.target, false);
+            } else {
+                self.spawn_job = Some(job);
+            }
+            return;
+        }
+        if nat::is_dead(me) {
+            self.was_dead = true;
+            return;
+        }
+        if self.was_dead {
+            self.was_dead = false;
+            self.want_spawn = true;
+        }
+        if !self.want_spawn || self.connected().is_none() {
+            return;
+        }
+        self.want_spawn = false;
+        let Some(spawn) = self.server_spawn() else { return };
+        let target = if nat::on_foot(me) { me } else { Some(nat::vehicle_using(me)).filter(|v| nat::exists(*v)).unwrap_or(me) };
+        let at = V3::from_arr(spawn::lifted(&spawn));
+        nat::freeze(target, true);
+        nat::set_coords(target, at);
+        nat::set_heading(target, spawn.h);
+        nat::load_scene_start(at, SPAWN_LOAD_RADIUS);
+        self.spawn_job = Some(SpawnJob { target, at, heading: spawn.h, deadline: now + SPAWN_LOAD_FOR });
+    }
+
+    fn run_command(&mut self, command: Command) {
+        match command {
+            Command::Position => {
+                let me = nat::player_ped();
+                if !nat::exists(me) {
+                    self.chat.push("* You are not in the world yet".into(), chat::ERROR);
+                    return;
+                }
+                let line = spawn::spawn_json(nat::coords(me).arr(), nat::heading(me));
+                self.log(&format!("position: {line}"));
+                self.system(format!("* {line} (also in SixM.log)"));
+            }
+            Command::Spawn => {
+                if self.server_spawn().is_some() {
+                    self.want_spawn = true;
+                } else {
+                    self.chat.push("* This server has no spawn point".into(), chat::ERROR);
+                }
+            }
+            Command::Help => self.system("* /pos shows your position for server.json, /spawn takes you to the spawn point".into()),
+            Command::Unknown(name) => self.chat.push(format!("* Unknown command /{name}, try /help"), chat::ERROR),
+        }
+    }
+
     fn say(&mut self, text: &str) {
+        if let Some(command) = spawn::command_of(text) {
+            self.run_command(command);
+            return;
+        }
         let sent = self.conn.as_ref().is_some_and(|c| c.send_chat(text));
         if !sent {
             self.chat.push("* You are not connected to a server".into(), chat::ERROR);
@@ -208,6 +301,7 @@ impl App {
     }
 
     fn disconnect(&mut self) {
+        self.welcomed = false;
         if let Some(c) = self.conn.take() {
             c.close();
         }
@@ -220,8 +314,12 @@ impl App {
     fn on_message(&mut self, m: In, now: Instant) {
         let t = self.now_ms(now);
         match m {
-            In::Welcome { server, motd, .. } => {
+            In::Welcome { server, motd, spawn, .. } => {
                 self.log(&format!("joined {server}"));
+                if spawn.is_some() && !self.welcomed {
+                    self.want_spawn = true;
+                }
+                self.welcomed = true;
                 self.system(format!("* Connected to {server}. Press T to chat, hold Shift for players"));
                 if !motd.is_empty() {
                     self.system(motd);
