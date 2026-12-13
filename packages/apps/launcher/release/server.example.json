@@ -1,0 +1,9 @@
+{
+  "name": "My VODKA-MP server",
+  "desc": "",
+  "motd": "Welcome!",
+  "port": 7788,
+  "max": 16,
+  "password": "",
+  "masters": []
+}
