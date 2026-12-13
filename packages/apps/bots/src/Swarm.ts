@@ -4,6 +4,8 @@ import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
 import { Options } from './options';
 
 export const TICK_MS = 66;
+const JOIN_BATCH = 50;
+const QUIET_ABOVE = 16;
 const LANE_GAP = 6;
 const FOLLOW_GAP = 2.5;
 const PASSENGER_SEATS = 3;
@@ -41,11 +43,14 @@ export default class Swarm{
     }
 
     async start(){
-        for(const bot of this.bots){
-            await bot.join();
-            this.#log(`${bot.name} joined as #${bot.id}`);
-            if(this.#options.mode === 'churn') this.#scheduleChurn(bot);
+        for(let start = 0; start < this.bots.length; start += JOIN_BATCH){
+            await Promise.all(this.bots.slice(start, start + JOIN_BATCH).map(async (bot) => {
+                await bot.join();
+                if(this.bots.length <= QUIET_ABOVE) this.#log(`${bot.name} joined as #${bot.id}`);
+                if(this.#options.mode === 'churn') this.#scheduleChurn(bot);
+            }));
         }
+        if(this.bots.length > QUIET_ABOVE) this.#log(`${this.bots.length} bots joined`);
         this.#timer = setInterval(() => this.tick(Date.now()), TICK_MS);
     }
 

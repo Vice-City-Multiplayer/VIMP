@@ -5,6 +5,8 @@ export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat'
 
 export type Mode = typeof MODES[number];
 
+export const MAX_BOTS = 2000;
+
 export interface Options{
     host: string;
     port: number;
@@ -62,7 +64,7 @@ export const optionsFrom = (argv: string[]): Options => {
     const mode = values.mode as Mode;
     if(!MODES.includes(mode)) throw new Error(`--mode must be one of ${MODES.join(', ')}`);
     const count = Number(values.count);
-    if(!Number.isInteger(count) || count < 1 || count > 64) throw new Error('--count must be 1 to 64');
+    if(!Number.isInteger(count) || count < 1 || count > MAX_BOTS) throw new Error(`--count must be 1 to ${MAX_BOTS}`);
     const radius = Number(values.radius);
     if(!Number.isFinite(radius) || radius < 0 || radius > 500) throw new Error('--radius must be 0 to 500');
     const seconds = values.seconds === undefined ? undefined : Number(values.seconds);

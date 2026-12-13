@@ -13,7 +13,7 @@ describe('bot options', () => {
 
     it('refuses bad input', () => {
         expect(() => optionsFrom(['--mode', 'fly'])).toThrow(/--mode/);
-        expect(() => optionsFrom(['--count', '65'])).toThrow(/--count/);
+        expect(() => optionsFrom(['--count', '2001'])).toThrow(/--count/);
         expect(() => optionsFrom(['--at', '1,2'])).toThrow(/--at/);
         expect(() => optionsFrom(['--vehicle', 'car'])).toThrow(/--vehicle/);
         expect(() => optionsFrom(['--name', 'a b'])).toThrow(/--name/);

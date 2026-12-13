@@ -18,6 +18,7 @@ on the VPS next to the server. Stop it with Ctrl+C; the bots say `bye` and leave
 | `drive` | Pairs: one drives a circle, the other rides as passenger | vehicles, shared vehicles, `/tp` to a driver |
 | `follow` | Stay around a player; up to 3 get in their vehicle | shared vehicles from your own car |
 | `chat` | Walk and talk every 15 s | chat, rate limits |
+| `idle` with `--count 2000` | Fill the server | load, the 2000 player cap |
 | `churn` | Leave after 8 to 20 s and come back | join and left lines, reconnects |
 
 Where they gather: `--at=x,y,z` (use `=` when x is negative), else the server's spawn point, else the player named by
@@ -26,5 +27,5 @@ Where they gather: `--at=x,y,z` (use `=` when x is negative), else the server's 
 Models: `--ped <hex>` picks the bots' ped model; the default `0` makes the mod draw them with your own character.
 `--vehicle <hex>` picks the car; without it the bots take the model of any car a real player drives on the server.
 
-Other flags: `--count` (1 to 64), `--radius` (circle size, default 12 m), `--name` (prefix, default `Bot`),
+Other flags: `--count` (1 to 2000; above 16 the joins are not listed one by one), `--radius` (circle size, default 12 m), `--name` (prefix, default `Bot`),
 `--password`, `--seconds` (leave after that long).
