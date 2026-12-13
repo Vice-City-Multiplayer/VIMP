@@ -39,18 +39,27 @@ export default class Swarm{
         this.#center = options.at ?? null;
         this.#vehicle = options.vehicle;
         this.bots = Array.from({ length: options.count }, (_, index) =>
-            new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password));
+            new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password, index === 0 || options.count <= QUIET_ABOVE));
     }
 
     async start(){
+        const failures: string[] = [];
         for(let start = 0; start < this.bots.length; start += JOIN_BATCH){
             await Promise.all(this.bots.slice(start, start + JOIN_BATCH).map(async (bot) => {
-                await bot.join();
+                try{
+                    await bot.join();
+                }catch(error){
+                    failures.push((error as Error).message);
+                    return;
+                }
                 if(this.bots.length <= QUIET_ABOVE) this.#log(`${bot.name} joined as #${bot.id}`);
                 if(this.#options.mode === 'churn') this.#scheduleChurn(bot);
             }));
         }
-        if(this.bots.length > QUIET_ABOVE) this.#log(`${this.bots.length} bots joined`);
+        const joined = this.bots.length - failures.length;
+        if(failures.length > 0) this.#log(`${failures.length} bots could not join, e.g. ${failures[0]}`);
+        if(joined === 0) throw new Error('no bot could join');
+        if(this.bots.length > QUIET_ABOVE) this.#log(`${joined} bots joined`);
         this.#timer = setInterval(() => this.tick(Date.now()), TICK_MS);
     }
 

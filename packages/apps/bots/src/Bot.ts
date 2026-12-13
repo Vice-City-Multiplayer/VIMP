@@ -4,6 +4,7 @@ import dgram from 'node:dgram';
 const HELLO_EVERY_MS = 1000;
 const JOIN_TIMEOUT_MS = 10_000;
 const PING_EVERY_MS = 3000;
+const SNAP_PREFIX = Buffer.from('{"t":"snap"');
 
 export type Log = (line: string) => void;
 
@@ -19,8 +20,10 @@ export default class Bot{
     #log: Log;
     #seq = 0;
     #ping: NodeJS.Timeout | null = null;
+    #watch: boolean;
 
-    constructor(host: string, port: number, name: string, log: Log, password?: string){
+    constructor(host: string, port: number, name: string, log: Log, password?: string, watch = true){
+        this.#watch = watch;
         this.#host = host;
         this.#port = port;
         this.name = name;
@@ -51,6 +54,7 @@ export default class Bot{
                 }
             };
             socket.on('message', (packet) => {
+                if(!this.#watch && this.id !== null && packet.subarray(0, SNAP_PREFIX.length).equals(SNAP_PREFIX)) return;
                 const message = this.#parse(packet);
                 if(!message) return;
                 if(message.t === 'welcome' && this.id === null){
