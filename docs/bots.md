@@ -30,3 +30,23 @@ Models: `--ped <hex>` picks the bots' ped model; the default `0` makes the mod d
 
 Other flags: `--count` (1 to 2000; above 16 the joins are not listed one by one), `--radius` (circle size, default 12 m), `--name` (prefix, default `Bot`),
 `--password`, `--seconds` (leave after that long).
+
+## Realistic movement: record and replay
+
+The built-in modes (`walk`, `run`, `drive`, ...) move bots on flat circles around a point. They know nothing about the
+map: height is constant, so on slopes the ghosts float or sink, they cut through walls and cars, and cars turn on
+the spot. They are good for load, chat and combat tests, not for judging how movement looks.
+
+To get believable movement, record a real route and let the bots replay it. The route comes from real play, so it
+follows the streets, the ground height and the real driving.
+
+```
+pnpm bots --server rodyherrera.com --record route.json --near YourName --seconds 120
+pnpm bots --server rodyherrera.com --replay route.json --count 20
+```
+
+While recording, play normally on that server: run, drive, jump. Stop with Ctrl+C or `--seconds`. Samples are taken
+about every 33 ms and only while you change position, heading or action. On replay every bot plays the whole route in a
+loop, each starting at a different point of it, so they are spread along the route. A recorded ride as a passenger is
+replayed as the driver of its own car. At the end of the loop a bot jumps back to the start, so record a route that ends
+near where it began.

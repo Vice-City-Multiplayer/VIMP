@@ -4,6 +4,11 @@ import { SnapPlayer } from '@vimp/contracts/wire/messages';
 import Bot from '../Bot';
 import Swarm from '../Swarm';
 import { Options } from '../options';
+import Session from '../record';
+import { saveTrace } from '../trace';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const silent = () => undefined;
@@ -100,6 +105,29 @@ describe('bots on a real server', () => {
         await until(() => swarm.bots.some((bot) => bot.kills > 0));
         await until(() => Boolean(watcher.players.size) && [...watcher.players.values()].some((player) => player.hp !== undefined));
     }, 20_000);
+
+    it('records a real player and replays the route with bots', async () => {
+        const session = new Session({ host: '127.0.0.1', port: server.port, near: 'watch' }, silent);
+        await session.start();
+        let x = 0;
+        const driver = setInterval(() => watcher.send({ p: [x += 0.5, 100, 7], h: 270, m: '1', a: 'run', sp: 4 }), 33);
+        await until(() => session.samples > 25, 6000);
+        clearInterval(driver);
+        const trace = session.stop();
+        const path = join(mkdtempSync(join(tmpdir(), 'vimp-bots-')), 'route.json');
+        saveTrace(path, trace);
+
+        const swarm = new Swarm(optionsOf(server.port, { mode: 'replay', replay: path, count: 2 }), silent);
+        swarms.push(swarm);
+        await swarm.start();
+        await until(() => Boolean(seen('Bot1') && seen('Bot2')));
+        const [first, second] = [seen('Bot1')!, seen('Bot2')!];
+        expect(first.p[1]).toBe(100);
+        expect(first.p[2]).toBe(7);
+        expect(first.h).toBe(270);
+        expect(first.p[0]).toBeGreaterThan(0);
+        expect(Math.abs(first.p[0] - second.p[0])).toBeGreaterThan(1);
+    });
 
     it('leaves cleanly', async () => {
         const swarm = new Swarm(optionsOf(server.port, { at: [0, 0, 0] }), silent);

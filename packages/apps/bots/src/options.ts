@@ -1,7 +1,7 @@
 import { DEFAULT_GAME_PORT, Vector } from '@vimp/contracts/wire/messages';
 import { parseArgs } from 'node:util';
 
-export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos', 'fight'] as const;
+export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos', 'fight', 'replay'] as const;
 
 export type Mode = typeof MODES[number];
 
@@ -20,11 +20,15 @@ export interface Options{
     vehicle?: string;
     ped: string;
     seconds?: number;
+    replay?: string;
+    record?: string;
 }
 
 export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos|fight]
             [--near <player>] [--at=x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
-            [--name Bot] [--password <pw>] [--seconds <run time>]`;
+            [--name Bot] [--password <pw>] [--seconds <run time>]
+       bots --server host[:port] --record trace.json [--near <player>] [--seconds <length>]
+       bots --server host[:port] --replay trace.json [--count 5]`;
 
 const vectorOf = (text: string): Vector => {
     const parts = text.split(',').map((part) => Number(part.trim()));
@@ -57,11 +61,13 @@ export const optionsFrom = (argv: string[]): Options => {
             radius: { type: 'string', default: '12' },
             vehicle: { type: 'string' },
             ped: { type: 'string', default: '0' },
-            seconds: { type: 'string' }
+            seconds: { type: 'string' },
+            replay: { type: 'string' },
+            record: { type: 'string' }
         },
         strict: true
     });
-    const mode = values.mode as Mode;
+    const mode = (values.replay === undefined ? values.mode : 'replay') as Mode;
     if(!MODES.includes(mode)) throw new Error(`--mode must be one of ${MODES.join(', ')}`);
     const count = Number(values.count);
     if(!Number.isInteger(count) || count < 1 || count > MAX_BOTS) throw new Error(`--count must be 1 to ${MAX_BOTS}`);
@@ -73,6 +79,8 @@ export const optionsFrom = (argv: string[]): Options => {
     const [host, port] = hostAndPort(values.server);
     return {
         host, port, count, mode, radius, seconds,
+        replay: values.replay,
+        record: values.record,
         name: values.name,
         password: values.password,
         at: values.at === undefined ? undefined : vectorOf(values.at),

@@ -1,5 +1,6 @@
 import { PlayerState, SnapPlayer, Vector } from '@vimp/contracts/wire/messages';
 import Bot, { Log } from './Bot';
+import { durationOf, loadTrace, stateAt, Trace } from './trace';
 import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
 import { Options } from './options';
 
@@ -44,12 +45,17 @@ export default class Swarm{
     #warned = new Set<string>();
     #timer: NodeJS.Timeout | null = null;
     #churn: NodeJS.Timeout[] = [];
+    #trace: Trace | null = null;
 
     constructor(options: Options, log: Log){
         this.#options = options;
         this.#log = log;
         this.#center = options.at ?? null;
         this.#vehicle = options.vehicle;
+        if(options.mode === 'replay'){
+            if(!options.replay) throw new Error('--mode replay needs --replay <trace.json>');
+            this.#trace = loadTrace(options.replay);
+        }
         this.bots = Array.from({ length: options.count }, (_, index) =>
             new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password, index === 0 || options.count <= QUIET_ABOVE));
     }
@@ -124,6 +130,7 @@ export default class Swarm{
     plan(index: number, seconds: number, target: SnapPlayer | null, now: number): Plan{
         const { mode, ped, radius } = this.#options;
         if(mode === 'follow') return { state: this.#follow(index, target) };
+        if(mode === 'replay') return { state: this.#replay(index, seconds) };
         const center = this.#center;
         if(!center){
             this.#warn('center', 'waiting for a spawn point or a player to gather around (or pass --at x,y,z)');
@@ -142,6 +149,15 @@ export default class Swarm{
         if(now - last < CHAT_EVERY_MS) return { state };
         this.#saidAt.set(index, now);
         return { state, say: LINES[Math.floor(Math.random() * LINES.length)] };
+    }
+
+    #replay(index: number, seconds: number): PlayerState | null{
+        const trace = this.#trace;
+        if(!trace) return null;
+        const length = durationOf(trace);
+        const offset = (length * index) / this.bots.length;
+        const state = stateAt(trace, seconds * 1000 + offset);
+        return state && this.#options.ped !== '0' ? { ...state, m: this.#options.ped } : state;
     }
 
     #drive(index: number, center: Vector, seconds: number): PlayerState{
