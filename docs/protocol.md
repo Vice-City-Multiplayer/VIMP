@@ -34,12 +34,19 @@ A state:
 | `pong` | `c`, as the client sent it |
 | `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names` |
 | `chat` | `id`, `name`, `text`: sent to every player, the sender too |
+| `world` | `clock?` (seconds since midnight), `rate` (game seconds per real second, `0` holds the time), `weather?` (a weather type name): right after `welcome` and every 5 s, only when server.json has a `world` |
 
 ## Rules
 
 - A player silent for 10 s is dropped. Each player may send 60 messages a second.
 - States with coordinates outside ±100000, non-hex models or unknown shapes are dropped.
 - Repeated names get a suffix: `Ana`, `ana#2`.
+- `world` comes from server.json, e.g. `"world": { "time": "21:30", "speed": 30, "weather": "RAIN" }`: `time` is
+  `HH:MM` (the clock starts there when the server starts), `speed` is game minutes per real minute (`0` or left out holds
+  the time, `30` is the game's own pace), `weather` is a weather type name (letters, digits, `_`). A missing or `null`
+  `time` or `weather` is left to the game. The plugin applies it every frame while connected, so menus cannot change it,
+  and gives the clock and weather back to the game when the player leaves or the connection drops. A missing `clock` or
+  `weather` is left alone; older plugins ignore the message.
 - A player may chat once every 750 ms; faster lines are dropped. Names and chat with control characters are dropped.
 
 ## Master list (HTTP, Readable)
