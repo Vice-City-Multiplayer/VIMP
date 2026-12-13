@@ -10,6 +10,7 @@ const READY_URL = `${LAUNCHER_URL}api/profile`;
 const READY_TIMEOUT_MS = 30_000;
 const READY_POLL_MS = 250;
 const PROBE_TIMEOUT_MS = 1000;
+const STOP_TIMEOUT_MS = 5000;
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -45,9 +46,22 @@ export default class LauncherRuntime{
         await this.#ready();
     }
 
+    get running(){
+        return this.#child !== null && this.#child.exitCode === null && this.#child.signalCode === null;
+    }
+
     stop(){
-        this.#child?.kill();
+        const child = this.#child;
         this.#child = null;
+        if(child === null || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+        return new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, STOP_TIMEOUT_MS);
+            child.once('exit', () => {
+                clearTimeout(timer);
+                resolve();
+            });
+            child.kill();
+        });
     }
 
     async #ready(){

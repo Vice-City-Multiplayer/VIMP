@@ -63,6 +63,7 @@ ipcMain.on('window:toggle-maximize', () => {
     else window?.maximize();
 });
 ipcMain.on('window:close', () => window?.close());
+ipcMain.on('app:quit', () => app.quit());
 nativeTheme.on('updated', () => window?.setBackgroundColor(backgroundOf()));
 
 if(!app.requestSingleInstanceLock()){
@@ -70,7 +71,11 @@ if(!app.requestSingleInstanceLock()){
 }else{
     app.on('second-instance', focusWindow);
     app.on('window-all-closed', () => app.quit());
-    app.on('before-quit', () => runtime.stop());
+    app.on('before-quit', (event) => {
+        if(!runtime.running) return;
+        event.preventDefault();
+        void runtime.stop().then(() => app.quit());
+    });
     void app.whenReady().then(async () => {
         try{
             await runtime.start();
