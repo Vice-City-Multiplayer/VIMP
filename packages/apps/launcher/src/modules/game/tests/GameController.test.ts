@@ -1,3 +1,4 @@
+import ServerResources from '../services/ServerResources';
 import VodkaInstall from '../services/VodkaInstall';
 import SavedServer from '@/modules/saved/models/SavedServer';
 import { LinkState, PluginState } from '@sixm/contracts/game/domain';
@@ -36,6 +37,7 @@ describe('GameController', () => {
         resetVodka();
         running = false;
         opened = 0;
+        vi.spyOn(ServerResources.prototype, 'resolve').mockResolvedValue({ manifest: { resources: [] }, hash: null });
         vi.spyOn(VodkaInstall.prototype, 'isRunning').mockImplementation(async () => running);
         vi.spyOn(VodkaInstall.prototype, 'open').mockImplementation(() => {
             opened += 1;

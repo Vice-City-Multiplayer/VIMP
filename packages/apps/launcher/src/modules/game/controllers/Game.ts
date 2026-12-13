@@ -1,6 +1,6 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
-import { Body } from '@pollium/readable/http/params';
-import { JoinInput } from '@sixm/contracts/game/domain';
+import { Body, Query } from '@pollium/readable/http/params';
+import { JoinInput, ModsQuery } from '@sixm/contracts/game/domain';
 import { gameRoutes } from '@sixm/contracts/game/routes';
 import GameSession from '../services/GameSession';
 import { gameWatch } from '../services/GameWatch';
@@ -30,6 +30,11 @@ export default class GameController extends BaseController{
     @Route(gameRoutes.install)
     install(){
         return this.#session.install();
+    }
+
+    @Route(gameRoutes.mods)
+    mods(@Query() query: ModsQuery){
+        return this.#session.mods(query);
     }
 
     @Route(gameRoutes.openVodka)

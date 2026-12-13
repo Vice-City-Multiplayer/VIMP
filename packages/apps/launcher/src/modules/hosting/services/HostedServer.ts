@@ -48,7 +48,8 @@ class HostedServer{
             max: settings.max,
             password: settings.password,
             masters: settings.announce ? profile.masters : [],
-            publicHost: ''
+            publicHost: '',
+            resources: ''
         }, (line) => this.#append(line));
         try{
             await server.start();
