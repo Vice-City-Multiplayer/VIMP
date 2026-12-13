@@ -4,13 +4,28 @@ import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { describe, expect, it } from 'vitest';
 
+const PLAYER_NAME = /^[A-Z][a-z]+[A-Z][a-z]+[1-9][0-9]$/;
+
 describe('ProfileController', () => {
     const ctx = useApp();
 
-    it('starts with an empty profile', async () => {
+    it('starts with a generated name', async () => {
         const res = await request(ctx.app, profileRoutes.read);
 
-        expect(res.data()).toEqual({ name: '', vodkaDir: null, nametags: true, masters: [DEFAULT_MASTER] });
+        expect(res.data()).toEqual({ name: expect.stringMatching(PLAYER_NAME), vodkaDir: null, nametags: true, masters: [DEFAULT_MASTER] });
+    });
+
+    it('keeps the generated name between reads', async () => {
+        const first = await request(ctx.app, profileRoutes.read);
+        const second = await request(ctx.app, profileRoutes.read);
+
+        expect(second.data().name).toBe(first.data().name);
+    });
+
+    it('generates a name again when it is cleared', async () => {
+        const res = await request(ctx.app, profileRoutes.update, { body: { name: '   ' } });
+
+        expect(res.data().name).toMatch(PLAYER_NAME);
     });
 
     it('keeps what changes and trims the name', async () => {

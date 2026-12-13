@@ -28,7 +28,6 @@ export default class GameSession{
 
     async join({ address, password }: JoinInput): Promise<Joined>{
         const profile = await this.#profiles.read();
-        if(profile.name === '') throw GameErrors.NameMissing();
         const vodkaDir = this.#install.require(profile.vodkaDir);
         const running = await this.#install.isRunning();
         if(this.#install.pluginState(vodkaDir) !== PluginState.Current) await this.#installClosed(vodkaDir, running);

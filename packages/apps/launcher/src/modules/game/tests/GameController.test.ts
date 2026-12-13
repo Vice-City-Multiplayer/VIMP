@@ -46,10 +46,10 @@ describe('GameController', () => {
         vi.restoreAllMocks();
     });
 
-    it('asks for a nickname before joining', async () => {
-        const res = await request(ctx.app, gameRoutes.join, { body: { address: '10.0.0.2:7788', password: null } });
+    it('joins under the generated name when none was picked', async () => {
+        await request(ctx.app, gameRoutes.join, { body: { address: '10.0.0.2:7788', password: null } });
 
-        expectError(res, 409, 'Game::NameMissing');
+        expect(readConnect()?.name).toMatch(/^[A-Z][a-z]+[A-Z][a-z]+[1-9][0-9]$/);
     });
 
     it('installs the plugin, points the mod at the server and opens VODKA', async () => {
