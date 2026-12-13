@@ -1,0 +1,16 @@
+SixM
+Copyright 2026 Rodolfo Herrera Hernandez (https://github.com/rodyherrera)
+
+SixM was created by Rodolfo Herrera Hernandez.
+Original project: https://github.com/rodyherrera/SixM
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Under section 4(d) of that license, any fork, modified version or redistribution
+must keep this NOTICE file and show the attribution above (the author's name and
+a link to the original project) in its documentation, and in its user interface
+wherever such third-party notices normally appear (for example an About screen).
+
+Third-party software shipped with SixM:
+- ViceHook and Kerosene, by ACDevkit, MIT License
+  (https://github.com/ACDevkit/Kerosene); their license files are kept next to
+  the files in the vicehook folder.
