@@ -21,7 +21,7 @@ Invoke-Step 'launcher' { pnpm --filter @vodka-mp/launcher build }
 Invoke-Step 'server' { pnpm --filter @vodka-mp/server build }
 
 if(Test-Path $out){ Remove-Item -Recurse -Force $out }
-Invoke-Step 'launcher runtime' { pnpm --filter @vodka-mp/launcher deploy --prod --legacy "$out\app" }
+Invoke-Step 'launcher runtime' { pnpm --filter @vodka-mp/launcher deploy --prod --legacy --config.node-linker=hoisted "$out\app" }
 Pop-Location
 
 New-Item -ItemType Directory -Force "$out\node", "$out\mod", "$out\server" | Out-Null
