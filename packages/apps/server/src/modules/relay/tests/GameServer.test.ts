@@ -177,6 +177,9 @@ describe('GameServer', () => {
 
         browser.send({ t: 'info', n: 7 });
 
-        expect(await browser.next('info')).toMatchObject({ n: 7, name: 'Test', players: 1, max: MAX_PLAYERS, pw: true, names: ['Ana'] });
+        const info = await browser.next('info');
+
+        expect(info).toMatchObject({ n: 7, name: 'Test', players: 1, max: MAX_PLAYERS, pw: true, names: ['Ana'] });
+        expect(info).not.toHaveProperty('res');
     });
 });

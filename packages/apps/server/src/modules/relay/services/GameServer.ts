@@ -85,7 +85,7 @@ export default class GameServer{
             proto: PROTOCOL_VERSION,
             pw: this.#settings.password !== '',
             names: this.names,
-            res: this.#resources.count
+            ...(this.#resources.count > 0 ? { res: this.#resources.count } : {})
         };
     }
 
