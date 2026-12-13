@@ -28,7 +28,8 @@ export default class Roster{
             seenAt: now,
             lastSeq: 0,
             state: null,
-            tokens: 0
+            tokens: 0,
+            chattedAt: 0
         };
         this.#players.set(key, player);
         return player;
