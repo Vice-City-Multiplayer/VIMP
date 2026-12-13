@@ -12,6 +12,7 @@ mod interp;
 mod layout;
 mod motion;
 mod nat;
+mod perf;
 mod net;
 mod proto;
 mod roster;
