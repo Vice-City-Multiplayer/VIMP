@@ -1,9 +1,11 @@
 import MasterLists from './MasterLists';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
+import { config } from '@/shared/config';
 import { Browse, BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
 import { SavedServer } from '@sixm/contracts/saved/domain';
 import { DEFAULT_GAME_PORT } from '@sixm/contracts/wire/messages';
+import { isOlderThan } from '@sixm/contracts/wire/version';
 import { parseAddress } from '@sixm/udp/address';
 import { discoverLan, queryServer, ServerProbe } from '@sixm/udp/query';
 
@@ -26,6 +28,9 @@ const rowOf = (address: string, probe: ServerProbe | undefined, saved: SavedServ
     version: probe?.info.ver ?? null,
     locked: probe?.info.pw ?? false,
     names: probe?.info.names ?? [],
+    mods: probe?.info.res ?? 0,
+    needs: probe?.info.need ?? null,
+    outdated: probe?.info.need !== undefined && isOlderThan(config.version, probe.info.need),
     favorite: saved?.favorite ?? false,
     joinedAt: saved?.joinedAt ?? null
 });

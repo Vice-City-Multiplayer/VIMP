@@ -21,6 +21,9 @@ export interface ServerRow{
     version: string | null;
     locked: boolean;
     names: string[];
+    mods: number;
+    needs: string | null;
+    outdated: boolean;
     favorite: boolean;
     joinedAt: string | null;
 }

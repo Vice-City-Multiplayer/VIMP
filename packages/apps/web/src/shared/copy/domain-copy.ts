@@ -8,7 +8,8 @@ export const gameCopy = copyFor(GameErrors, {
     GameRunning: 'Close the game once to install the mod, then join again.',
     ModsNeedConsent: 'This server installs mods. Accept them to join.',
     CloseGameForMods: 'This server uses other mods. Close the game, then join again.',
-    ModsUnavailable: 'Could not download this server\'s mods. Try again later.'
+    ModsUnavailable: 'Could not download this server\'s mods. Try again later.',
+    UpdateSixM: 'This server needs a newer SixM. Update SixM, then join again.'
 });
 
 export const hostingCopy = copyFor(HostingErrors, {

@@ -25,6 +25,7 @@ export interface ServerFile{
 export interface ResolvedMods{
     manifest: ResourceManifest;
     hash: string | null;
+    need: string | null;
 }
 
 const cacheDir = () => join(dataDir, 'resources');
@@ -68,14 +69,14 @@ const fileUrl = (address: string, name: string, path: string) =>
 
 export default class ServerResources{
     async resolve(address: string): Promise<ResolvedMods>{
-        const manifest = await fetchManifest(address);
+        const [manifest, probe] = await Promise.all([fetchManifest(address), queryServer(parseAddress(address))]);
+        const need = probe?.info.need ?? null;
         if(manifest === null){
-            const probe = await queryServer(parseAddress(address));
             if((probe?.info.res ?? 0) > 0) throw GameErrors.ModsUnavailable(address);
-            return { manifest: { resources: [] }, hash: null };
+            return { manifest: { resources: [] }, hash: null, need };
         }
         if(!isUsable(manifest) || sizeOf(manifest) > MAX_RESOURCE_BYTES) throw GameErrors.ModsUnavailable(address);
-        return { manifest, hash: hashOf(manifest) };
+        return { manifest, hash: hashOf(manifest), need };
     }
 
     describe(resolved: ResolvedMods, accepted: boolean): ServerMods{

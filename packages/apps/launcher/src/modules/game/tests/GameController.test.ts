@@ -37,7 +37,7 @@ describe('GameController', () => {
         resetVodka();
         running = false;
         opened = 0;
-        vi.spyOn(ServerResources.prototype, 'resolve').mockResolvedValue({ manifest: { resources: [] }, hash: null });
+        vi.spyOn(ServerResources.prototype, 'resolve').mockResolvedValue({ manifest: { resources: [] }, hash: null, need: null });
         vi.spyOn(VodkaInstall.prototype, 'isRunning').mockImplementation(async () => running);
         vi.spyOn(VodkaInstall.prototype, 'open').mockImplementation(() => {
             opened += 1;

@@ -17,6 +17,7 @@ describe('server mods', () => {
     const modded = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, name: 'Modded', resources }, silent);
     const plain = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, name: 'Plain', resources: '' }, silent);
     const moddedAddress = () => `127.0.0.1:${modded.port}`;
+    const newer = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, name: 'Newer', resources: '', need: '99.0.0' }, silent);
     const plainAddress = () => `127.0.0.1:${plain.port}`;
     let running = false;
 
@@ -27,11 +28,13 @@ describe('server mods', () => {
         writeFileSync(join(resources, 'Weather', 'Weather', 'config.ini'), 'rain=1');
         await modded.start();
         await plain.start();
+        await newer.start();
     });
 
     afterAll(async () => {
         await modded.stop();
         await plain.stop();
+        await newer.stop();
     });
 
     beforeEach(() => {
@@ -52,6 +55,13 @@ describe('server mods', () => {
         const res = await request(ctx.app, gameRoutes.mods, { query: { address: moddedAddress() } });
 
         expect(res.data()).toMatchObject({ mods: [{ name: 'Weather', version: '1.2.0', files: 2, size: 20 }], size: 20, accepted: false, hash: expect.any(String) });
+    });
+
+    it('refuses a server that needs a newer SixM and asks to update', async () => {
+        const res = await join_(`127.0.0.1:${newer.port}`);
+
+        expectError(res, 426, 'Game::UpdateSixM:99.0.0');
+        expect(VodkaInstall.prototype.open).not.toHaveBeenCalled();
     });
 
     it('asks before installing a server\'s mods', async () => {

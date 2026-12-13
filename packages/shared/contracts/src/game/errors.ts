@@ -8,6 +8,7 @@ export const GameErrors = defineErrors({
         GameRunning: 409,
         ModsNeedConsent: 409,
         CloseGameForMods: 409,
-        ModsUnavailable: 502
+        ModsUnavailable: 502,
+        UpdateSixM: 426
     }
 });
