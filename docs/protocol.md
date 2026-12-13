@@ -17,11 +17,20 @@ JSON in UDP datagrams, default port 7788. Every message has a `t` (type). The so
 A state:
 
 ```json
-{ "p": [x, y, z], "h": 90.0, "m": "<ped model, hex>",
-  "veh": { "m": "<vehicle model, hex>", "p": [x, y, z], "r": [pitch, roll, yaw] } }
+{ "p": [x, y, z], "h": 90.0, "m": "<ped model, hex>", "a": "run", "sp": 4.2,
+  "veh": { "m": "<vehicle model, hex>", "p": [x, y, z], "r": [pitch, roll, yaw], "o": 3, "s": 0 } }
 ```
 
-`veh` is left out on foot.
+`veh` is left out on foot. Every field below is optional; clients and servers without them keep working.
+
+- `a`: on foot, what the player is doing: `idle`, `walk`, `run`, `sprint`, `jump`, `fall`, `swim` or `climb`.
+  Ghosts with an `a` are walked by the game toward their position and only teleported past 3 m; without it they are
+  placed every frame.
+- `sp`: on foot, the player's speed in m/s (0–1000).
+- `veh.s`: the seat, `-1` for the driver, `0` and up for passengers (at most 15).
+- `veh.o`: the id of the player whose ghost vehicle the player sits in as a passenger. Other clients put this player
+  into that player's vehicle at seat `s` instead of spawning a car; when `o` is the receiver's own id, into the
+  receiver's vehicle.
 
 ## Server → client
 
@@ -39,7 +48,8 @@ A state:
 ## Rules
 
 - A player silent for 10 s is dropped. Each player may send 60 messages a second.
-- States with coordinates outside ±100000, non-hex models or unknown shapes are dropped.
+- States with coordinates outside ±100000, non-hex models, an unknown `a`, a seat outside −1–15 or unknown shapes are
+  dropped.
 - Repeated names get a suffix: `Ana`, `ana#2`.
 - `world` comes from server.json, e.g. `"world": { "time": "21:30", "speed": 30, "weather": "RAIN" }`: `time` is
   `HH:MM` (the clock starts there when the server starts), `speed` is game minutes per real minute (`0` or left out holds

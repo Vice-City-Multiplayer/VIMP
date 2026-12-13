@@ -13,6 +13,7 @@ src/game.rs     the tick: files, local state, network, ghosts, name tags
 src/net.rs      non-blocking UDP: hello until welcomed, pings, loss after 10 s
 src/proto.rs    the wire messages (same as packages/shared/contracts/src/wire/messages.ts)
 src/interp.rs   snapshots drawn 140 ms in the past, blended, snapped past 25 m
+src/motion.rs   pure movement and seat logic: action from the ped's flags, move blend ratios, ghost steps, owners
 src/cfg.rs      connect.json in, status.json and SixM.log out
 ```
 
@@ -29,4 +30,4 @@ src/cfg.rs      connect.json in, status.json and SixM.log out
 
 - No threads, no blocking calls on the fiber except resolving the server name once per join.
 - A ghost spawns at most one entity per tick.
-- `cargo test` covers the protocol, interpolation and the files; the natives are only exercised in the game.
+- `cargo test` covers the protocol, interpolation, movement and seat logic and the files; the natives are only exercised in the game.
