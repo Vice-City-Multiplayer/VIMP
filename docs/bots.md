@@ -4,7 +4,7 @@
 mod without other people. In game they look like real players: nametags, minimap blips and the Shift list.
 
 ```
-pnpm bots --server rodyherrera.com --count 5 --mode walk --near YourName
+pnpm bots --server play.example.com --count 5 --mode walk --near YourName
 node packages/apps/bots/dist/bots.js --server 127.0.0.1:7788 --mode drive --at=-1034,22,14 --seconds 120
 ```
 
@@ -41,8 +41,8 @@ To get believable movement, record a real route and let the bots replay it. The 
 follows the streets, the ground height and the real driving.
 
 ```
-pnpm bots --server rodyherrera.com --record route.json --near YourName --seconds 120
-pnpm bots --server rodyherrera.com --replay route.json --count 20
+pnpm bots --server play.example.com --record route.json --near YourName --seconds 120
+pnpm bots --server play.example.com --replay route.json --count 20
 ```
 
 While recording, play normally on that server: run, drive, jump. Stop with Ctrl+C or `--seconds`. Samples are taken
