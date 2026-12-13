@@ -59,4 +59,8 @@ export const filterServers = (servers: ServerRow[], view: ServerView, search: st
     return servers.filter((server) => inView(server, view) && matches(server, needle));
 };
 
+export const modsOf = (server: ServerRow) => server.online && server.mods > 0 ? String(server.mods) : '–';
+
+export const outdatedCount = (servers: ServerRow[]) => servers.filter((server) => server.outdated).length;
+
 export const playersOf = (server: ServerRow) => server.online && server.players !== null ? `${server.players}/${server.max ?? '?'}` : '–';

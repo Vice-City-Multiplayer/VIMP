@@ -1,9 +1,9 @@
 import FavoriteButton from '@/modules/browse/components/FavoriteButton';
-import { isFull, pingTone, playersOf } from '@/modules/browse/utils/servers';
+import { isFull, modsOf, pingTone, playersOf } from '@/modules/browse/utils/servers';
 import { ServerRow } from '@sixm/contracts/browse/domain';
-import { Lock } from 'lucide-react';
+import { CircleArrowUp, Lock } from 'lucide-react';
 
-export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)_4rem_4rem_1.75rem] items-center gap-4';
+export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)_3rem_4rem_4rem_1.75rem] items-center gap-4';
 
 interface ServerRowLineProps{
     server: ServerRow;
@@ -28,8 +28,10 @@ const ServerRowLine = ({ server, index, isFocused, isOpen, onOpen, onFocus, onJo
         <span role='gridcell' className='flex min-w-0 items-center gap-2'>
             <span className='min-w-0 shrink-0 truncate text-[13px] text-foreground sm:max-w-[18rem]'>{server.name}</span>
             {server.locked ? <Lock className='size-[11px] shrink-0 text-faint' aria-label='Needs a password' /> : null}
+            {server.outdated ? <CircleArrowUp className='size-[11px] shrink-0 text-ping-fair' aria-label={`Needs SixM ${server.needs ?? ''}`} /> : null}
             <span className='hidden min-w-0 truncate text-[13px] text-faint md:inline'>{server.online ? server.desc : 'Not answering'}</span>
         </span>
+        <span role='gridcell' className='text-right text-[13px] tabular-nums text-foreground/85'>{modsOf(server)}</span>
         <span role='gridcell' className={`text-right text-[13px] tabular-nums ${isFull(server) ? 'text-muted' : 'text-foreground/85'}`}>{playersOf(server)}</span>
         <span role='gridcell' className={`text-right text-[13px] tabular-nums ${pingTone(server.pingMs)}`}>{server.pingMs === null ? '–' : `${server.pingMs} ms`}</span>
         <span
