@@ -5,5 +5,5 @@
   "port": 7788,
   "max": 16,
   "password": "",
-  "masters": []
+  "masters": ["http://rodyherrera.com:20038"]
 }
