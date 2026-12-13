@@ -1,0 +1,17 @@
+---
+title: Testing
+description: What each package tests and how to run it.
+---
+
+| Package | Runner | Covers |
+|---|---|---|
+| `server`, `master`, `launcher`, `udp` | Vitest | Controllers, services, the relay, voting, snapshots, world, settings. |
+| `mod` | `cargo test` | The protocol, interpolation, movement and seat logic and the files. The natives only run in the game. |
+| `web`, `landing`, `docs` | `typecheck` and `lint` | Types and lint; `vite build` or `next build` for the build. |
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test
+cd packages/apps/server && npx vitest run
+```
+
+Tests run against a real server and a real database through each app's `tests/harness.ts`. Use [test bots](/docs/host/bots) to try the server and the plugin without other people.
