@@ -17,6 +17,13 @@ export type WeatherName = string & tags.Pattern<'^[A-Za-z0-9_]{1,32}$'>;
 export type Speed = number & tags.Minimum<0> & tags.Maximum<1000>;
 export type Seat = number & tags.Type<'int32'> & tags.Minimum<-1> & tags.Maximum<15>;
 export type MoveAction = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'swim' | 'climb';
+export type WeaponKey = ModelKey;
+export type Health = number & tags.Minimum<0> & tags.Maximum<1000>;
+export type Damage = number & tags.Minimum<0> & tags.Maximum<1000>;
+export type UiId = string & tags.Pattern<'^[A-Za-z0-9_.:-]{1,64}$'>;
+export type Rgba = string & tags.Pattern<'^[0-9a-fA-F]{8}$'>;
+export type ScreenUnit = number & tags.Minimum<0> & tags.Maximum<1>;
+export type UiText = string & tags.MaxLength<240>;
 export type ChatText = string & tags.MinLength<1> & tags.MaxLength<120> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 
 export interface VehicleState{
@@ -39,6 +46,12 @@ export interface PlayerState{
     veh?: VehicleState | null;
     a?: MoveAction;
     sp?: Speed;
+    hp?: Health;
+    ar?: Health;
+    w?: WeaponKey;
+    dead?: boolean;
+    aim?: Vector;
+    fire?: boolean;
 }
 
 export interface HelloMessage{
@@ -73,7 +86,28 @@ export interface ChatRequest{
     text: ChatText;
 }
 
-export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest;
+export interface HitRequest{
+    t: 'hit';
+    id: Counter;
+    w: WeaponKey;
+    dmg: Damage;
+    head?: boolean;
+}
+
+export interface DeathReport{
+    t: 'dead';
+    by?: Counter;
+    w?: WeaponKey;
+}
+
+export interface UiEventRequest{
+    t: 'uie';
+    id: UiId;
+    item?: number & tags.Type<'uint32'> & tags.Maximum<63>;
+    closed?: boolean;
+}
+
+export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest | HitRequest | DeathReport | UiEventRequest;
 
 export interface SnapPlayer extends PlayerState{
     id: number;
@@ -149,4 +183,46 @@ export interface InfoMessage{
     need?: SixmVersion;
 }
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage;
+export interface DamageMessage{
+    t: 'dmg';
+    by: number;
+    w: WeaponKey;
+    dmg: Damage;
+    head?: boolean;
+}
+
+export interface KillMessage{
+    t: 'kill';
+    id: number;
+    by?: number;
+    w?: WeaponKey;
+}
+
+export type PlayerAction =
+    | { a: 'notify'; text: UiText }
+    | { a: 'tp'; p: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
+    | { a: 'health'; hp?: Health; ar?: Health }
+    | { a: 'weapon'; w: WeaponKey; ammo: number & tags.Type<'uint32'> & tags.Maximum<9999>; equip?: boolean }
+    | { a: 'strip' }
+    | { a: 'freeze'; on: boolean }
+    | { a: 'vehicle'; m: ModelKey; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
+    | { a: 'revive'; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
+    | { a: 'kill' };
+
+export type ActionMessage = { t: 'act' } & PlayerAction;
+
+export type UiAlign = 'l' | 'c' | 'r';
+
+export type UiElement =
+    | { k: 'text'; x: ScreenUnit; y: ScreenUnit; text: UiText; size?: number & tags.Minimum<0.005> & tags.Maximum<0.1>; color?: Rgba; align?: UiAlign }
+    | { k: 'rect'; x: ScreenUnit; y: ScreenUnit; w: ScreenUnit; h: ScreenUnit; color: Rgba }
+    | { k: 'bar'; x: ScreenUnit; y: ScreenUnit; w: ScreenUnit; h: ScreenUnit; v: ScreenUnit; color?: Rgba; back?: Rgba }
+    | { k: 'menu'; title: UiText; items: (string & tags.MaxLength<80>)[] & tags.MinItems<1> & tags.MaxItems<20>; sel?: number & tags.Type<'uint32'> & tags.Maximum<19> }
+    | { k: 'toast'; text: UiText; ms?: number & tags.Type<'uint32'> & tags.Minimum<500> & tags.Maximum<30000>; color?: Rgba };
+
+export type UiMessage =
+    | { t: 'ui'; op: 'set'; id: UiId; el: UiElement }
+    | { t: 'ui'; op: 'del'; id: UiId }
+    | { t: 'ui'; op: 'clear' };
+
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | DamageMessage | KillMessage | ActionMessage | UiMessage;

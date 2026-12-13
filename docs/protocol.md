@@ -115,3 +115,24 @@ Snapshots stay within about 2000 datagrams per tick (30 000 a second). With more
 fewer others (24 at 500, 12 at 1000), and past 1000 players each gets them every other tick (7.5 Hz). Above 100
 players the server stops sending `join` and `left` to everyone. Measured on the 8-core VPS: 2000 bots in one spot
 for 30 s with no timeouts, the server using one full core.
+
+## Combat, actions and UI (0.9, in progress)
+
+New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`,
+`aim` (the point the player aims at, while aiming) and `fire` (fired since the last state).
+
+| Client sends | Meaning |
+| --- | --- |
+| `hit` `{ id, w, dmg, head? }` | My game saw my shot or blow hurt player `id`'s ghost. The server checks it and forwards it. |
+| `dead` `{ by?, w? }` | I died, killed by player `by` with weapon `w` if known. |
+| `uie` `{ id, item?, closed? }` | The player picked `item` in UI menu `id`, or closed it. |
+
+| Server sends | Meaning |
+| --- | --- |
+| `dmg` `{ by, w, dmg, head? }` | To the victim: apply this damage in your game. |
+| `kill` `{ id, by?, w? }` | To everyone: player `id` died. |
+| `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `revive`, `kill`. Server scripts send these. |
+| `ui` `{ op: 'set', id, el }`, `{ op: 'del', id }`, `{ op: 'clear' }` | Show, replace or remove a script UI element: `text`, `rect`, `bar`, `menu` or `toast`. Coordinates are fractions of the screen; colours are `RRGGBBAA` hex. |
+
+The types live in `packages/shared/contracts/src/wire/messages.ts`. Clients ignore what they don't know, so old mods
+keep working on new servers.
