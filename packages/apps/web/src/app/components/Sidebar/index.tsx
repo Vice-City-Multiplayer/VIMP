@@ -37,13 +37,7 @@ const Group = ({ group }: { group: PlaceGroup }) => {
 };
 
 const Sidebar = () => (
-    <aside className='flex w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 pt-2'>
-        <div className='flex h-8 items-center gap-2 px-1.5'>
-            <span aria-hidden='true' className='grid size-5 place-items-center rounded-[5px] bg-foreground text-[11px] font-semibold text-panel'>6</span>
-            <span className='text-[13px] font-medium'>SixM</span>
-            <span className='text-[12px] text-faint'>for VODKA</span>
-        </div>
-
+    <aside className='flex w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 pt-3'>
         <nav aria-label='SixM' className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
             <Group group={playPlaces} />
             <Group group={hostPlaces} />
