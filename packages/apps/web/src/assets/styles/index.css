@@ -1,0 +1,46 @@
+@import "@heroui/styles";
+
+@theme inline {
+    --color-canvas: var(--canvas);
+    --color-ember: var(--ember);
+}
+
+@theme static {
+    --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-page: 240ms;
+}
+
+:root,
+.dark,
+[data-theme="dark"] {
+    --canvas: #0d0b12;
+    --background: #0d0b12;
+    --ember: #ff6a1a;
+    --accent: #ff6a1a;
+    --accent-foreground: #ffffff;
+}
+
+html {
+    background-color: var(--canvas);
+}
+
+@keyframes enter-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-enter {
+    animation: enter-rise var(--duration-page) var(--ease-emphasized) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-enter {
+        animation: none;
+    }
+}
