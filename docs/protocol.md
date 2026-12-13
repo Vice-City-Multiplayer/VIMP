@@ -107,7 +107,7 @@ leaves; `mods\VIMP\mods-state.json` records what moved.
 ## Player limits and interest
 
 A server takes up to 2000 players (`max` in `server.json`). Each player gets the 32 nearest others in every snapshot
-(15 Hz) and the next 32 every third one (5 Hz), found on a 200 m grid up to about 1 km away; who is nearest is
+(15 Hz) and the next 32 every third one (5 Hz), found on a 200 m grid up to about 1 km away (on servers with up to 500 players with a position, everyone is sent however far away, so a distant player still shows on your map and `/tp` finds them); who is nearest is
 refreshed every 5 ticks. Players further away are not sent, so a client never draws more than 64 others. `info`
 lists the first 64 names; `players` is the full count.
 

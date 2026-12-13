@@ -7,6 +7,7 @@ export const FAR_PLAYERS = 32;
 export const FAR_EVERY_TICKS = 3;
 export const CELL_METERS = 200;
 export const SEARCH_CELLS = 5;
+export const FULL_SCAN_UP_TO = 500;
 export const PACKETS_PER_TICK = 2000;
 const MIN_PACKETS = 2;
 
@@ -48,6 +49,9 @@ export class Interest{
             if(found.length >= wanted && ring >= 1) break;
         }
         const distance = (player: Placed) => (player.state.p[0] - x) ** 2 + (player.state.p[1] - y) ** 2;
+        if(found.length < wanted && this.#placed.length <= FULL_SCAN_UP_TO){
+            return this.#placed.filter((player) => player.id !== recipient.id).sort((a, b) => distance(a) - distance(b)).slice(0, wanted);
+        }
         return found.sort((a, b) => distance(a) - distance(b)).slice(0, wanted);
     }
 }

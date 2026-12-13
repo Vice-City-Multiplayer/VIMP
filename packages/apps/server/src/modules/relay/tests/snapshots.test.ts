@@ -14,7 +14,7 @@ describe('snapshot interest', () => {
     it('sends the nearest players first and never the recipient', () => {
         const players = [at(1, 0, 0), at(2, 50, 0), at(3, 10, 0), at(4, 5000, 0)];
 
-        expect(idsOf(snapshotsFor(players[0], players, 1))).toEqual([3, 2]);
+        expect(idsOf(snapshotsFor(players[0], players, 1))).toEqual([3, 2, 4]);
     });
 
     it('sends the nearest every tick and the next ring every few ticks', () => {
@@ -36,6 +36,13 @@ describe('snapshot interest', () => {
         const players = [at(1, CELL_METERS - 1, 0), at(2, CELL_METERS + 1, 0), at(3, -1, -1)];
 
         expect(new Interest(players).nearest(players[0], 5).map((player) => player.id)).toEqual([2, 3]);
+    });
+
+    it('sends everyone on a small server, however far away they are', () => {
+        const players = [at(1, 0, 0), at(2, 7000, 1400), at(3, -3000, -6000)];
+
+        expect(idsOf(snapshotsFor(players[0], players, 1))).toEqual([3, 2]);
+        expect(new Snapshots().plan(players, 1)[0][1].flatMap((packet) => JSON.parse(packet).pl.map((player: { id: number }) => player.id))).toEqual([3, 2]);
     });
 
     it('still sends some players to a recipient without a position', () => {
