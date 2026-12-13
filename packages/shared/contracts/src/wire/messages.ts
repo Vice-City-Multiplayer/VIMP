@@ -10,6 +10,9 @@ export type Vector = [Coordinate, Coordinate, Coordinate];
 export type ModelKey = string & tags.Pattern<'^[0-9a-fA-F]{1,16}$'>;
 export type Nickname = string & tags.MinLength<1> & tags.MaxLength<24> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 export type Counter = number & tags.Type<'uint32'>;
+export type ClockTime = string & tags.Pattern<'^([01][0-9]|2[0-3]):[0-5][0-9]$'>;
+export type ClockSpeed = number & tags.Minimum<0> & tags.Maximum<3600>;
+export type WeatherName = string & tags.Pattern<'^[A-Za-z0-9_]{1,32}$'>;
 export type ChatText = string & tags.MinLength<1> & tags.MaxLength<120> & tags.Pattern<'^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$'>;
 
 export interface VehicleState{
@@ -111,6 +114,13 @@ export interface ChatMessage{
     text: string;
 }
 
+export interface WorldMessage{
+    t: 'world';
+    clock?: number & tags.Minimum<0> & tags.ExclusiveMaximum<86400>;
+    rate: ClockSpeed;
+    weather?: WeatherName;
+}
+
 export interface InfoMessage{
     t: 'info';
     n?: number;
@@ -125,4 +135,4 @@ export interface InfoMessage{
     res?: number & tags.Type<'uint32'>;
 }
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage;
