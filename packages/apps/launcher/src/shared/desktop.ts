@@ -20,7 +20,7 @@ class Desktop{
         const [command, args] = edge === undefined
             ? ['cmd', ['/c', 'start', '', url]]
             : [edge, [`--app=${url}`, `--window-size=${WINDOW_SIZE}`]];
-        spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+        spawn(command, args, { detached: true, stdio: 'ignore' }).unref();
     }
 
     windowOpened(){
