@@ -1,0 +1,132 @@
+import { ClientMessage, PlayerState, ServerMessage, SnapPlayer, SpawnPoint } from '@sixm/contracts/wire/messages';
+import dgram from 'node:dgram';
+
+const HELLO_EVERY_MS = 1000;
+const JOIN_TIMEOUT_MS = 10_000;
+const PING_EVERY_MS = 3000;
+
+export type Log = (line: string) => void;
+
+export default class Bot{
+    readonly name: string;
+    id: number | null = null;
+    spawn: SpawnPoint | null = null;
+    players = new Map<number, SnapPlayer>();
+    #socket: dgram.Socket | null = null;
+    #host: string;
+    #port: number;
+    #password?: string;
+    #log: Log;
+    #seq = 0;
+    #ping: NodeJS.Timeout | null = null;
+
+    constructor(host: string, port: number, name: string, log: Log, password?: string){
+        this.#host = host;
+        this.#port = port;
+        this.name = name;
+        this.#log = log;
+        this.#password = password;
+    }
+
+    get online(){
+        return this.id !== null && this.#socket !== null;
+    }
+
+    join(){
+        this.close();
+        const socket = dgram.createSocket('udp4');
+        this.#socket = socket;
+        return new Promise<void>((resolve, reject) => {
+            const hello: ClientMessage = { t: 'hello', v: 1, name: this.name, ...(this.#password ? { pw: this.#password } : {}) };
+            const retry = setInterval(() => this.#send(hello), HELLO_EVERY_MS);
+            const timeout = setTimeout(() => finish(new Error(`${this.name}: no answer from ${this.#host}:${this.#port}`)), JOIN_TIMEOUT_MS);
+            const finish = (error?: Error) => {
+                clearInterval(retry);
+                clearTimeout(timeout);
+                if(error){
+                    this.close();
+                    reject(error);
+                }else{
+                    resolve();
+                }
+            };
+            socket.on('message', (packet) => {
+                const message = this.#parse(packet);
+                if(!message) return;
+                if(message.t === 'welcome' && this.id === null){
+                    this.id = message.id;
+                    this.spawn = message.spawn ?? null;
+                    this.#ping = setInterval(() => this.#send({ t: 'ping', c: Date.now() }), PING_EVERY_MS);
+                    finish();
+                    return;
+                }
+                if(message.t === 'deny'){
+                    this.#log(`${this.name}: refused: ${message.reason}`);
+                    finish(new Error(`${this.name}: ${message.reason}`));
+                    return;
+                }
+                this.#receive(message);
+            });
+            socket.on('error', (error) => finish(error));
+            this.#send(hello);
+        });
+    }
+
+    send(state: PlayerState){
+        if(!this.online) return;
+        this.#seq = (this.#seq + 1) >>> 0;
+        this.#send({ t: 'st', s: this.#seq, st: state });
+    }
+
+    say(text: string){
+        if(this.online) this.#send({ t: 'chat', text });
+    }
+
+    leave(){
+        const socket = this.#socket;
+        this.#socket = null;
+        this.close();
+        socket?.send(JSON.stringify({ t: 'bye' } satisfies ClientMessage), this.#port, this.#host, () => socket.close());
+    }
+
+    close(){
+        if(this.#ping) clearInterval(this.#ping);
+        this.#ping = null;
+        this.#socket?.close();
+        this.#socket = null;
+        this.id = null;
+        this.players.clear();
+    }
+
+    #receive(message: ServerMessage){
+        switch(message.t){
+            case 'snap':
+                for(const player of message.pl) if(player.id !== this.id) this.players.set(player.id, player);
+                break;
+            case 'left':
+                this.players.delete(message.id);
+                break;
+            case 'chat':
+                if(message.id !== this.id) this.#log(`[chat] ${message.name}: ${message.text}`);
+                break;
+            case 'sys':
+                this.#log(`[${this.name}] ${message.text}`);
+                break;
+            default:
+                break;
+        }
+    }
+
+    #parse(packet: Buffer): ServerMessage | null{
+        try{
+            const parsed = JSON.parse(packet.toString('utf8')) as ServerMessage;
+            return typeof parsed === 'object' && parsed !== null && typeof parsed.t === 'string' ? parsed : null;
+        }catch{
+            return null;
+        }
+    }
+
+    #send(message: ClientMessage){
+        this.#socket?.send(JSON.stringify(message), this.#port, this.#host);
+    }
+}

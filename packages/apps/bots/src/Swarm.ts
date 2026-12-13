@@ -1,0 +1,170 @@
+import { PlayerState, SnapPlayer, Vector } from '@sixm/contracts/wire/messages';
+import Bot, { Log } from './Bot';
+import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
+import { Options } from './options';
+
+export const TICK_MS = 66;
+const LANE_GAP = 6;
+const FOLLOW_GAP = 2.5;
+const PASSENGER_SEATS = 3;
+const CHAT_EVERY_MS = 15_000;
+const CHURN_STAY_MS = [8000, 20_000] as const;
+const CHURN_AWAY_MS = 3000;
+const LINES = ['hi from a bot', 'testing the chat', 'is anyone driving?', 'nice weather', 'lag check'];
+
+export interface Plan{
+    state: PlayerState | null;
+    say?: string;
+}
+
+const between = (low: number, high: number) => low + Math.random() * (high - low);
+
+export default class Swarm{
+    bots: Bot[];
+    #options: Options;
+    #log: Log;
+    #center: Vector | null;
+    #vehicle: string | undefined;
+    #started = Date.now();
+    #saidAt = new Map<number, number>();
+    #warned = new Set<string>();
+    #timer: NodeJS.Timeout | null = null;
+    #churn: NodeJS.Timeout[] = [];
+
+    constructor(options: Options, log: Log){
+        this.#options = options;
+        this.#log = log;
+        this.#center = options.at ?? null;
+        this.#vehicle = options.vehicle;
+        this.bots = Array.from({ length: options.count }, (_, index) =>
+            new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password));
+    }
+
+    async start(){
+        for(const bot of this.bots){
+            await bot.join();
+            this.#log(`${bot.name} joined as #${bot.id}`);
+            if(this.#options.mode === 'churn') this.#scheduleChurn(bot);
+        }
+        this.#timer = setInterval(() => this.tick(Date.now()), TICK_MS);
+    }
+
+    stop(){
+        if(this.#timer) clearInterval(this.#timer);
+        for(const timer of this.#churn) clearTimeout(timer);
+        for(const bot of this.bots) bot.leave();
+    }
+
+    realPlayers(): SnapPlayer[]{
+        const ours = new Set(this.bots.map((bot) => bot.name));
+        const seen = new Map<number, SnapPlayer>();
+        for(const bot of this.bots) for(const [id, player] of bot.players) if(!ours.has(player.n)) seen.set(id, player);
+        return [...seen.values()];
+    }
+
+    target(): SnapPlayer | null{
+        const real = this.realPlayers();
+        const wanted = this.#options.near?.toLowerCase();
+        return (wanted ? real.find((player) => player.n.toLowerCase() === wanted) ?? real.find((player) => player.n.toLowerCase().startsWith(wanted)) : real[0]) ?? null;
+    }
+
+    tick(now: number){
+        const seconds = (now - this.#started) / 1000;
+        const target = this.target();
+        if(!this.#vehicle){
+            const driven = this.realPlayers().find((player) => player.veh)?.veh?.m;
+            if(driven){
+                this.#vehicle = driven;
+                this.#log(`using the vehicle model ${driven} seen on the server`);
+            }
+        }
+        if(!this.#center){
+            const spawn = this.bots.find((bot) => bot.spawn)?.spawn?.p;
+            const found = this.#options.near || !spawn ? target?.p : spawn;
+            if(found){
+                this.#center = [found[0], found[1], found[2]];
+                this.#log(`bots gather around ${this.#center.join(', ')}`);
+            }
+        }
+        this.bots.forEach((bot, index) => {
+            if(!bot.online) return;
+            const plan = this.plan(index, seconds, target, now);
+            if(plan.state) bot.send(plan.state);
+            if(plan.say) bot.say(plan.say);
+        });
+    }
+
+    plan(index: number, seconds: number, target: SnapPlayer | null, now: number): Plan{
+        const { mode, ped, radius } = this.#options;
+        if(mode === 'follow') return { state: this.#follow(index, target) };
+        const center = this.#center;
+        if(!center){
+            this.#warn('center', 'waiting for a spawn point or a player to gather around (or pass --at x,y,z)');
+            return { state: null };
+        }
+        const phase = (2 * Math.PI * index) / this.bots.length;
+        if(mode === 'idle') return { state: { p: ringSpot(center, index, this.bots.length, Math.max(radius, 2)), h: 0, m: ped, a: 'idle', sp: 0 } };
+        if(mode === 'drive') return { state: this.#drive(index, center, seconds) };
+        const gait = mode === 'run' || mode === 'sprint' ? mode : 'walk';
+        const pose = onCircle(center, radius + index * 0.5, SPEEDS[gait], seconds, phase);
+        const state: PlayerState = { ...pose, m: ped, a: actionOf(SPEEDS[gait]), sp: SPEEDS[gait] };
+        if(mode !== 'chat') return { state };
+        const last = this.#saidAt.get(index) ?? now - CHAT_EVERY_MS + index * 1500;
+        if(now - last < CHAT_EVERY_MS) return { state };
+        this.#saidAt.set(index, now);
+        return { state, say: LINES[Math.floor(Math.random() * LINES.length)] };
+    }
+
+    #drive(index: number, center: Vector, seconds: number): PlayerState{
+        const { ped, radius } = this.#options;
+        const vehicle = this.#vehicle;
+        const driverIndex = index - (index % 2);
+        const lane = radius + (driverIndex / 2) * LANE_GAP;
+        const phase = (2 * Math.PI * driverIndex) / this.bots.length;
+        const pose = onCircle(center, lane, SPEEDS.drive, seconds, phase);
+        if(!vehicle){
+            this.#warn('vehicle', 'no vehicle model yet: drive any car on the server or pass --vehicle <hex>; running meanwhile');
+            return { ...onCircle(center, lane, SPEEDS.run, seconds, phase), m: ped, a: 'run', sp: SPEEDS.run };
+        }
+        const owner = this.bots[driverIndex]?.id;
+        const passenger = index % 2 === 1 && owner !== null && owner !== undefined;
+        return {
+            p: pose.p, h: pose.h, m: ped, sp: SPEEDS.drive,
+            veh: { m: vehicle, p: pose.p, r: [0, 0, pose.h], ...(passenger ? { o: owner, s: 0 } : { s: -1 }) }
+        };
+    }
+
+    #follow(index: number, target: SnapPlayer | null): PlayerState | null{
+        if(!target){
+            this.#warn('target', this.#options.near ? `waiting for ${this.#options.near} to join` : 'waiting for a player to follow');
+            return null;
+        }
+        const { ped } = this.#options;
+        if(target.veh && index < PASSENGER_SEATS){
+            return { p: target.veh.p, h: target.h, m: ped, veh: { m: target.veh.m, p: target.veh.p, r: target.veh.r, o: target.id, s: index } };
+        }
+        const speed = target.sp ?? 0;
+        return { p: ringSpot(target.p, index, this.bots.length, FOLLOW_GAP + Math.floor(index / 8) * FOLLOW_GAP), h: target.h, m: ped, a: target.a ?? actionOf(speed), sp: speed };
+    }
+
+    #scheduleChurn(bot: Bot){
+        const stay = setTimeout(() => {
+            bot.leave();
+            this.#log(`${bot.name} left`);
+            const back = setTimeout(() => {
+                bot.join().then(() => {
+                    this.#log(`${bot.name} is back as #${bot.id}`);
+                    this.#scheduleChurn(bot);
+                }, (error: Error) => this.#log(error.message));
+            }, CHURN_AWAY_MS);
+            this.#churn.push(back);
+        }, between(...CHURN_STAY_MS));
+        this.#churn.push(stay);
+    }
+
+    #warn(key: string, line: string){
+        if(this.#warned.has(key)) return;
+        this.#warned.add(key);
+        this.#log(line);
+    }
+}
