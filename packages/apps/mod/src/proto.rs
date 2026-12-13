@@ -87,6 +87,14 @@ pub enum In {
         name: String,
         text: String,
     },
+    World {
+        #[serde(default)]
+        clock: Option<f64>,
+        #[serde(default)]
+        rate: f64,
+        #[serde(default)]
+        weather: Option<String>,
+    },
     #[serde(other)]
     Other,
 }
@@ -157,6 +165,15 @@ mod tests {
             decode(br#"{"t":"chat","id":3,"name":"Bo","text":"hi"}"#),
             Some(In::Chat { id: 3, name: "Bo".into(), text: "hi".into() })
         );
+    }
+
+    #[test]
+    fn world_shapes() {
+        assert_eq!(
+            decode(br#"{"t":"world","clock":43200,"rate":30,"weather":"RAIN"}"#),
+            Some(In::World { clock: Some(43200.0), rate: 30.0, weather: Some("RAIN".into()) })
+        );
+        assert_eq!(decode(br#"{"t":"world","rate":0}"#), Some(In::World { clock: None, rate: 0.0, weather: None }));
     }
 
     #[test]

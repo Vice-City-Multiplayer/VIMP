@@ -9,6 +9,7 @@ mod net;
 mod proto;
 mod spawn;
 mod vh;
+mod world;
 
 use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};

@@ -52,6 +52,13 @@ mod id {
     pub const NEW_LOAD_SCENE_START_SPHERE: u64 = 0x40D0E830AEC0755A;
     pub const IS_LOAD_SCENE_LOADED: u64 = 0xA3F8F868F6F608E4;
     pub const NEW_LOAD_SCENE_STOP: u64 = 0x63C1863CA574FEE6;
+    pub const SET_CLOCK_TIME: u64 = 0x04D21127C5AD3A60;
+    pub const PAUSE_CLOCK: u64 = 0x6D40C881B2E5A6F3;
+    pub const SET_WEATHER_TYPE: u64 = 0x01F6A4A5A6E8B0E5;
+    pub const GET_PREV_WEATHER_TYPE_HASH_NAME: u64 = 0x4358CD16B414BD51;
+    pub const GET_NEXT_WEATHER_TYPE_HASH_NAME: u64 = 0x09D5557CAEFDE2C9;
+    pub const CLEAR_WEATHER_TYPE_PERSIST: u64 = 0xECE1B51627A201A3;
+    pub const CLEAR_OVERRIDE_WEATHER: u64 = 0x9001C33C7F5C670E;
 }
 
 struct Call;
@@ -237,6 +244,25 @@ pub fn load_scene_loaded() -> bool {
 }
 pub fn load_scene_stop() {
     Call::new(id::NEW_LOAD_SCENE_STOP).run();
+}
+
+pub fn set_clock_time(hours: i32, minutes: i32, seconds: i32) {
+    Call::new(id::SET_CLOCK_TIME).i(hours).i(minutes).i(seconds).b(false).run();
+}
+pub fn pause_clock(paused: bool) {
+    Call::new(id::PAUSE_CLOCK).b(paused).b(false).run();
+}
+pub fn set_weather(hash: u32) {
+    Call::new(id::SET_WEATHER_TYPE).u(u64::from(hash)).b(true).b(true).b(false).f(0.0).b(false).b(false).run();
+}
+pub fn weather_now() -> (u32, u32) {
+    let prev = Call::new(id::GET_PREV_WEATHER_TYPE_HASH_NAME).run().u64() as u32;
+    let next = Call::new(id::GET_NEXT_WEATHER_TYPE_HASH_NAME).run().u64() as u32;
+    (prev, next)
+}
+pub fn release_weather() {
+    Call::new(id::CLEAR_WEATHER_TYPE_PERSIST).run();
+    Call::new(id::CLEAR_OVERRIDE_WEATHER).run();
 }
 
 pub fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) {

@@ -8,6 +8,7 @@ use crate::net::{self, Conn};
 use crate::proto::{self, In, PlayerState, Spawn, VehState};
 use crate::spawn::{self, Command};
 use crate::vh::Ent;
+use crate::world::{self, World};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -78,6 +79,7 @@ pub struct App {
     welcomed: bool,
     was_dead: bool,
     spawn_job: Option<SpawnJob>,
+    world: World,
     pub panics: u32,
 }
 
@@ -102,6 +104,7 @@ impl App {
             welcomed: false,
             was_dead: false,
             spawn_job: None,
+            world: World::default(),
             panics: 0,
         };
         app.log(&format!("SixM {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -149,6 +152,11 @@ impl App {
         }
         for m in msgs {
             self.on_message(m, now);
+        }
+        if self.connected().is_none() {
+            self.world.release();
+        } else if self.in_world {
+            self.world.apply(now);
         }
 
         let keys = input::take();
@@ -320,6 +328,7 @@ impl App {
 
     fn disconnect(&mut self) {
         self.welcomed = false;
+        self.world.clear();
         if let Some(c) = self.conn.take() {
             c.close();
         }
@@ -365,6 +374,12 @@ impl App {
                     let g = self.ghosts.entry(p.id).or_insert_with(|| Ghost::new(p.n.clone()));
                     g.name = p.n;
                     g.buf.push(t, p.st);
+                }
+            }
+            In::World { clock, rate, weather } => {
+                if self.world.set(clock, rate, weather.as_deref(), now) {
+                    let time = clock.map(world::hms).map_or("left alone".to_string(), |(h, m, _)| format!("{h:02}:{m:02} at x{rate}"));
+                    self.log(&format!("world: time {time}, weather {}", weather.as_deref().unwrap_or("left alone")));
                 }
             }
             In::Pong { .. } | In::Other => {}
