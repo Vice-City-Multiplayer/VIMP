@@ -17,6 +17,8 @@ export const RELAY_VERSION = '0.8.1';
 
 const TICK_HZ = 15;
 const INFO_NAMES = 64;
+export const NOTICES_UP_TO = 100;
+const SOCKET_BUFFER_BYTES = 8 * 1024 * 1024;
 const SWEEP_MS = 1000;
 const SILENCE_LIMIT_MS = 10_000;
 const MESSAGES_PER_SECOND = 60;
@@ -37,7 +39,7 @@ const isNewer = (seq: number, last: number) => last === 0 || ((seq - last) >>> 0
 export default class GameServer{
     #settings: RelaySettings;
     #log: RelayLog;
-    #socket = dgram.createSocket('udp4');
+    #socket = dgram.createSocket({ type: 'udp4', recvBufferSize: SOCKET_BUFFER_BYTES, sendBufferSize: SOCKET_BUFFER_BYTES });
     #roster = new Roster();
     #announcer: Announcer;
     #resources: ResourceHost;
@@ -191,7 +193,7 @@ export default class GameServer{
         player.tokens = MESSAGES_PER_SECOND;
         this.#welcome(player);
         for(const text of COMMAND_HINTS) this.#send({ t: 'sys', text }, host, port);
-        this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
+        if(this.#roster.size <= NOTICES_UP_TO) this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
         this.#log(`+ ${player.name} (${key}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
@@ -218,7 +220,7 @@ export default class GameServer{
         const player = this.#roster.remove(key);
         if(!player) return;
         this.#votes.left(player, this.#roster.players, Date.now());
-        this.#broadcast({ t: 'left', id: player.id, name: player.name });
+        if(this.#roster.size < NOTICES_UP_TO) this.#broadcast({ t: 'left', id: player.id, name: player.name });
         this.#log(`- ${player.name} (${why}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
