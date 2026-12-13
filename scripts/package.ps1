@@ -30,6 +30,7 @@ Copy-Item -Recurse "$root\packages\apps\web\dist" "$out\web"
 Copy-Item "$root\packages\apps\mod\target\release\sixm.dll" "$out\mod\SixM.asi"
 Copy-Item "$root\packages\apps\server\dist\server.js" "$out\server\server.js"
 Copy-Item "$root\packages\apps\launcher\release\*" $out
+& "$PSScriptRoot\vicehook.ps1" -Destination "$out\vicehook"
 
 $zip = "$root\package\SixM-$version.zip"
 if(Test-Path $zip){ Remove-Item -Force $zip }
