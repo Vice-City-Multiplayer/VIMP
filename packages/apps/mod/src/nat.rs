@@ -1,6 +1,5 @@
 use crate::motion::Flags;
-use crate::vh::{self, Ent, V4};
-use std::ffi::CString;
+use crate::host::{self, Ent, V4};
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct V3 {
@@ -102,11 +101,11 @@ struct Call;
 
 impl Call {
     fn new(hash: u64) -> Self {
-        unsafe { vh::nativeInit(hash) };
+        host::current().native_init(hash);
         Call
     }
     fn u(self, v: u64) -> Self {
-        unsafe { vh::nativePush64(v) };
+        host::current().native_push(v);
         self
     }
     fn e(self, e: Ent) -> Self {
@@ -129,7 +128,7 @@ impl Call {
         self.u(ptr as u64)
     }
     fn run(self) -> Ret {
-        Ret(unsafe { vh::nativeCall() })
+        Ret(host::current().native_call())
     }
 }
 
@@ -296,36 +295,34 @@ pub fn to_screen(p: V3) -> Option<(f32, f32)> {
     (ok && (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)).then_some((x, y))
 }
 
-fn spawn_with(f: unsafe extern "C" fn(u64, *const V4, f32, *mut Ent) -> i32, model: u64, p: V3, h: f32) -> Option<Ent> {
+fn spawn_with(ped: bool, model: u64, p: V3, h: f32) -> Option<Ent> {
+    let host = host::current();
+    if !host.can_spawn() {
+        return None;
+    }
     let pos = V4 { x: p.x, y: p.y, z: p.z, w: 0.0 };
-    let mut out = Ent::NULL;
-    let ok = unsafe { f(model, &pos, h, &mut out) };
-    (ok != 0 && !out.is_null()).then_some(out)
+    let out = if ped { host.spawn_ped(model, &pos, h) } else { host.spawn_vehicle(model, &pos, h) };
+    out.filter(|e| !e.is_null())
 }
 pub fn spawn_ped(model: u64, p: V3, h: f32) -> Option<Ent> {
-    spawn_with(vh::spawnPed, model, p, h)
+    spawn_with(true, model, p, h)
 }
 pub fn spawn_vehicle(model: u64, p: V3, h: f32) -> Option<Ent> {
-    spawn_with(vh::spawnVehicle, model, p, h)
+    spawn_with(false, model, p, h)
 }
 
-fn cstr(s: &str) -> CString {
-    CString::new(s.replace('\0', "")).unwrap_or_default()
-}
 pub fn notify(text: &str) {
-    let c = cstr(text);
-    unsafe { vh::showNotification(c.as_ptr()) }
+    host::current().notify(text);
 }
 pub fn log_line(text: &str) {
-    let c = cstr(text);
-    unsafe { vh::logLine(c.as_ptr()) }
+    host::current().log_line(text);
 }
+#[allow(dead_code)]
 pub fn draw_text(text: &str, x: f32, y: f32, scale: f32, rgba: u32) {
     draw_text_at(text, x, y, scale, rgba, true);
 }
 pub fn draw_text_at(text: &str, x: f32, y: f32, scale: f32, rgba: u32, centered: bool) {
-    let c = cstr(text);
-    unsafe { vh::drawText(c.as_ptr(), x, y, scale, rgba, i32::from(centered)) }
+    host::current().draw_text(text, x, y, scale, rgba, centered);
 }
 
 pub fn is_dead(e: Ent) -> bool {
@@ -371,7 +368,7 @@ pub fn release_weather() {
 }
 
 pub fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) {
-    unsafe { vh::drawRect(x, y, w, h, rgba) }
+    host::current().draw_rect(x, y, w, h, rgba)
 }
 
 pub fn joaat(text: &str) -> u32 {
@@ -403,16 +400,75 @@ pub fn remove_blip(blip: &mut u64) {
     *blip = 0;
 }
 pub fn can_spawn() -> bool {
-    unsafe { vh::getGameVersion() == vh::SPAWN_BUILD }
+    host::current().can_spawn()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::joaat;
+    use super::*;
+    use crate::host::fake::{with_host, Fake};
 
     #[test]
     fn hashes_like_rage() {
         assert_eq!(joaat("adder"), 0xB779_A091);
         assert_eq!(joaat("ADDER"), joaat("adder"));
+    }
+
+    #[test]
+    fn clock_call_pushes_four_cells() {
+        with_host(Fake::new(), |f| {
+            set_clock_time(7, 30, 15);
+            let c = f.calls.lock().unwrap();
+            assert_eq!(c.inits, vec![id::SET_CLOCK_TIME]);
+            assert_eq!(c.pushed, vec![7, 30, 15, 0]);
+        });
+    }
+
+    #[test]
+    fn vector_and_entity_marshal_as_cells() {
+        with_host(Fake::new(), |f| {
+            let e = Ent { a: 5, b: 6 };
+            let _ = Call::new(id::FREEZE_ENTITY_POSITION).e(e).v(V3::new(1.0, 2.0, 3.0)).f(0.5).i(-1).run();
+            let c = f.calls.lock().unwrap();
+            let xy = 1.0f32.to_bits() as u64 | (2.0f32.to_bits() as u64) << 32;
+            assert_eq!(c.pushed, vec![5, 6, xy, 3.0f32.to_bits() as u64, 0.5f32.to_bits() as u64, 0xffff_ffff]);
+        });
+    }
+
+    #[test]
+    fn returns_read_back_from_the_host_buffer() {
+        let one = 1.5f32.to_bits() as u64 | (2.5f32.to_bits() as u64) << 32;
+        with_host(Fake::new().with_ret(&[one, 3.5f32.to_bits() as u64]), |_| {
+            assert_eq!(coords(Ent { a: 1, b: 1 }), V3::new(1.5, 2.5, 3.5));
+        });
+    }
+
+    #[test]
+    fn no_spawn_capability_means_no_ghosts() {
+        with_host(Fake::new().without_spawn(), |f| {
+            assert!(!can_spawn());
+            assert_eq!(spawn_ped(1, V3::default(), 0.0), None);
+            assert_eq!(spawn_vehicle(1, V3::default(), 0.0), None);
+            assert_eq!(f.calls.lock().unwrap().spawns, 0);
+        });
+    }
+
+    #[test]
+    fn spawn_goes_through_the_host() {
+        with_host(Fake::new(), |f| {
+            assert_eq!(spawn_ped(1, V3::default(), 0.0), Some(Ent { a: 1, b: 2 }));
+            assert_eq!(f.calls.lock().unwrap().spawns, 1);
+        });
+    }
+
+    #[test]
+    fn log_notify_and_rect_reach_the_host() {
+        with_host(Fake::new(), |f| {
+            log_line("a");
+            notify("b");
+            draw_rect(0.0, 0.0, 1.0, 1.0, 0);
+            let c = f.calls.lock().unwrap();
+            assert_eq!((c.logs.len(), c.notes.len(), c.rects), (1, 1, 1));
+        });
     }
 }
