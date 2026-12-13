@@ -84,6 +84,23 @@ describe('bots on a real server', () => {
         expect(seen('Bot2')!.veh).toMatchObject({ m: 'cafe', o: swarm.bots[0].id, s: 0 });
     });
 
+    it('fights: bots shoot each other until someone dies', async () => {
+        const hits: number[] = [];
+        const deaths: number[] = [];
+        server.onEvent((event) => {
+            if(event.type === 'hit') hits.push(event.victim.id);
+            if(event.type === 'death') deaths.push(event.victim.id);
+        });
+        const swarm = new Swarm(optionsOf(server.port, { mode: 'fight', count: 3, at: [0, 0, 0], radius: 5 }), silent);
+        swarms.push(swarm);
+        await swarm.start();
+
+        await until(() => deaths.length > 0, 15_000);
+        expect(hits.length).toBeGreaterThan(4);
+        await until(() => swarm.bots.some((bot) => bot.kills > 0));
+        await until(() => Boolean(watcher.players.size) && [...watcher.players.values()].some((player) => player.hp !== undefined));
+    }, 20_000);
+
     it('leaves cleanly', async () => {
         const swarm = new Swarm(optionsOf(server.port, { at: [0, 0, 0] }), silent);
         await swarm.start();

@@ -1,7 +1,7 @@
 import { DEFAULT_GAME_PORT, Vector } from '@vimp/contracts/wire/messages';
 import { parseArgs } from 'node:util';
 
-export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos'] as const;
+export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos', 'fight'] as const;
 
 export type Mode = typeof MODES[number];
 
@@ -22,7 +22,7 @@ export interface Options{
     seconds?: number;
 }
 
-export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos]
+export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos|fight]
             [--near <player>] [--at=x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
             [--name Bot] [--password <pw>] [--seconds <run time>]`;
 

@@ -116,7 +116,7 @@ fewer others (24 at 500, 12 at 1000), and past 1000 players each gets them every
 players the server stops sending `join` and `left` to everyone. Measured on the 8-core VPS: 2000 bots in one spot
 for 30 s with no timeouts, the server using one full core.
 
-## Combat, actions and UI (0.9, in progress)
+## Combat, actions and UI (0.9)
 
 New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`,
 `aim` (the point the player aims at, while aiming) and `fire` (fired since the last state).
@@ -133,6 +133,18 @@ New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000),
 | `kill` `{ id, by?, w? }` | To everyone: player `id` died. |
 | `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `revive`, `kill`. Server scripts send these. |
 | `ui` `{ op: 'set', id, el }`, `{ op: 'del', id }`, `{ op: 'clear' }` | Show, replace or remove a script UI element: `text`, `rect`, `bar`, `menu` or `toast`. Coordinates are fractions of the screen; colours are `RRGGBBAA` hex. |
+
+What the server enforces:
+
+- A state's `hp`, `ar`, `w` are remembered per player. A `hit` is dropped unless the attacker is alive, is not the victim,
+  has sent a state, the victim exists, is alive and has sent a state, `dmg` is at most 200, the two last known positions
+  are within 400 m, the attacker has spent fewer than 30 hits in the last second and `pvp` is not `false` in
+  `server.json`. A script may still cancel it; otherwise `dmg` goes to the victim only.
+- `dead` marks the player dead once: repeats are ignored until a state at least one second later shows the player alive
+  (`dead` not true and `hp` missing or above 0). `kill` goes to everyone, or only to the victim and the killer when more
+  than 100 players are connected. `by` is kept only when it names another connected player. Kills and deaths are counted.
+- Dead players stay in snapshots with `dead: true`.
+- `act`, `ui` and the extra `sys` lines come from server scripts only; clients cannot send them.
 
 The types live in `packages/shared/contracts/src/wire/messages.ts`. Clients ignore what they don't know, so old mods
 keep working on new servers.
