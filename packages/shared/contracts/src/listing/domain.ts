@@ -13,8 +13,11 @@ export interface Listing{
     seenAt: string;
 }
 
+export type PublicHost = string & tags.MinLength<1> & tags.MaxLength<253> & tags.Pattern<'^[A-Za-z0-9.-]+$'>;
+
 export interface AnnounceInput{
     port: number & tags.Type<'uint32'> & tags.Minimum<1> & tags.Maximum<65535>;
+    host?: PublicHost;
 }
 
 export interface Announced{
