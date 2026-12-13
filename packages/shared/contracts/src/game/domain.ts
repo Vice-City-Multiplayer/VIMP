@@ -73,3 +73,10 @@ export interface ServerMods{
 export interface Joined{
     openedVodka: boolean;
 }
+
+export interface ModsProgress{
+    address: string;
+    done: number;
+    total: number;
+    file: string | null;
+}

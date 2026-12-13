@@ -1,7 +1,8 @@
 import { dataDir } from '@/shared/config';
+import { eventBus } from '@pollium/readable/events/EventBus';
 import { ServerMods } from '@sixm/contracts/game/domain';
 import { GameErrors } from '@sixm/contracts/game/errors';
-import { isSafePath, MAX_RESOURCE_BYTES, ResourceManifest, RESOURCES_PATH } from '@sixm/contracts/resources/domain';
+import { isSafePath, MAX_RESOURCE_BYTES, ResourceFile, ResourceManifest, RESOURCES_PATH } from '@sixm/contracts/resources/domain';
 import { parseAddress } from '@sixm/udp/address';
 import { queryServer } from '@sixm/udp/query';
 import { createHash } from 'node:crypto';
@@ -11,6 +12,7 @@ import typia from 'typia';
 
 const MANIFEST_TIMEOUT_MS = 3000;
 const FILE_TIMEOUT_MS = 120_000;
+const PROGRESS_EVERY_MS = 200;
 const RESERVED = ['sixm.asi', 'sixm/', '.sixm-disabled/', 'vicehook.dll'];
 
 const isManifest = typia.createIs<ResourceManifest>();
@@ -67,6 +69,39 @@ const sizeOf = (manifest: ResourceManifest) => manifest.resources.reduce((sum, r
 const fileUrl = (address: string, name: string, path: string) =>
     `${baseOf(address)}${RESOURCES_PATH}/${encodeURIComponent(name)}/${path.split('/').map(encodeURIComponent).join('/')}`;
 
+class DownloadProgress{
+    #address: string;
+    #total: number;
+    #done = 0;
+    #file: string | null = null;
+    #sentAt = Date.now();
+
+    constructor(address: string, total: number){
+        this.#address = address;
+        this.#total = total;
+    }
+
+    start(file: string){
+        this.#file = file;
+        this.#send();
+    }
+
+    add(bytes: number){
+        this.#done += bytes;
+        if(Date.now() - this.#sentAt >= PROGRESS_EVERY_MS) this.#send();
+    }
+
+    finish(){
+        this.#file = null;
+        this.#send();
+    }
+
+    #send(){
+        this.#sentAt = Date.now();
+        eventBus.emit('mods.progress', { progress: { address: this.#address, done: this.#done, total: this.#total, file: this.#file } });
+    }
+}
+
 export default class ServerResources{
     async resolve(address: string): Promise<ResolvedMods>{
         const [manifest, probe] = await Promise.all([fetchManifest(address), queryServer(parseAddress(address))]);
@@ -95,29 +130,46 @@ export default class ServerResources{
 
     async download(address: string, manifest: ResourceManifest): Promise<ServerFile[]>{
         mkdirSync(cacheDir(), { recursive: true });
+        const total = sizeOf(manifest);
+        const progress = total > 0 ? new DownloadProgress(address, total) : null;
         const files: ServerFile[] = [];
         for(const resource of manifest.resources){
             for(const file of resource.files){
                 const source = cachePathOf(file.sha256);
-                if(!existsSync(source) || statSync(source).size !== file.size) await this.#fetchFile(fileUrl(address, resource.name, file.path), source, file.sha256, address);
+                if(existsSync(source) && statSync(source).size === file.size){
+                    progress?.add(file.size);
+                }else{
+                    progress?.start(file.path);
+                    await this.#fetchFile(fileUrl(address, resource.name, file.path), source, file, address, progress);
+                }
                 files.push({ target: file.path, sha256: file.sha256, size: file.size, source });
             }
         }
+        progress?.finish();
         return files;
     }
 
-    async #fetchFile(url: string, target: string, sha256: string, address: string){
-        let bytes: Buffer;
+    async #fetchFile(url: string, target: string, file: ResourceFile, address: string, progress: DownloadProgress | null){
+        const hash = createHash('sha256');
+        const chunks: Buffer[] = [];
+        let received = 0;
         try{
             const response = await fetch(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
-            if(!response.ok) throw GameErrors.ModsUnavailable(address);
-            bytes = Buffer.from(await response.arrayBuffer());
+            if(!response.ok || response.body === null) throw GameErrors.ModsUnavailable(address);
+            for await (const chunk of response.body){
+                received += chunk.byteLength;
+                if(received > file.size) throw GameErrors.ModsUnavailable(address);
+                const bytes = Buffer.from(chunk);
+                hash.update(bytes);
+                chunks.push(bytes);
+                progress?.add(bytes.byteLength);
+            }
         }catch{
             throw GameErrors.ModsUnavailable(address);
         }
-        if(createHash('sha256').update(bytes).digest('hex') !== sha256) throw GameErrors.ModsUnavailable(address);
+        if(received !== file.size || hash.digest('hex') !== file.sha256) throw GameErrors.ModsUnavailable(address);
         const temporary = `${target}.part`;
-        writeFileSync(temporary, bytes);
+        writeFileSync(temporary, Buffer.concat(chunks));
         renameSync(temporary, target);
     }
 }

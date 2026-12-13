@@ -1,6 +1,6 @@
 import BaseGateway, { Channel, OnConnect, OnDisconnect, Socket } from '@pollium/readable/gateway/Gateway';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { Game } from '@sixm/contracts/game/domain';
+import { Game, ModsProgress } from '@sixm/contracts/game/domain';
 import { GameFrame, gameGateway } from '@sixm/contracts/game/gateway';
 import type { WebSocket } from '@fastify/websocket';
 import { gameWatch } from '../services/GameWatch';
@@ -11,6 +11,11 @@ const gameFrame = (game: Game): GameFrame => ({
     data: game
 });
 
+const progressFrame = (progress: ModsProgress): GameFrame => ({
+    type: 'mods.progress',
+    data: progress
+});
+
 @Channel(gameGateway.channel)
 export default class GameGateway extends BaseGateway{
     constructor(){
@@ -18,6 +23,9 @@ export default class GameGateway extends BaseGateway{
 
         eventBus.on('game.changed', ({ game }) => {
             this.connections.broadcast(gameFrame(game));
+        });
+        eventBus.on('mods.progress', ({ progress }) => {
+            this.connections.broadcast(progressFrame(progress));
         });
     }
 
