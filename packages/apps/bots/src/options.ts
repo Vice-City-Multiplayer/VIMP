@@ -21,7 +21,7 @@ export interface Options{
 }
 
 export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn]
-            [--near <player>] [--at x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
+            [--near <player>] [--at=x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
             [--name Bot] [--password <pw>] [--seconds <run time>]`;
 
 const vectorOf = (text: string): Vector => {
