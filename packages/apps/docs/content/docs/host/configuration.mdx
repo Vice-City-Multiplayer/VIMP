@@ -26,13 +26,13 @@ Unknown fields are refused, so a typo fails at boot instead of being ignored.
 | `name` | string, 1 to 48 | Name in the server list. |
 | `desc` | string, up to 200 | Short description. |
 | `motd` | string, up to 200 | Message shown when a player joins. |
-| `host` | string | Address to bind. |
+| `host` | string | Address to bind, `0.0.0.0` by default. |
 | `port` | integer, up to 65535 | UDP port, `7788` by default. |
 | `max` | integer, 1 to 2000 | Player limit. |
 | `password` | string, up to 64 | Empty means anyone can join. |
-| `masters` | list of `http(s)` URLs | Master lists to announce to, every 30 s. |
+| `masters` | list of `http(s)` URLs | Master lists to announce to, every 30 s. Empty by default, so a server started without it is not listed; the install script sets the central one. |
 | `publicHost` | string | Your domain or IP. Without it, the server uses the VPS public IP. |
-| `resources` | string | Folder of [server mods](/docs/host/mods). |
+| `resources` | string | Folder of [server mods](/docs/host/mods), `resources` by default. |
 | `spawn` | `{ p, h }` or null | Where players start and respawn. |
 | `world` | object or null | Clock and weather, see below. |
 | `need` | `x.y.z` or null | The lowest VIMP version allowed to join. |
