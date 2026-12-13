@@ -6,7 +6,7 @@ Play online with other people on **VODKA**, the Xbox Series compatibility layer 
 
 ## Hosting a server
 
-On a Linux VPS with [Node.js 22+](https://nodejs.org) (the game is not needed):
+On a Linux VPS with [Node.js 22+](https://nodejs.org):
 
 ```sh
 VERSION=0.3.0   # the latest release
@@ -15,6 +15,21 @@ unzip SixM-$VERSION.zip && cd SixM
 cp server.example.json server.json   # edit "name"; add "publicHost" if you use a domain
 sudo ufw allow 7788/udp
 node server/server.js
+```
+
+`server.json`:
+
+```json
+{
+  "name": "My SixM server",
+  "desc": "",
+  "motd": "Welcome!",
+  "port": 7788,
+  "max": 16,
+  "password": "",
+  "masters": ["https://sixm.server.rodyherrera.com"],
+  "publicHost": "play.example.com"
+}
 ```
 
 Your server shows up in the **Internet** tab of every player. To keep it running after you log out, use a systemd
