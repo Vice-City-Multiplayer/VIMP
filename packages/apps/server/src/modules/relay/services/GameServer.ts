@@ -25,7 +25,7 @@ const WORLD_EVERY_MS = 5000;
 const COMMAND_PREFIX = '/';
 
 export const COMMAND_HINTS = [
-    `Server commands: ${VOTE_KICK_COMMAND} <name or id> starts a vote to kick a player, or agrees with the running one.`
+    `Server commands: ${VOTE_KICK_COMMAND} <name or id> starts or joins a vote to kick a player.`
 ];
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
