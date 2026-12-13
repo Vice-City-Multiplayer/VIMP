@@ -36,12 +36,12 @@ const UpdateBanner = () => {
     };
 
     return (
-        <div role='status' className='flex h-9 shrink-0 items-center gap-2 border-b border-line bg-band px-4 text-[12.5px]'>
+        <div role='status' className='flex h-9 shrink-0 items-center gap-2 bg-group px-4 text-[12.5px]'>
             <Sparkles className='size-3.5 shrink-0 text-muted' aria-hidden='true' />
             <span className='truncate text-foreground'>SixM {latest} is available</span>
             <span className='truncate text-faint'>You have {data.current}</span>
             <span className='ms-auto flex items-center gap-1'>
-                <a href={data.url} target='_blank' rel='noreferrer' className='flex h-6 items-center gap-1 rounded-md bg-foreground px-2 font-medium text-panel transition-opacity hover:opacity-90'>
+                <a href={data.url} target='_blank' rel='noreferrer' className='flex h-6 items-center gap-1 rounded-full bg-foreground px-2.5 font-medium text-canvas transition-opacity hover:opacity-90'>
                     Update
                     <ArrowUpRight className='size-3.5' aria-hidden='true' />
                 </a>

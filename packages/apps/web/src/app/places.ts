@@ -1,22 +1,10 @@
-import { Place, PlaceGroup } from '@/app/contracts';
-import { Globe, Server, Settings, Star, Wifi } from 'lucide-react';
+import { Place } from '@/app/contracts';
+import { Globe, Server, Settings } from 'lucide-react';
 
-export const playPlaces: PlaceGroup = {
-    title: 'Play',
-    places: [
-        { to: '/', label: 'Internet', icon: Globe, key: 'I' },
-        { to: '/lan', label: 'Local network', icon: Wifi, key: 'L' },
-        { to: '/saved', label: 'Saved', icon: Star, key: 'S' }
-    ]
-};
+export const serversPlace: Place = { to: '/', label: 'Servers', icon: Globe, key: 'S' };
 
-export const hostPlaces: PlaceGroup = {
-    title: 'Server',
-    places: [
-        { to: '/host', label: 'Host a server', icon: Server, key: 'H' }
-    ]
-};
+export const hostPlace: Place = { to: '/host', label: 'Host a server', icon: Server, key: 'H' };
 
 export const settingsPlace: Place = { to: '/settings', label: 'Settings', icon: Settings, key: ',' };
 
-export const everyPlace: Place[] = [...playPlaces.places, ...hostPlaces.places, settingsPlace];
+export const everyPlace: Place[] = [serversPlace, hostPlace, settingsPlace];

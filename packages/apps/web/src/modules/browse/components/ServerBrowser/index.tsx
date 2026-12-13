@@ -1,5 +1,4 @@
 import { isTyping } from '@/app/hooks/use-go-keys';
-import { playPlaces } from '@/app/places';
 import DirectJoin from '@/modules/browse/components/DirectJoin';
 import ModsDialog from '@/modules/browse/components/ModsDialog';
 import PasswordDialog from '@/modules/browse/components/PasswordDialog';
@@ -7,10 +6,11 @@ import ServerDetails from '@/modules/browse/components/ServerDetails';
 import ServerList from '@/modules/browse/components/ServerList';
 import ViewSelect from '@/modules/browse/components/ViewSelect';
 import { JoinTarget, useJoin } from '@/modules/browse/hooks/use-join';
-import { countIn, filterServers, ServerView, serverViews } from '@/modules/browse/utils/servers';
+import { filterServers, ServerView, serverViews, sourceOf } from '@/modules/browse/utils/servers';
 import Search from '@/shared/components/Search';
+import TitleSlot from '@/shared/components/TitleSlot';
 import Tool from '@/shared/components/Tool';
-import { BrowseSource, ServerRow } from '@sixm/contracts/browse/domain';
+import { ServerRow } from '@sixm/contracts/browse/domain';
 import { browseRoutes } from '@sixm/contracts/browse/routes';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
@@ -18,37 +18,25 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 const REFRESH_MS = 15_000;
 
-const EMPTY_TEXT: Record<BrowseSource, string> = {
-    [BrowseSource.Internet]: 'No servers listed right now. Host one, or connect by address.',
-    [BrowseSource.Lan]: 'No servers on your local network. Host one from Host a server.',
-    [BrowseSource.Saved]: 'Nothing saved yet. Star a server or connect by address and it shows up here.'
+const EMPTY_TEXT: Partial<Record<ServerView, string>> = {
+    [ServerView.All]: 'No servers listed right now. Host one, or connect by address.',
+    [ServerView.Lan]: 'No servers on your local network. Host one from Host a server.',
+    [ServerView.Saved]: 'Nothing saved yet. Star a server or connect by address and it shows up here.'
 };
 
-const PLACE_OF: Record<BrowseSource, number> = {
-    [BrowseSource.Internet]: 0,
-    [BrowseSource.Lan]: 1,
-    [BrowseSource.Saved]: 2
-};
-
-interface ServerBrowserProps{
-    source: BrowseSource;
-}
-
-const ServerBrowser = ({ source }: ServerBrowserProps) => {
-    const browse = useQuery(browseRoutes.list, { query: { source } }, { pollMs: REFRESH_MS });
+const ServerBrowser = () => {
+    const [view, setView] = useState<ServerView>(ServerView.All);
+    const browse = useQuery(browseRoutes.list, { query: { source: sourceOf(view) } }, { pollMs: REFRESH_MS });
     const join = useJoin();
     const [search, setSearch] = useState('');
-    const [view, setView] = useState<ServerView>(ServerView.All);
     const [focus, setFocus] = useState(-1);
     const [openAddress, setOpenAddress] = useState<string | null>(null);
     const [asking, setAsking] = useState<JoinTarget | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
-    const place = playPlaces.places[PLACE_OF[source]];
 
     const all = browse.data?.servers ?? [];
     const servers = filterServers(all, view, search);
     const opened = servers.find((server) => server.address === openAddress) ?? null;
-    const views = serverViews.map((option) => ({ ...option, count: countIn(all, option.id) }));
 
     const start = (target: JoinTarget) => {
         if(target.locked) return setAsking(target);
@@ -88,21 +76,19 @@ const ServerBrowser = ({ source }: ServerBrowserProps) => {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
+    const emptyText = browse.data === null ? 'Looking for servers…' : all.length === 0 ? EMPTY_TEXT[view] ?? 'No server matches.' : 'No server matches.';
+
     return (
         <div className='flex min-h-0 flex-1'>
-            <section aria-label={place.label} className='flex min-w-0 flex-1 flex-col'>
-                <header className='grid h-11 shrink-0 grid-cols-[1fr_minmax(0,26rem)_1fr] items-center gap-3 border-b border-line px-3'>
-                    <div className='flex min-w-0 items-center'>
-                        <ViewSelect value={view} options={views} onChange={(next) => { setView(next); setFocus(-1); }} />
-                    </div>
-                    <Search value={search} label='Search servers' inputRef={searchRef} onChange={(value) => { setSearch(value); setFocus(-1); }} />
-                    <div className='flex min-w-0 items-center justify-end gap-1'>
-                        <Tool icon={RefreshCw} hint='Refresh (R)' isDisabled={browse.fetching} iconClass={browse.fetching ? 'animate-spin' : ''} onPress={browse.reload} />
-                        <DirectJoin onJoin={start} />
-                    </div>
-                </header>
+            <TitleSlot>
+                <Search value={search} label='Search servers' inputRef={searchRef} onChange={(value) => { setSearch(value); setFocus(-1); }} />
+                <ViewSelect value={view} options={serverViews} onChange={(next) => { setView(next); setFocus(-1); setOpenAddress(null); }} />
+                <Tool icon={RefreshCw} hint='Refresh (R)' isDisabled={browse.fetching} iconClass={browse.fetching ? 'animate-spin' : ''} onPress={browse.reload} />
+                <DirectJoin onJoin={start} />
+            </TitleSlot>
+            <section aria-label='Servers' className='flex min-w-0 flex-1 flex-col'>
                 {(browse.data?.problems ?? []).map((problem) => (
-                    <div key={problem} role='alert' className='flex h-9 shrink-0 items-center gap-2 border-b border-line px-4 text-[12.5px] text-warning'>
+                    <div key={problem} role='alert' className='flex h-8 shrink-0 items-center gap-2 px-5 text-[12.5px] text-ping-fair'>
                         <TriangleAlert className='size-3.5 shrink-0' aria-hidden='true' />
                         <span className='truncate'>{problem}</span>
                     </div>
@@ -111,7 +97,7 @@ const ServerBrowser = ({ source }: ServerBrowserProps) => {
                     servers={servers}
                     focus={focus}
                     openAddress={openAddress}
-                    emptyText={browse.data === null ? 'Looking for servers…' : all.length === 0 ? EMPTY_TEXT[source] : 'No server matches.'}
+                    emptyText={emptyText}
                     onFocus={setFocus}
                     onOpen={open}
                     onJoin={start}

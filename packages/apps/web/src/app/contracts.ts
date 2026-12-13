@@ -6,8 +6,3 @@ export interface Place{
     icon: LucideIcon;
     key: string;
 }
-
-export interface PlaceGroup{
-    title: string;
-    places: Place[];
-}
