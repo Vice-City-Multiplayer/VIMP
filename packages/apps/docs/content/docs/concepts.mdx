@@ -1,0 +1,28 @@
+---
+title: Core concepts
+description: The few terms the rest of the docs rely on.
+---
+
+## Server
+
+A **game server** is a small UDP program (default port `7788`). Players send it their state, it sends back the nearest other players. It holds no world: it relays positions, vehicles, chat and commands. See [Game server](/docs/architecture/server).
+
+## Master list
+
+The **master list** is a public HTTP service. Servers announce themselves to it every 30 seconds and launchers read it to fill the **Internet** tab. A server is listed only after it answered an info query over UDP, and only while it was seen in the last 90 seconds.
+
+## Launcher
+
+The **launcher** is the desktop app. It keeps your profile and saved servers, browses servers, can host one in process, downloads server mods and talks to the plugin through two files in `VODKA\mods\VIMP`.
+
+## Plugin and ghosts
+
+The **plugin** is `VIMP.asi`, loaded by ViceHook inside the game. For every remote player it keeps one **ghost**: a ped (and its vehicle) placed from the snapshots the server sends. Ghosts are drawn about 140 ms in the past so movement stays smooth.
+
+## Resources
+
+A **resource** is a folder of mod files a server ships to its players. See [Server mods](/docs/host/mods).
+
+## Interest
+
+A server never sends everyone to everyone. Each player gets the nearest others, found on a 200 m grid up to about 1 km away. See [Player limits](/docs/architecture/server#player-limits-and-interest).

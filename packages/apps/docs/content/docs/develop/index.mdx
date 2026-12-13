@@ -1,0 +1,44 @@
+---
+title: Develop
+description: Set up the monorepo, run the apps and follow the project's conventions.
+---
+
+VIMP is open source under the [Apache License 2.0](https://github.com/Vice-City-Multiplayer/VIMP/blob/main/LICENSE). Forks and redistributions must keep the `NOTICE` file and credit the original author, Rodolfo Herrera Hernandez, with a link to the repository.
+
+## Setup
+
+You need Node.js 22+ and pnpm 10. The plugin also needs a Rust toolchain targeting Windows.
+
+```sh
+git clone https://github.com/Vice-City-Multiplayer/VIMP
+cd VIMP
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` starts the launcher API and the web on `http://localhost:5178`. Set `VIMP_VODKA_DIR` to a folder with an empty `vodka.exe` so a test never touches your real VODKA install.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Launcher API and web. |
+| `pnpm typecheck && pnpm lint && pnpm test` | The gates a change must pass. |
+| `pnpm package` | Builds `package\VIMP` and a zip, with Node bundled. |
+| `pnpm bots` | Runs [test bots](/docs/host/bots). |
+| `pnpm --filter @vimp/docs dev` | This site on `http://localhost:5180`. |
+
+Run one package's tests from its own folder with `npx vitest run`, never from the repo root.
+
+## Things that will burn an hour
+
+- **The server package uses relative imports.** The launcher runs `GameServer` in process by importing its source, and an `@/` import there would resolve to the launcher's own `src`.
+- **A type imported from a CommonJS package needs `import type`** (`WebSocket` from `@fastify/websocket`, `FastifyInstance`). Vitest forgives it; the bundled launcher fails at boot with a missing named export.
+- **The first test run of an app takes about a minute.** typia's transform has a cold cache, hence `hookTimeout`.
+- **Spawning only works on game build 1.0.2.1.**
+- **Never spawn threads in the plugin.** See [The plugin](/docs/architecture/plugin).
+- **Keep the wire in sync.** `messages.ts` and `proto.rs` must stay identical.
+
+## Code style
+
+4-space indent, single quotes, semicolons, `if(` and `}else{` and `try{` with no space, `interface Name{`, private `#fields`, no comments, English identifiers and copy. Commits are small and follow Conventional Commits, like `feat(mod): ...` or `fix(server): ...`.

@@ -1,0 +1,39 @@
+---
+title: In-game controls
+description: Chat, the player list, minimap blips, riding with others and the commands you can type.
+---
+
+## Controls
+
+| Key | What it does |
+|---|---|
+| `T` | Open the chat. `Enter` sends, `Esc` closes. |
+| `Shift` (hold) | Show the player list. |
+| `H` | Ride as a passenger in a nearby player's vehicle. |
+
+Other players show up with a translucent nametag and an objective blip on the minimap. A far player's blip sticks to the edge of the minimap.
+
+## Chat
+
+Lines are 1 to 120 characters with no control characters, and you can send one every 750 ms. Faster lines are dropped.
+
+## Commands
+
+A line that starts with `/` is a command. The plugin handles some itself; any other one is sent to the server.
+
+| Command | What it does |
+|---|---|
+| `/help` | Lists every command. |
+| `/pos` | Prints your position. The line also lands in `VODKA\mods\VIMP\VIMP.log`. |
+| `/spawn` | Takes you to the server's spawn point. |
+| `/tp <name or id>` | Takes you to a player. If they are driving a vehicle with a free seat, you are seated there as a passenger. A unique name prefix works, in any case. |
+| `/vote-kick <name or id>` | Starts a vote against a player, or agrees with the running one. |
+
+### Vote kick
+
+- One vote runs at a time and needs at least **three players**.
+- It passes with a majority of the players other than the target, with at least two votes, within **60 seconds**.
+- The target is dropped with `kicked by vote` and cannot rejoin from the same host for **15 minutes**.
+- You can start a vote once every **2 minutes**.
+
+A server may add its own commands; an unknown command prints the list of what the server has.

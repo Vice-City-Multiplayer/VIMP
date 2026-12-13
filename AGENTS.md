@@ -12,6 +12,7 @@ plugin goes into VODKA's `mods` folder, and a desktop launcher lists servers and
 | `packages/apps/web` (`@vimp/web`) | the launcher window: React + Vite + Tailwind on HeroUI, mounted by `@pollium/readable-react` | 5178 in dev |
 | `packages/apps/desktop` (`@vimp/desktop`) | the Electron shell: a frameless window with its own title bar; spawns the bundled launcher (`resources\vimp`) and loads it; built into an NSIS installer by the release workflow | — |
 | `packages/apps/landing` (`@vimp/landing`) | the public landing page: React + Vite, static build; Download points at `releases/latest/download/VIMP-Setup.exe` | 5179 in dev |
+| `packages/apps/docs` (`@vimp/docs`) | the documentation site: Fumadocs on Next.js, content in `content/docs` as MDX | 5180 in dev |
 | `packages/shared/contracts` (`@vimp/contracts`) | the UDP wire messages, every route, error table and gateway | — |
 | `packages/shared/udp` (`@vimp/udp`) | addresses, the JSON codec, server info queries and LAN discovery | — |
 

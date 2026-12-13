@@ -1,0 +1,32 @@
+---
+title: Game server
+description: "The UDP relay: roster, snapshots, interest management and limits."
+---
+
+`packages/apps/server` is plain Node with `node:dgram`. It has no HTTP framework. Its source is also imported by the launcher, which runs a `GameServer` in process for **Host**, so every import inside the package is relative.
+
+| File | Role |
+|---|---|
+| `server.ts` | Boot: `SERVER_SETTINGS` (default `server.json`) or the defaults; stops on signals. |
+| `shared/settings.ts` | `server.json` to `RelaySettings`, typia-checked, unknown fields refused. |
+| `GameServer` | The socket: hello, state, ping, bye, info. Ticks snapshots and sweeps the silent. |
+| `Roster` | Players by `host:port`, with unique names. |
+| `VoteKick` | `/vote-kick`: one vote at a time. |
+| `snapshots` | The other players' states, six per datagram. |
+| `inbound` | Packet to `ClientMessage`; anything else is dropped. |
+| `Announcer` | `POST /listings` to every master every 30 s. |
+| `ResourceHost` | Serves the [server mods](/docs/host/mods). |
+
+## Behaviour
+
+- A player silent for 10 s is dropped. Each may send 60 messages a second.
+- A state with a sequence older than the last one is dropped (sequences wrap at 2^32).
+- Refusals are plain English sentences; the plugin shows them as they are.
+
+## Player limits and interest
+
+A server takes up to **2000** players. Each player gets the 32 nearest others in every snapshot (15 Hz) and the next 32 every third one (5 Hz), found on a 200 m grid up to about 1 km away. Who is nearest is refreshed every 5 ticks. Players further away are not sent, so a client never draws more than 64 others. `info` lists the first 64 names; `players` is the full count.
+
+Snapshots stay within about 2000 datagrams per tick. With more than 200 players each one gets fewer others (24 at 500, 12 at 1000), and past 1000 players each gets them every other tick (7.5 Hz). Above 100 players the server stops sending `join` and `left` to everyone.
+
+A load test with 2000 bots in one spot ran for 30 s with no timeouts, using one full core on an 8-core VPS.
