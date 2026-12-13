@@ -6,6 +6,7 @@ import { readClientMessage } from './inbound';
 import Roster from './Roster';
 import { snapshotsFor } from './snapshots';
 import WorldClock from './world';
+import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
 import { ChatRequest, HelloMessage, InfoMessage, PROTOCOL_VERSION, ServerMessage } from '@sixm/contracts/wire/messages';
 import { higherVersion, MINIMUM_SIXM_VERSION } from '@sixm/contracts/wire/version';
 import { encode } from '@sixm/udp/codec';
@@ -21,6 +22,11 @@ const MESSAGES_PER_SECOND = 60;
 const SEQUENCE_HALF = 0x7fffffff;
 const CHAT_GAP_MS = 750;
 const WORLD_EVERY_MS = 5000;
+const COMMAND_PREFIX = '/';
+
+export const COMMAND_HINTS = [
+    `Server commands: ${VOTE_KICK_COMMAND} <name or id> starts a vote to kick a player, or agrees with the running one.`
+];
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
@@ -36,6 +42,14 @@ export default class GameServer{
     #world: WorldClock;
     #timers: NodeJS.Timeout[] = [];
     #port = 0;
+    #votes = new VoteKick({
+        announce: (text) => this.#broadcast({ t: 'sys', text }),
+        tell: (player, text) => this.#send({ t: 'sys', text }, player.host, player.port),
+        kick: (player) => {
+            this.#send({ t: 'deny', reason: KICKED_REASON }, player.host, player.port);
+            this.#drop(player.key, KICKED_REASON);
+        }
+    });
 
     constructor(settings: RelaySettings, log: RelayLog){
         this.#settings = settings;
@@ -137,8 +151,16 @@ export default class GameServer{
         if(now - player.chattedAt < CHAT_GAP_MS) return;
         player.chattedAt = now;
         const text = message.text.trim();
+        if(text.startsWith(COMMAND_PREFIX)) return this.#command(player, text, now);
         this.#broadcast({ t: 'chat', id: player.id, name: player.name, text });
         this.#log(`<${player.name}> ${text}`);
+    }
+
+    #command(player: Player, text: string, now: number){
+        const [name = '', ...rest] = text.split(/\s+/);
+        this.#log(`${player.name}: ${text}`);
+        if(name.toLowerCase() === VOTE_KICK_COMMAND) return this.#votes.vote(player, rest.join(' '), this.#roster.players, now);
+        this.#send({ t: 'sys', text: `Unknown command ${name}. ${COMMAND_HINTS.join(' ')}` }, player.host, player.port);
     }
 
     #spend(player: Player){
@@ -158,19 +180,22 @@ export default class GameServer{
             return this.#welcome(known);
         }
 
-        const refusal = this.#refusalFor(hello);
+        const refusal = this.#refusalFor(hello, host);
         if(refusal !== null) return this.#send({ t: 'deny', reason: refusal }, host, port);
 
         const player = this.#roster.admit(key, hello.name.trim(), host, port, Date.now());
         player.tokens = MESSAGES_PER_SECOND;
         this.#welcome(player);
+        for(const text of COMMAND_HINTS) this.#send({ t: 'sys', text }, host, port);
         this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
         this.#log(`+ ${player.name} (${key}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
-    #refusalFor(hello: HelloMessage): string | null{
+    #refusalFor(hello: HelloMessage, host: string): string | null{
         if(hello.v !== PROTOCOL_VERSION) return `protocol mismatch (server ${PROTOCOL_VERSION}, you ${hello.v}): update SixM`;
         if(this.#settings.password !== '' && hello.pw !== this.#settings.password) return 'wrong password';
+        const kicked = this.#votes.refusalFor(host, Date.now());
+        if(kicked !== null) return kicked;
         if(this.#roster.size >= this.#settings.max) return 'server full';
         return null;
     }
@@ -188,12 +213,15 @@ export default class GameServer{
     #drop(key: string, why: string){
         const player = this.#roster.remove(key);
         if(!player) return;
+        this.#votes.left(player, this.#roster.players, Date.now());
         this.#broadcast({ t: 'left', id: player.id, name: player.name });
         this.#log(`- ${player.name} (${why}) ${this.#roster.size}/${this.#settings.max}`);
     }
 
     #sweep(){
-        for(const player of this.#roster.silentSince(Date.now() - SILENCE_LIMIT_MS)) this.#drop(player.key, 'timed out');
+        const now = Date.now();
+        for(const player of this.#roster.silentSince(now - SILENCE_LIMIT_MS)) this.#drop(player.key, 'timed out');
+        this.#votes.expire(now, this.#roster.players);
     }
 
     #tick(){
