@@ -3,9 +3,10 @@ use crate::chat::{self, ChatLog};
 use crate::hud::{self, BoardRow};
 use crate::input::{self, Snapshot};
 use crate::interp::Buffer;
+use crate::motion::{self, Candidate, Ride, Step, DRIVER};
 use crate::nat::{self, V3};
 use crate::net::{self, Conn};
-use crate::proto::{self, In, PlayerState, Spawn, VehState};
+use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
 use crate::spawn::{self, Command};
 use crate::vh::Ent;
 use crate::world::{self, World};
@@ -20,6 +21,9 @@ const TAG_RANGE: f32 = 120.0;
 const NAMETAG_SCALE: f32 = 0.017;
 const SPAWN_LOAD_FOR: Duration = Duration::from_secs(8);
 const SPAWN_LOAD_RADIUS: f32 = 120.0;
+const RETASK_EVERY: Duration = Duration::from_millis(250);
+const MAX_SPEED: f32 = 999.0;
+const SPEED_STEPS: f32 = 100.0;
 
 struct SpawnJob {
     target: Ent,
@@ -46,11 +50,14 @@ struct Ghost {
     seated: bool,
     retry_at: Option<Instant>,
     blip: u64,
+    motion: Option<Action>,
+    task_at: Option<Instant>,
+    shared: Option<(Ent, i32)>,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0 }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None }
     }
 
     fn remove(&mut self) {
@@ -58,6 +65,15 @@ impl Ghost {
         nat::delete(&mut self.veh);
         nat::delete(&mut self.ped);
         self.seated = false;
+        self.motion = None;
+        self.task_at = None;
+        self.shared = None;
+    }
+
+    fn leave_shared(&mut self) {
+        if self.shared.take().is_some() {
+            nat::clear_tasks_now(self.ped);
+        }
     }
 }
 
@@ -70,6 +86,7 @@ pub struct App {
     last_send: Instant,
     last_files: Instant,
     local_model: u64,
+    local_veh: Ent,
     in_world: bool,
     spawned_this_tick: bool,
     warned_build: bool,
@@ -95,6 +112,7 @@ impl App {
             last_send: now,
             last_files: now - FILES_EVERY,
             local_model: 0,
+            local_veh: Ent::NULL,
             in_world: false,
             spawned_this_tick: false,
             warned_build: false,
@@ -292,14 +310,43 @@ impl App {
     fn read_local(&mut self, me: Ent) -> PlayerState {
         let p = nat::coords(me);
         self.local_model = nat::model(me);
+        self.local_veh = Ent::NULL;
         let mut veh = None;
-        if !nat::on_foot(me) {
+        let mut action = None;
+        let mut sp = None;
+        if nat::on_foot(me) {
+            let speed = wire_speed(nat::speed(me));
+            action = Some(motion::choose_action(nat::move_flags(me), speed));
+            sp = Some(speed);
+        } else {
             let v = nat::vehicle_using(me);
             if nat::exists(v) {
-                veh = Some(VehState { m: proto::model_hex(nat::model(v)), p: nat::coords(v).arr(), r: nat::rotation(v).arr(), o: None, s: None });
+                self.local_veh = v;
+                let vp = nat::coords(v);
+                let vm = nat::model(v);
+                let seat = motion::find_seat(nat::max_passengers(v), |s| nat::ped_in_seat(v, s) == me);
+                let owner = seat.filter(|s| *s != DRIVER).and_then(|_| motion::owner_of(v, vp, vm, &self.ghost_vehicles()));
+                let (o, s) = motion::seat_report(seat, owner);
+                veh = Some(VehState { m: proto::model_hex(vm), p: vp.arr(), r: nat::rotation(v).arr(), o, s });
             }
         }
-        PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: None, sp: None }
+        PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: action, sp }
+    }
+
+    fn ghost_vehicles(&self) -> Vec<Candidate> {
+        self.ghosts
+            .iter()
+            .filter(|(_, g)| !g.veh.is_null())
+            .map(|(id, g)| Candidate { id: *id, veh: g.veh, pos: nat::coords(g.veh), model: g.veh_model })
+            .collect()
+    }
+
+    fn hosts(&self) -> HashMap<u32, Ent> {
+        let mut hosts: HashMap<u32, Ent> = self.ghosts.iter().filter(|(_, g)| !g.veh.is_null()).map(|(id, g)| (*id, g.veh)).collect();
+        if let Some(my_id) = self.conn.as_ref().and_then(|c| c.id).filter(|_| !self.local_veh.is_null()) {
+            hosts.insert(my_id, self.local_veh);
+        }
+        hosts
     }
 
     fn apply_connect(&mut self, c: Connect) {
@@ -406,6 +453,7 @@ impl App {
             nat::notify("SixM: this game build cannot spawn players (1.0.2.1 is required)");
         }
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
+        let hosts = self.hosts();
         for id in ids {
             let Some(s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
             self.update_blip(id, V3::from_arr(s.st.p));
@@ -413,7 +461,8 @@ impl App {
             let mut spawned = self.spawned_this_tick;
             let g = self.ghosts.get_mut(&id).unwrap();
             if can_spawn {
-                update_ghost(g, &s.st, V3::from_arr(s.vel), fallback, now, &mut spawned);
+                let ride = s.st.veh.as_ref().map(|v| motion::ride_of(v, id));
+                update_ghost(g, &s.st, ride, &hosts, V3::from_arr(s.vel), fallback, now, &mut spawned);
             }
             self.spawned_this_tick = spawned;
             if self.connect.nametags && !g.ped.is_null() {
@@ -488,7 +537,8 @@ impl App {
     }
 }
 
-fn update_ghost(g: &mut Ghost, st: &PlayerState, vel: V3, fallback_model: u64, now: Instant, spawned: &mut bool) {
+#[allow(clippy::too_many_arguments)]
+fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &HashMap<u32, Ent>, vel: V3, fallback_model: u64, now: Instant, spawned: &mut bool) {
     let waiting = g.retry_at.is_some_and(|t| now < t);
     let pos = V3::from_arr(st.p);
 
@@ -519,8 +569,34 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, vel: V3, fallback_model: u64, n
         }
     }
 
-    match &st.veh {
-        Some(v) => {
+    match (&st.veh, ride) {
+        (Some(v), Some(Ride::Shared { owner, seat })) => {
+            if !g.veh.is_null() {
+                nat::delete(&mut g.veh);
+                g.seated = false;
+            }
+            g.motion = None;
+            if let Some(host) = hosts.get(&owner).copied().filter(|h| nat::exists(*h)) {
+                if g.shared != Some((host, seat)) && nat::seat_free(host, seat) {
+                    g.leave_shared();
+                    nat::put_in_vehicle(g.ped, host, seat);
+                    g.shared = Some((host, seat));
+                }
+                if g.shared == Some((host, seat)) {
+                    return;
+                }
+            }
+            g.leave_shared();
+            nat::set_coords(g.ped, V3::from_arr(v.p));
+            return;
+        }
+        (Some(v), ride) => {
+            g.leave_shared();
+            g.motion = None;
+            let seat = match ride {
+                Some(Ride::Own { seat }) => seat,
+                _ => DRIVER,
+            };
             let vm = proto::parse_model(&v.m);
             if !g.veh.is_null() && (!nat::exists(g.veh) || g.veh_model != vm) {
                 nat::delete(&mut g.veh);
@@ -532,6 +608,7 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, vel: V3, fallback_model: u64, n
                 match nat::spawn_vehicle(vm, vp, v.r[2]) {
                     Some(e) => {
                         nat::make_ghost(e, false);
+                        nat::open_for_passengers(e);
                         g.veh = e;
                         g.veh_model = vm;
                     }
@@ -540,7 +617,7 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, vel: V3, fallback_model: u64, n
             }
             if !g.veh.is_null() {
                 if !g.seated {
-                    nat::put_in_vehicle(g.ped, g.veh);
+                    nat::put_in_vehicle(g.ped, g.veh, seat);
                     g.seated = true;
                 }
                 nat::set_coords(g.veh, vp);
@@ -549,15 +626,68 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, vel: V3, fallback_model: u64, n
                 return;
             }
         }
-        None => {
+        (None, _) => {
+            g.leave_shared();
             if !g.veh.is_null() {
                 nat::delete(&mut g.veh);
                 g.seated = false;
             }
         }
     }
-    nat::set_coords(g.ped, pos);
-    nat::set_heading(g.ped, st.h);
+    move_on_foot(g, st, vel, now);
+}
+
+fn move_on_foot(g: &mut Ghost, st: &PlayerState, vel: V3, now: Instant) {
+    let pos = V3::from_arr(st.p);
+    let Some(action) = st.a else {
+        nat::set_coords(g.ped, pos);
+        nat::set_heading(g.ped, st.h);
+        return;
+    };
+    let speed = st.sp.unwrap_or_else(|| (vel.x * vel.x + vel.y * vel.y).sqrt());
+    let error = nat::coords(g.ped).dist(pos);
+    let due = g.task_at.is_none_or(|t| now >= t);
+    let step = motion::plan(action, g.motion, error, speed, due);
+    g.motion = Some(action);
+    match step {
+        Step::Teleport => {
+            nat::set_coords(g.ped, pos);
+            nat::set_heading(g.ped, st.h);
+            g.task_at = g.task_at.map(|_| now);
+        }
+        Step::Stand { snap } => {
+            if g.task_at.take().is_some() {
+                nat::clear_tasks(g.ped);
+            }
+            if snap {
+                nat::set_coords(g.ped, pos);
+            }
+            nat::set_heading(g.ped, st.h);
+        }
+        Step::Move { blend, retask } => {
+            if retask {
+                nat::go_to(g.ped, motion::lead_target(pos, vel), blend);
+                g.task_at = Some(now + RETASK_EVERY);
+            }
+            nat::set_move_blend(g.ped, blend);
+        }
+        Step::Jump => {
+            nat::jump(g.ped);
+            g.task_at = None;
+        }
+        Step::Climb => {
+            nat::climb(g.ped);
+            g.task_at = None;
+        }
+        Step::Airborne => {}
+    }
+}
+
+fn wire_speed(speed: f32) -> f32 {
+    if !speed.is_finite() {
+        return 0.0;
+    }
+    (speed.clamp(0.0, MAX_SPEED) * SPEED_STEPS).round() / SPEED_STEPS
 }
 
 impl Drop for App {

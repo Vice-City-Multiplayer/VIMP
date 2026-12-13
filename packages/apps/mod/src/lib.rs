@@ -4,6 +4,7 @@ mod game;
 mod hud;
 mod input;
 mod interp;
+mod motion;
 mod nat;
 mod net;
 mod proto;
