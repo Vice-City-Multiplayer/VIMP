@@ -1,5 +1,10 @@
 # VIMP - The GTA VI Multiplayer for VODKA
 
+<p align="center">
+  <img src="docs/images/launcher.png" alt="The VIMP launcher in dark mode, listing servers with their mods, players and ping" width="900">
+</p>
+<p align="center"><sub>The server list in the launcher. Server names and numbers in this screenshot are mockup data.</sub></p>
+
 Play online with other people on **VODKA**, the Xbox Series compatibility layer for Windows. Install it, pick a server, press Join.
 
 **[Download the latest release](https://github.com/Vice-City-Multiplayer/VIMP/releases/latest)**
