@@ -25,6 +25,8 @@ pub struct V4 {
     pub w: f32,
 }
 
+pub const SPAWN_BUILD: u32 = 0x6af7_83d4;
+
 #[cfg(test)]
 pub use test_stubs::*;
 
@@ -70,4 +72,3 @@ extern "C" {
     pub fn getGameVersion() -> u32;
 }
 
-pub const SPAWN_BUILD: u32 = 0x6af7_83d4;
