@@ -6,7 +6,7 @@
 # VIMP_DIR (install folder), VIMP_VERSION (a tag like v0.8.1, default latest), VIMP_START (service|foreground|no).
 set -euo pipefail
 
-REPO="Vice-City-Multiplayer/VMP"
+REPO="Vice-City-Multiplayer/VIMP"
 PORT="${VIMP_PORT:-7788}"
 MAX="${VIMP_MAX:-64}"
 NAME="${VIMP_NAME:-My VIMP server}"

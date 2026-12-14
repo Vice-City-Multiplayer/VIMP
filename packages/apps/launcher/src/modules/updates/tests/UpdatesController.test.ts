@@ -5,9 +5,9 @@ import { request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VMP/releases/latest';
-const PAGE = 'https://github.com/Vice-City-Multiplayer/VMP/releases/tag/v9.0.0';
-const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
+const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VIMP/releases/latest';
+const PAGE = 'https://github.com/Vice-City-Multiplayer/VIMP/releases/tag/v9.0.0';
+const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VIMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
 
 const release = (tag: string, assets: { name: string; browser_download_url: string }[] = []) => ({
     tag_name: tag,

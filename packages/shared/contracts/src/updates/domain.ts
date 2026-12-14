@@ -1,4 +1,4 @@
-export const RELEASES_REPOSITORY = 'Vice-City-Multiplayer/VMP';
+export const RELEASES_REPOSITORY = 'Vice-City-Multiplayer/VIMP';
 
 export interface Update{
     current: string;

@@ -10,9 +10,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 
-const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VMP/releases/latest';
-const PAGE = 'https://github.com/Vice-City-Multiplayer/VMP/releases/tag/v9.0.0';
-const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
+const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VIMP/releases/latest';
+const PAGE = 'https://github.com/Vice-City-Multiplayer/VIMP/releases/tag/v9.0.0';
+const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VIMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
 const SETUP_BYTES = Buffer.from('a pretend NSIS installer');
 const SETUP_SHA256 = createHash('sha256').update(SETUP_BYTES).digest('hex');
 const OTHER_SHA256 = createHash('sha256').update('something else').digest('hex');

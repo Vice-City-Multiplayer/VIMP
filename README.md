@@ -2,7 +2,7 @@
 
 Play online with other people on **VODKA**, the Xbox Series compatibility layer for Windows. Install it, pick a server, press Join.
 
-**[Download the latest release](https://github.com/Vice-City-Multiplayer/VMP/releases/latest)**
+**[Download the latest release](https://github.com/Vice-City-Multiplayer/VIMP/releases/latest)**
 
 ## Hosting a server
 
@@ -93,4 +93,4 @@ flowchart LR
 
 VIMP is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
 long as forks and redistributions keep the [NOTICE](NOTICE) file and credit the original author, Rodolfo Herrera
-Hernandez, with a link to https://github.com/Vice-City-Multiplayer/VMP.
+Hernandez, with a link to https://github.com/Vice-City-Multiplayer/VIMP.
