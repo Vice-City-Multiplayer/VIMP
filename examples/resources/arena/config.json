@@ -1,0 +1,41 @@
+{
+    "mode": "deathmatch",
+    "weapon": "1b06d571",
+    "ammo": 200,
+    "respawnMs": 3000,
+    "spawnProtectionMs": 4000,
+    "roundEndMs": 8000,
+    "hudMs": 500,
+    "exit": null,
+    "rewards": { "kill": 150, "killXp": 20, "streakBonus": 50, "win": 1000, "winXp": 100 },
+    "streaks": { "3": "is on a killing spree", "5": "is dominating", "7": "is unstoppable", "10": "is godlike" },
+    "safeZones": [
+        { "name": "Spawn plaza", "pos": [-2406.4, -5684.5, 3.0], "radius": 25 }
+    ],
+    "deathmatch": {
+        "killsToWin": 20,
+        "spawns": [
+            [-2300.0, -5600.0, 3.0],
+            [-2250.0, -5650.0, 3.0],
+            [-2350.0, -5550.0, 3.0],
+            [-2200.0, -5560.0, 3.0],
+            [-2320.0, -5700.0, 3.0],
+            [-2260.0, -5520.0, 3.0]
+        ]
+    },
+    "teams": {
+        "winScore": 100,
+        "scoreTickMs": 1000,
+        "pointsPerTick": 1,
+        "captureMs": 5000,
+        "teams": [
+            { "id": "red", "name": "Red", "color": "ef4444ff", "spawns": [[-2330.0, -5700.0, 3.0], [-2325.0, -5695.0, 3.0], [-2335.0, -5705.0, 3.0]] },
+            { "id": "blue", "name": "Blue", "color": "3b82f6ff", "spawns": [[-2200.0, -5540.0, 3.0], [-2205.0, -5545.0, 3.0], [-2195.0, -5535.0, 3.0]] }
+        ],
+        "points": [
+            { "name": "Docks", "pos": [-2290.0, -5650.0, 3.0], "radius": 15 },
+            { "name": "Plaza", "pos": [-2265.0, -5610.0, 3.0], "radius": 15 },
+            { "name": "Hotel", "pos": [-2240.0, -5570.0, 3.0], "radius": 15 }
+        ]
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "PvP arena: deathmatch and team capture points",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 10
+}
