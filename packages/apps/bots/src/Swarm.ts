@@ -3,6 +3,7 @@ import Bot, { Log } from './Bot';
 import { durationOf, loadTrace, stateAt, Trace } from './trace';
 import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
 import { Options } from './options';
+import { extrasOf } from './vehicle';
 
 export const TICK_MS = 66;
 const JOIN_BATCH = 50;
@@ -18,6 +19,7 @@ const FIGHT_EVERY_MS = 400;
 const FIGHT_DAMAGE = 20;
 const LINES = ['hi from a bot', 'testing the chat', 'is anyone driving?', 'nice weather', 'lag check'];
 const STOLEN = ['got a car!', 'nice ride, mine now', 'borrowing this one', 'hop in!'];
+const REPLAY_PROBE_MS = 100;
 const CHAOS_CYCLE = 36;
 const CHAOS_ON_FOOT = 14;
 const CHAOS_STAGGER = 5;
@@ -42,6 +44,7 @@ export default class Swarm{
     #saidAt = new Map<number, number>();
     #angles = new Map<number, number>();
     #stole = new Set<number>();
+    #vticks = new Map<number, number>();
     #warned = new Set<string>();
     #timer: NodeJS.Timeout | null = null;
     #churn: NodeJS.Timeout[] = [];
@@ -157,7 +160,24 @@ export default class Swarm{
         const length = durationOf(trace);
         const offset = (length * index) / this.bots.length;
         const state = stateAt(trace, seconds * 1000 + offset);
-        return state && this.#options.ped !== '0' ? { ...state, m: this.#options.ped } : state;
+        const shown = state && this.#options.ped !== '0' ? { ...state, m: this.#options.ped } : state;
+        return shown?.veh ? { ...shown, veh: { ...shown.veh, x: this.#replayExtras(index, trace, seconds * 1000 + offset) } } : shown;
+    }
+
+    #extras(index: number, speed: number, yawRate: number){
+        const tick = this.#vticks.get(index) ?? 0;
+        this.#vticks.set(index, tick + 1);
+        return extrasOf(index, speed, yawRate, tick);
+    }
+
+    #replayExtras(index: number, trace: Trace, ms: number){
+        const [before, now] = [stateAt(trace, ms - REPLAY_PROBE_MS), stateAt(trace, ms)];
+        const [from, to] = [before?.veh?.p, now?.veh?.p];
+        if(!before || !now || !from || !to) return this.#extras(index, 0, 0);
+        const seconds = REPLAY_PROBE_MS / 1000;
+        const speed = Math.hypot(to[0] - from[0], to[1] - from[1]) / seconds;
+        const turn = ((((now.h - before.h) % 360) + 540) % 360) - 180;
+        return this.#extras(index, speed, (turn * Math.PI) / 180 / seconds);
     }
 
     #drive(index: number, center: Vector, seconds: number): PlayerState{
@@ -175,7 +195,7 @@ export default class Swarm{
         const passenger = index % 2 === 1 && owner !== null && owner !== undefined;
         return {
             p: pose.p, h: pose.h, m: ped, sp: SPEEDS.drive,
-            veh: { m: vehicle, p: pose.p, r: [0, 0, pose.h], ...(passenger ? { o: owner, s: 0 } : { s: -1 }) }
+            veh: { m: vehicle, p: pose.p, r: [0, 0, pose.h], ...(passenger ? { o: owner, s: 0 } : { s: -1, x: this.#extras(index, SPEEDS.drive, SPEEDS.drive / lane) }) }
         };
     }
 
@@ -207,7 +227,7 @@ export default class Swarm{
         if(driving) this.#stole.add(index);
         else this.#stole.delete(index);
         if(driving && this.#vehicle){
-            return { state: { p: pose.p, h: pose.h, m: ped, sp: speed, veh: { m: this.#vehicle, p: pose.p, r: [0, 0, pose.h], s: -1 } }, say: line };
+            return { state: { p: pose.p, h: pose.h, m: ped, sp: speed, veh: { m: this.#vehicle, p: pose.p, r: [0, 0, pose.h], s: -1, x: this.#extras(index, speed, speed / lane) } }, say: line };
         }
         const jumping = t % CHAOS_JUMP_EVERY < CHAOS_JUMP_FOR;
         return { state: { p: pose.p, h: pose.h, m: ped, a: jumping ? 'jump' : actionOf(speed), sp: speed } };

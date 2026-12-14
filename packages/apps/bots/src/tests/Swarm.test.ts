@@ -89,6 +89,21 @@ describe('bots on a real server', () => {
         expect(seen('Bot2')!.veh).toMatchObject({ m: 'cafe', o: swarm.bots[0].id, s: 0 });
     });
 
+    it('sends plausible vehicle extras from the driver and none from the passenger', async () => {
+        const swarm = new Swarm(optionsOf(server.port, { mode: 'drive', at: [0, 0, 0], vehicle: 'cafe' }), silent);
+        swarms.push(swarm);
+        await swarm.start();
+
+        await until(() => seen('Bot1')?.veh?.x?.c !== undefined);
+        const x = seen('Bot1')!.veh!.x!;
+        expect(x.pl).toBe('BOT0001');
+        expect(x.sa).toBeGreaterThan(0);
+        expect(x.ws).toBeCloseTo(14, 0);
+        expect((x.l ?? 0) & 1).toBe(1);
+        expect(seen('Bot2')!.veh!.x).toBeUndefined();
+    });
+
+
     it('fights: bots shoot each other until someone dies', async () => {
         const hits: number[] = [];
         const deaths: number[] = [];

@@ -15,7 +15,7 @@ on the VPS next to the server. Stop it with Ctrl+C; the bots say `bye` and leave
 | --- | --- | --- |
 | `walk`, `run`, `sprint` | Go round a circle at that gait | animations, interpolation |
 | `idle` | Stand on a ring | nametags, blips, the player list |
-| `drive` | Pairs: one drives a circle, the other rides as passenger | vehicles, shared vehicles, `/tp` to a driver |
+| `drive` | Pairs: one drives a circle, the other rides as passenger; drivers send colour, plate, lights, steering and wheel speed ([vehicles.md](vehicles.md)) | vehicles, shared vehicles, `/tp` to a driver |
 | `follow` | Stay around a player; up to 3 get in their vehicle | shared vehicles from your own car |
 | `chat` | Walk and talk every 15 s | chat, rate limits |
 | `idle` with `--count 2000` | Fill the server | load, the 2000 player cap |

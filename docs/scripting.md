@@ -131,7 +131,7 @@ players who left stop updating.
 | `position` | `[x, y, z]` or `null` before the first state |
 | `heading`, `model` | degrees, model hash string |
 | `health`, `armour`, `weapon`, `dead` | `weapon` is the equipped weapon hash or `null` |
-| `vehicle` | `{ model, position, seat }` or `null` |
+| `vehicle` | `null` or `{ model, position, seat, owner, occupants, colour, rgb, plate, bodyHealth, engineHealth, engineOn, lights, doors, brokenDoors, brokenWindows, burstTyres }`, read-only, see [vehicles.md](vehicles.md) |
 
 | Method | Does |
 |---|---|
@@ -143,6 +143,7 @@ players who left stop updating.
 | `removeWeapons()` | |
 | `freeze(on = true)` | |
 | `spawnVehicle(model, position?, heading?)` | |
+| `vehicleSet({ colour, rgb, plate, bodyHealth, engineHealth, engineOn, lights, doors, brokenDoors, brokenWindows, burstTyres, livery, fix })` | changes the vehicle the player drives or rides in; every key is optional, see [vehicles.md](vehicles.md) |
 | `revive(position?, heading?)` | |
 | `kill()` | |
 | `kick(reason)` | |
