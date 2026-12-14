@@ -1,0 +1,26 @@
+{
+    "toast": "Welcome, {name}!",
+    "toastFirst": "Welcome to the server, {name}! Press Enter in the menu to read the rules.",
+    "toastMs": 6000,
+    "chat": "Welcome, {name}! {online} online. Type /rules or /welcome for the info menu.",
+    "chatFirst": "Welcome to the server for the first time, {name}! Read the rules with /rules.",
+    "title": "Welcome",
+    "menu": ["Rules", "Commands", "Keys", "Close"],
+    "rules": [
+        "1. Be respectful to other players.",
+        "2. No cheating or exploiting bugs.",
+        "3. No spam or advertising in chat.",
+        "4. Follow the instructions of staff."
+    ],
+    "commands": [
+        "/help lists the commands built into the mod and the server.",
+        "/rules shows the rules, /welcome reopens this menu.",
+        "/staff lists the staff that is online."
+    ],
+    "keys": [
+        "T opens the chat, Enter sends the line, Esc cancels it.",
+        "Hold Shift to see the player list; Shift with Page Up or Page Down scrolls it.",
+        "H takes a seat in the nearest player's vehicle, or gets you out of the one you ride in.",
+        "In a menu: Up and Down move, Enter picks, Esc closes."
+    ]
+}
