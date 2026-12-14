@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Staff-only /tunable list, get and set to change tunables.json values in game",
+    "author": "VIMP",
+    "server": ["main.js"]
+}
