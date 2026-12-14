@@ -1,6 +1,11 @@
 # VIMP - The GTA VI Multiplayer
 
 <p align="center">
+  <a href="https://docs.getvimp.com"><img src="https://img.shields.io/badge/Docs-docs.getvimp.com-0b0c0e?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Read the documentation"></a>
+  <a href="https://discord.gg/Tv7yppXmz"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord server"></a>
+</p>
+
+<p align="center">
   <img src="docs/images/launcher.png" alt="The VIMP launcher in dark mode, listing servers with their mods, players and ping" width="900">
 </p>
 <p align="center"><sub>The server list in the launcher. Server names and numbers in this screenshot are mockup data.</sub></p>
