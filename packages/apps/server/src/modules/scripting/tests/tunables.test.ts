@@ -165,10 +165,14 @@ describe('tunables', () => {
         await until(() => logs.some((line) => line.includes('broken')));
         await say('s', 'a', '5');
         await until(() => logs.some((line) => line.includes('refused')));
-        await until(async () => {
+        // the script applied 5 at once; the server's resync puts the real value back
+        const end = Date.now() + 3000;
+        for(;;){
             await say('t', 'a');
-            return last('GET') === 'GET 1';
-        });
+            if(last('GET') === 'GET 1') break;
+            expect(Date.now()).toBeLessThan(end);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        }
     });
 
     it('does not let scripts raise tunablesChanged themselves', async () => {
