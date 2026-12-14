@@ -1,6 +1,6 @@
 import { Bag } from './extras';
 import { MAX_DATAGRAM, nameSize, NameEntry, readClientFrame, SnapSlot, slotSize, writeAck, writeNames, writeSnap, writeServerMessage } from './frames';
-import { Prepared } from './state';
+import type { Prepared } from './state';
 
 const RING = 32;
 const SNAP_BUDGET = MAX_DATAGRAM - 24;

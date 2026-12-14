@@ -1,4 +1,6 @@
 export { ClientCodec } from './client';
-export { PeerCodec, SnapSource } from './peer';
+export { PeerCodec } from './peer';
+export type { SnapSource } from './peer';
 export { BINARY_VERSION, isBinary, MAGIC, MAX_DATAGRAM, readClientFrame, readServerFrame, writeClientMessage, writeServerMessage, writeSnap, writeState } from './frames';
-export { prepareState, Prepared } from './state';
+export { prepareState } from './state';
+export type { Prepared } from './state';
