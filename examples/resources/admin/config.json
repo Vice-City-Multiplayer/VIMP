@@ -1,0 +1,18 @@
+{
+    "roles": {
+        "admin": [],
+        "mod": []
+    },
+    "chat": {
+        "maxMessages": 5,
+        "windowMs": 5000,
+        "repeatLimit": 2,
+        "repeatWindowMs": 15000,
+        "exemptStaff": true,
+        "blockedWords": ["badword", "slur"]
+    },
+    "defaults": {
+        "reason": "No reason given",
+        "tpOffset": 1.5
+    }
+}

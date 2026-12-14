@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Staff roles, kick, ban, mute, teleports and a chat filter",
+    "author": "VIMP",
+    "server": ["main.js"]
+}
