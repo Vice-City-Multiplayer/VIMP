@@ -40,7 +40,7 @@ describe('freeroam resource', () => {
         const { ana } = await start();
         await env!.command(ana, 'job');
         await until(() => env!.ui(1, 'job')?.k === 'menu');
-        expect((env!.ui(1, 'job')?.items as string[])[0]).toBe('Taxi driver');
+        expect((env!.ui(1, 'job')?.items ?? [])[0]).toBe('Taxi driver');
         await env!.host.emit({ type: 'ui', player: ana, id: 'job', item: 0 });
         await until(() => env!.toasts(1).some((text) => text.includes('passenger is waiting')));
         await until(() => String(env!.ui(1, 'fr.job')?.text).startsWith('Pick up passenger: 100 m'));

@@ -205,3 +205,8 @@ nothing when no resource has scripts. The game server must expose `relayHost` (a
 `sendAction`, `sendUi`, `broadcastChat`, `systemMessage`, `kick`, `setWorld`, `onEvent`, `registerCommand`, and
 optionally `unregisterCommand`, `createEntity`, `destroyEntity`, `moveEntity`, `destroyEntitiesBy` and `entities` (without them entity calls do nothing). For `chat` and `command` events the listener returns a promise of `true` when a script
 cancelled or handled it; the host waits for it (500 ms at most) before applying the default.
+
+The gamemode examples `derby`, `ctf`, `hideseek`, `freeroam` and `timetrial` are documented in
+[resources-derby.md](resources-derby.md), [resources-ctf.md](resources-ctf.md),
+[resources-hideseek.md](resources-hideseek.md), [resources-freeroam.md](resources-freeroam.md) and
+[resources-timetrial.md](resources-timetrial.md). Each runs alone as the only gamemode of a server.

@@ -10,13 +10,20 @@ const EXAMPLES = join(__dirname, '..', '..', '..', '..', '..', '..', '..', 'exam
 
 const SPY = `for(const name of ['economy:add', 'arena:team']) vimp.on(name, (...args) => console.log('EVT ' + name + ' ' + JSON.stringify(args)));`;
 
+export interface UiEl{
+    k: string;
+    text: string;
+    items: string[];
+    [key: string]: unknown;
+}
+
 export interface Booted{
     host: FakeHost;
     logs: string[];
     root: string;
     stop: () => Promise<void>;
     add: (id: number, name: string, position?: [number, number, number], vehicle?: { bh?: number; eh?: number } | null) => HostPlayer;
-    ui: (id: number, uiId: string) => Record<string, unknown> | undefined;
+    ui: (id: number, uiId: string) => UiEl | undefined;
     toasts: (id?: number) => string[];
     actions: (id: number, kind: string) => Record<string, unknown>[];
     command: (player: HostPlayer, name: string, args?: string[]) => Promise<void>;
@@ -59,7 +66,7 @@ export const bootExample = async (name: string, override: Record<string, unknown
         },
         ui: (id, uiId) => {
             const found = [...host.uis].reverse().find((entry) => entry.id === id && entry.message.t === 'ui' && 'id' in entry.message && entry.message.id === uiId);
-            return found !== undefined && found.message.t === 'ui' && found.message.op === 'set' ? (found.message.el as unknown as Record<string, unknown>) : undefined;
+            return found !== undefined && found.message.t === 'ui' && found.message.op === 'set' ? (found.message.el as unknown as UiEl) : undefined;
         },
         toasts,
         actions: (id, kind) => host.actions.filter((entry) => entry.id === id && entry.action.a === kind).map((entry) => entry.action as unknown as Record<string, unknown>),
