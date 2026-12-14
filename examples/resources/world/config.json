@@ -1,0 +1,38 @@
+{
+    "time": {
+        "start": "08:00",
+        "resume": true,
+        "daySpeed": 20,
+        "nightSpeed": 60,
+        "nightStart": "21:00",
+        "nightEnd": "05:00"
+    },
+    "weather": {
+        "mode": "random",
+        "initial": "CLEAR",
+        "minMs": 600000,
+        "maxMs": 1200000,
+        "types": {
+            "EXTRASUNNY": 4,
+            "CLEAR": 5,
+            "CLOUDS": 3,
+            "OVERCAST": 2,
+            "RAIN": 2,
+            "THUNDER": 1,
+            "FOGGY": 1,
+            "SMOG": 1
+        },
+        "schedule": [
+            { "at": "05:00", "weather": "FOGGY" },
+            { "at": "08:00", "weather": { "EXTRASUNNY": 3, "CLEAR": 3, "CLOUDS": 1 } },
+            { "at": "17:00", "weather": "OVERCAST" },
+            { "at": "19:00", "weather": { "CLEAR": 2, "RAIN": 1 } }
+        ],
+        "allowed": []
+    },
+    "roles": {
+        "time": ["admin", "mod"],
+        "weather": ["admin", "mod"]
+    },
+    "handshakeMs": 500
+}

@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Server-synced time with day and night speed, weather draws and /time, /weather for staff",
+    "author": "VIMP",
+    "server": ["main.js"]
+}
