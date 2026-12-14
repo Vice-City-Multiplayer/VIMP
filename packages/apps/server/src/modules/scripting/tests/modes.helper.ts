@@ -22,6 +22,8 @@ export interface Booted{
     logs: string[];
     root: string;
     stop: () => Promise<void>;
+    // replaces tunables.json; the running resources pick it up through the file watcher
+    setTunables: (values: Record<string, unknown>) => void;
     add: (id: number, name: string, position?: [number, number, number], vehicle?: { bh?: number; eh?: number } | null) => HostPlayer;
     ui: (id: number, uiId: string) => UiEl | undefined;
     toasts: (id?: number) => string[];
@@ -31,7 +33,7 @@ export interface Booted{
 }
 
 /** Copies an example resource into a temporary root, applies a config override and a fast tick, and starts it. */
-export const bootExample = async (name: string, override: Record<string, unknown> = {}): Promise<Booted> => {
+export const bootExample = async (name: string, override: Record<string, unknown> = {}, tunables?: Record<string, unknown>): Promise<Booted> => {
     const base = makeRoot();
     const root = join(base, 'resources');
     cpSync(join(EXAMPLES, name), join(root, name), { recursive: true });
@@ -40,6 +42,7 @@ export const bootExample = async (name: string, override: Record<string, unknown
     writeFileSync(configFile, JSON.stringify(config));
     const manifestFile = join(root, name, 'resource.json');
     writeFileSync(manifestFile, JSON.stringify({ ...JSON.parse(readFileSync(manifestFile, 'utf8')), tickRate: 50 }));
+    if(tunables !== undefined) writeFileSync(join(base, 'tunables.json'), JSON.stringify(tunables));
     mkdirSync(join(root, 'spy'));
     writeFileSync(join(root, 'spy', 'resource.json'), JSON.stringify({ server: ['main.js'] }));
     writeFileSync(join(root, 'spy', 'main.js'), SPY);
@@ -54,6 +57,7 @@ export const bootExample = async (name: string, override: Record<string, unknown
         host,
         logs,
         root,
+        setTunables: (values) => writeFileSync(join(base, 'tunables.json'), JSON.stringify(values)),
         stop: async () => {
             await scripting.stop();
             rmSync(base, { recursive: true, force: true });
