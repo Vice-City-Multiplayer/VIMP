@@ -182,6 +182,10 @@ Model and weapon hashes are the hex keys used on the wire (`docs/protocol.md`).
 scoreboard, respawns the dead after 3 s with a weapon and adds `/heal`. Copy either folder into your server's
 `resources/` and start the server.
 
+Four larger examples work together: `economy` ([resources-economy.md](resources-economy.md)), `shop`
+([resources-shop.md](resources-shop.md)), `events` ([resources-events.md](resources-events.md)) and `world`
+([resources-world.md](resources-world.md)).
+
 ```js
 vimp.on('playerChat', (player, text, cancel) => {
     if(text.includes('spoiler')){
