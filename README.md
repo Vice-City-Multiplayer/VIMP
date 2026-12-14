@@ -20,7 +20,7 @@ On a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, one command ins
 ufw and starts it as a service (it also updates an existing install and keeps your `server.json`):
 
 ```sh
-curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo VIMP_NAME="My server" VIMP_HOST=play.example.com bash
+curl -fsSL https://getvimp.com/install.sh | sudo VIMP_NAME="My server" VIMP_HOST=play.example.com bash
 ```
 
 All settings are optional: `VIMP_NAME`, `VIMP_HOST` (your domain or IP), `VIMP_PORT`, `VIMP_MAX` (up to 2000),
@@ -38,7 +38,7 @@ runs in Docker.
   "port": 7788,
   "max": 16,
   "password": "",
-  "masters": ["https://sixm.server.rodyherrera.com"],
+  "masters": ["https://master.getvimp.com"],
   "publicHost": "play.example.com",
   "spawn": { "p": [-1034.5, -2733.2, 13.8], "h": 90 }
 }

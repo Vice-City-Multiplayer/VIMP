@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates a VIMP dedicated server on Linux.
-#   curl -fsSL https://sixm.rodyherrera.com/install.sh | bash
-#   curl -fsSL https://sixm.rodyherrera.com/install.sh | VIMP_NAME="My server" VIMP_HOST=play.example.com bash
+#   curl -fsSL https://getvimp.com/install.sh | bash
+#   curl -fsSL https://getvimp.com/install.sh | VIMP_NAME="My server" VIMP_HOST=play.example.com bash
 # Settings (all optional): VIMP_NAME, VIMP_HOST (public domain or IP), VIMP_PORT (7788), VIMP_MAX (64), VIMP_PASSWORD,
 # VIMP_DIR (install folder), VIMP_VERSION (a tag like v0.8.1, default latest), VIMP_START (service|foreground|no).
 set -euo pipefail
@@ -68,7 +68,7 @@ else
         printf '  "max": %s,\n' "$MAX"
         printf '  "password": "%s",\n' "$(json "${VIMP_PASSWORD:-}")"
         if [ -n "${VIMP_HOST:-}" ]; then printf '  "publicHost": "%s",\n' "$(json "$VIMP_HOST")"; fi
-        printf '  "masters": ["https://sixm.server.rodyherrera.com"]\n'
+        printf '  "masters": ["https://master.getvimp.com"]\n'
         printf '}\n'
     } > server.json
 fi

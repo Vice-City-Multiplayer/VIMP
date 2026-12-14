@@ -1,1 +1,1 @@
-export const DEFAULT_MASTER = 'https://sixm.server.rodyherrera.com';
+export const DEFAULT_MASTER = 'https://master.getvimp.com';
