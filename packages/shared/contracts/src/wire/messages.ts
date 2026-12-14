@@ -67,6 +67,7 @@ export interface HelloMessage{
     v: Counter;
     name: Nickname;
     pw?: string & tags.MaxLength<64>;
+    v2?: boolean;
 }
 
 export interface StateMessage{
@@ -128,6 +129,7 @@ export interface WelcomeMessage{
     server: string;
     motd: string;
     spawn?: SpawnPoint;
+    bin?: number;
 }
 
 export interface DenyMessage{

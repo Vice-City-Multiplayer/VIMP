@@ -15,8 +15,9 @@ const textOf = (message: ClientMessage) => {
     return '';
 };
 
-export const readClientMessage = (packet: Buffer): ClientMessage | null => {
-    const message = decodeJson(packet);
+export const acceptClientMessage = (message: unknown): ClientMessage | null => {
     if(!isClientMessage(message) || hasControl(textOf(message))) return null;
     return message;
 };
+
+export const readClientMessage = (packet: Buffer): ClientMessage | null => acceptClientMessage(decodeJson(packet));

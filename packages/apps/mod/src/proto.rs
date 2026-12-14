@@ -108,6 +108,8 @@ pub enum Out<'a> {
         name: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
         pw: Option<&'a str>,
+        #[serde(skip_serializing_if = "is_false")]
+        v2: bool,
     },
     St {
         s: u32,
@@ -284,8 +286,14 @@ mod tests {
 
     #[test]
     fn hello_shape() {
-        let b = encode(&Out::Hello { v: 1, name: "Ana", pw: None });
+        let b = encode(&Out::Hello { v: 1, name: "Ana", pw: None, v2: false });
         assert_eq!(std::str::from_utf8(&b).unwrap(), r#"{"t":"hello","v":1,"name":"Ana"}"#);
+    }
+
+    #[test]
+    fn hello_advertises_v2_only_when_asked() {
+        let b = encode(&Out::Hello { v: 1, name: "Ana", pw: None, v2: true });
+        assert_eq!(std::str::from_utf8(&b).unwrap(), r#"{"t":"hello","v":1,"name":"Ana","v2":true}"#);
     }
 
     #[test]
