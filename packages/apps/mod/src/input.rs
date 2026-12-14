@@ -170,13 +170,13 @@ mod os {
         (pid == unsafe { GetCurrentProcessId() }).then_some(thread)
     }
 
-    fn translate(key: &KbdLl, thread: u32) -> String {
+    fn translate(key: &KbdLl, thread: u32, shift: bool) -> String {
         let alt_gr = unsafe { GetAsyncKeyState(VK_RMENU) < 0 };
         if held(VK_CONTROL) && !alt_gr {
             return String::new();
         }
         let mut state = [0u8; 256];
-        if held(VK_SHIFT) {
+        if shift || held(VK_SHIFT) {
             state[VK_SHIFT] = DOWN;
         }
         if unsafe { GetKeyState(VK_CAPITAL as i32) } & 1 != 0 {
@@ -202,7 +202,7 @@ mod os {
             if let Ok(mut keys) = keys().lock() {
                 match game_has_focus() {
                     Some(thread) => {
-                        let text = if down && keys.chat_open { translate(key, thread) } else { String::new() };
+                        let text = if down && keys.chat_open { translate(key, thread, keys.shift) } else { String::new() };
                         if keys.on_key(key.vk, down, &text) {
                             return 1;
                         }
