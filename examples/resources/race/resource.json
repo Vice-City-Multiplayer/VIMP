@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Checkpoint races: lobby, countdown, HUD, best times and prizes",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 10
+}

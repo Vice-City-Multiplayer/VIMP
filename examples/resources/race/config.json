@@ -1,0 +1,59 @@
+{
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "lobbyMs": 20000,
+    "countdownFrom": 5,
+    "countdownStepMs": 1000,
+    "respawnMs": 2500,
+    "finishTimeoutMs": 90000,
+    "maxRaceMs": 900000,
+    "hudMs": 250,
+    "minPlayersForPrize": 2,
+    "prizes": [
+        { "amount": 5000, "xp": 300 },
+        { "amount": 3000, "xp": 200 },
+        { "amount": 1500, "xp": 100 }
+    ],
+    "tracks": [
+        {
+            "name": "Ocean Loop",
+            "vehicle": "18f25ac7",
+            "laps": 2,
+            "grid": [
+                { "pos": [-2406.4, -5690.0, 3.0], "heading": 90 },
+                { "pos": [-2406.4, -5694.0, 3.0], "heading": 90 },
+                { "pos": [-2412.4, -5690.0, 3.0], "heading": 90 },
+                { "pos": [-2412.4, -5694.0, 3.0], "heading": 90 },
+                { "pos": [-2418.4, -5690.0, 3.0], "heading": 90 },
+                { "pos": [-2418.4, -5694.0, 3.0], "heading": 90 },
+                { "pos": [-2424.4, -5690.0, 3.0], "heading": 90 },
+                { "pos": [-2424.4, -5694.0, 3.0], "heading": 90 }
+            ],
+            "checkpoints": [
+                { "pos": [-2300.0, -5690.0, 3.0], "radius": 12 },
+                { "pos": [-2220.0, -5620.0, 3.0], "radius": 12 },
+                { "pos": [-2220.0, -5500.0, 3.0], "radius": 12 },
+                { "pos": [-2330.0, -5470.0, 3.0], "radius": 12 },
+                { "pos": [-2420.0, -5560.0, 3.0], "radius": 12 },
+                { "pos": [-2410.0, -5680.0, 3.0], "radius": 14 }
+            ]
+        },
+        {
+            "name": "Downtown Sprint",
+            "vehicle": "c1e908d2",
+            "laps": 1,
+            "grid": [
+                { "pos": [-2500.0, -5800.0, 3.0], "heading": 0 },
+                { "pos": [-2504.0, -5800.0, 3.0], "heading": 0 },
+                { "pos": [-2500.0, -5806.0, 3.0], "heading": 0 },
+                { "pos": [-2504.0, -5806.0, 3.0], "heading": 0 }
+            ],
+            "checkpoints": [
+                { "pos": [-2500.0, -5700.0, 3.0], "radius": 12 },
+                { "pos": [-2400.0, -5600.0, 3.0], "radius": 12 },
+                { "pos": [-2250.0, -5600.0, 3.0], "radius": 12 },
+                { "pos": [-2150.0, -5750.0, 3.0], "radius": 15 }
+            ]
+        }
+    ]
+}
