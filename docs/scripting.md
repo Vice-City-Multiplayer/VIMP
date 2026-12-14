@@ -67,6 +67,9 @@ start <name>         start a resource
 stop <name>          stop it (runs resourceStop first, clears timers)
 restart <name>
 refresh              start resources that were added to the folder
+tunables             every tunable value (tunables reload re-reads the file)
+tunable get <key>    one tunable
+tunable set <key> <json>
 ```
 
 ## Security model
@@ -106,6 +109,7 @@ cancellable events: call it to stop the default handling. Cancelling is synchron
 | `tick` | `(dt)` in milliseconds since the previous tick; at most one is in flight per resource |
 | `resourceStart` | `(name)` for every resource that starts, itself included |
 | `resourceStop` | `(name)` before a resource stops, itself included |
+| `tunablesChanged` | `(keys)`: the dotted keys of `tunables.json` that changed, see [tunables.md](tunables.md); cannot be raised with `vimp.emit` |
 | any other name | custom events raised with `vimp.emit` |
 
 ### Calls
@@ -125,6 +129,7 @@ cancellable events: call it to stop the default handling. Cancelling is synchron
 | `vimp.emit(name, ...args)` | event for every resource (JSON-serialisable args); built-in event names are refused |
 | `vimp.getConfig(resourceName?)` | the parsed `config.json` of this or another resource, or `null` |
 | `vimp.storage.get/set/delete/keys` | key-value store, JSON values, saved to `data/<resource>.json` next to `resources/`; 1 MB per resource |
+| `vimp.tunables.get(key, fallback)`, `all()`, `set(key, value)` | server-wide balance values from `tunables.json`, hot reloaded, see [tunables.md](tunables.md) |
 
 ### Player objects
 
@@ -184,6 +189,9 @@ scoreboard, respawns the dead after 3 s with a weapon and adds `/heal`. Copy eit
 `examples/resources/race` (checkpoint races, [resources-race.md](resources-race.md)) and `examples/resources/arena` (PvP,
 [resources-arena.md](resources-arena.md)) are larger examples.
 
+Balance numbers of the example resources can be changed while the server runs through a `tunables.json` file, see
+[tunables.md](tunables.md); `vimp.tunables.get(key, fallback)` reads them and `tunablesChanged` tells scripts what moved.
+
 Four larger examples work together: `economy` ([resources-economy.md](resources-economy.md)), `shop`
 ([resources-shop.md](resources-shop.md)), `events` ([resources-events.md](resources-events.md)) and `world`
 ([resources-world.md](resources-world.md)).
@@ -216,3 +224,8 @@ The gamemode examples `derby`, `ctf`, `hideseek`, `freeroam` and `timetrial` are
 [resources-derby.md](resources-derby.md), [resources-ctf.md](resources-ctf.md),
 [resources-hideseek.md](resources-hideseek.md), [resources-freeroam.md](resources-freeroam.md) and
 [resources-timetrial.md](resources-timetrial.md). Each runs alone as the only gamemode of a server.
+
+`createScripting` takes `tunablesFile` in its options (default `tunables.json` next to the `resources/` folder; an empty
+string turns tunables off). `server.ts` passes the file next to `server.json`. The file, the watcher and the atomic
+write live in `services/Tunables.ts`; the script side only gets `vimp.tunables` and the `tunable` op (typed in
+`contracts/ops.ts`).

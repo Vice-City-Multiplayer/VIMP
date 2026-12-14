@@ -13,6 +13,10 @@ For every mode this writes `<outDir>/<mode>/` with `server.json`, `server.js` an
 `cd <outDir>/<mode> && node server.js`. `<outDir>/deploy.sh` starts one Docker container per mode (`vimp-<mode>`, host
 network), which leaves other containers alone.
 
+Balance numbers can be changed without a restart: put a `tunables.json` next to the `server.json` of a mode (start from
+`examples/tunables.json`, see [tunables.md](tunables.md)). The generator does not write one, so every mode starts with
+the numbers of its `config.json`.
+
 Every mode announces itself to the masters listed in `modes.json`, so each shows up separately in the launcher.
 
 Coordinates, models and weapon hashes in the example configs are placeholders: adjust them in game before opening a
