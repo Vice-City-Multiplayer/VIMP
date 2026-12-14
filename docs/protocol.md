@@ -187,6 +187,8 @@ keep working on new servers.
 - The built-in HUD: the `VIMP` mark at the bottom, ping and player count at the top right, a 10-line chat that wraps
   long lines, Shift for the player table, T to chat.
 
+Appearance (`look`, `lookreq`, `lv`, `act look`): see [appearance.md](appearance.md).
+
 ### Client behaviour
 
 The mod sends `hp`/`ar` (permille of the ped's maximum health; the game has no armour native in the dump, so `ar` is
