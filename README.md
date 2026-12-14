@@ -38,7 +38,7 @@ runs in Docker.
   "port": 7788,
   "max": 16,
   "password": "",
-  "masters": ["https://master.getvimp.com"],
+  "masters": ["https://masters.getvimp.com"],
   "publicHost": "play.example.com",
   "spawn": { "p": [-1034.5, -2733.2, 13.8], "h": 90 }
 }

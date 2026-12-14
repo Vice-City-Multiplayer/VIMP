@@ -1,1 +1,1 @@
-export const DEFAULT_MASTER = 'https://master.getvimp.com';
+export const DEFAULT_MASTER = 'https://masters.getvimp.com';
