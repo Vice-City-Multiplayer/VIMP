@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Timed server events: loot drops and a hunt, paid through the economy resource",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 5
+}
