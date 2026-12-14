@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "/shop: ped models and vehicles paid through the economy resource",
+    "author": "VIMP",
+    "server": ["main.js"]
+}

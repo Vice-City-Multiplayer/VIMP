@@ -1,0 +1,20 @@
+{
+    "currency": "$",
+    "timeoutMs": 3000,
+    "vehicleSetDelayMs": 1500,
+    "vehicleSetTries": 6,
+    "models": [
+        { "name": "Beach local", "price": 300, "m": "d1feb884" },
+        { "name": "Business man", "price": 500, "m": "c99f21c4" },
+        { "name": "Hipster girl", "price": 500, "m": "8247d331" },
+        { "name": "Hipster guy", "price": 500, "m": "2307a353" },
+        { "name": "Tourist", "price": 250, "m": "c89f0184" },
+        { "name": "Beach outfit", "price": 400, "m": "d1feb884", "c": [-1, -1, -1, -1, 3, 1, -1, -1, 1, 0, -1, -1, 6, 0], "p": [0, 1] }
+    ],
+    "vehicles": [
+        { "name": "Faggio scooter", "price": 800, "m": "9229e4eb", "set": { "colour": 12, "plate": "SHOP", "fix": true } },
+        { "name": "Sanchez dirt bike", "price": 1500, "m": "2ef89e46", "set": { "colour": [27, 0], "plate": "SHOP" } },
+        { "name": "Sultan sedan", "price": 4000, "m": "39da2754", "set": { "colour": 0, "plate": "SHOP", "fix": true } },
+        { "name": "Adder supercar", "price": 25000, "m": "b779a091", "set": { "rgb": "ff2200", "plate": "RICH", "fix": true } }
+    ]
+}

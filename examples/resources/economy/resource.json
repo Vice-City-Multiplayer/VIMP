@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Money, xp and levels per player, /pay, /top, a HUD and a /board overlay",
+    "author": "VIMP",
+    "server": ["main.js"]
+}

@@ -1,0 +1,11 @@
+{
+    "currency": "$",
+    "startMoney": 500,
+    "xpBase": 100,
+    "maxLevel": 100,
+    "saveDelayMs": 3000,
+    "topCount": 5,
+    "boardRows": 8,
+    "boardRefreshMs": 2000,
+    "maxRecords": 8000
+}

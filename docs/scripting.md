@@ -184,6 +184,10 @@ scoreboard, respawns the dead after 3 s with a weapon and adds `/heal`. Copy eit
 `examples/resources/race` (checkpoint races, [resources-race.md](resources-race.md)) and `examples/resources/arena` (PvP,
 [resources-arena.md](resources-arena.md)) are larger examples.
 
+Four larger examples work together: `economy` ([resources-economy.md](resources-economy.md)), `shop`
+([resources-shop.md](resources-shop.md)), `events` ([resources-events.md](resources-events.md)) and `world`
+([resources-world.md](resources-world.md)).
+
 ```js
 vimp.on('playerChat', (player, text, cancel) => {
     if(text.includes('spoiler')){

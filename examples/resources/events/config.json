@@ -1,0 +1,25 @@
+{
+    "loot": {
+        "enabled": true,
+        "minPlayers": 1,
+        "intervalMs": [300000, 600000],
+        "lifetimeMs": 120000,
+        "radius": 3,
+        "model": "113fd533",
+        "money": [200, 600],
+        "xp": [10, 30],
+        "scatter": [40, 120],
+        "spots": []
+    },
+    "hunt": {
+        "enabled": true,
+        "minPlayers": 2,
+        "intervalMs": [600000, 900000],
+        "durationMs": 180000,
+        "pingMs": 30000,
+        "killMoney": [500, 1000],
+        "killXp": [50, 100],
+        "surviveMoney": [100, 200],
+        "surviveXp": [20, 40]
+    }
+}
