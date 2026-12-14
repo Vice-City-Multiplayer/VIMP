@@ -68,9 +68,9 @@ impl Files {
     }
 
     pub fn log(&self, line: &str) {
-        let path = self.dir.join("VMP.log");
+        let path = self.dir.join("VIMP.log");
         if fs::metadata(&path).map(|m| m.len() > 4 << 20).unwrap_or(false) {
-            let _ = fs::rename(&path, self.dir.join("VMP.previous.log"));
+            let _ = fs::rename(&path, self.dir.join("VIMP.previous.log"));
         }
         if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
             let _ = writeln!(f, "[{}] {}", unix_time(), line);
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn poll_detects_changes() {
-        let dir = std::env::temp_dir().join(format!("vmp-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vimp-test-{}", std::process::id()));
         let mut f = Files::new(dir.clone());
         fs::write(dir.join("connect.json"), r#"{"server":"a:1","name":"x"}"#).unwrap();
         assert_eq!(f.poll_connect().unwrap().server.as_deref(), Some("a:1"));

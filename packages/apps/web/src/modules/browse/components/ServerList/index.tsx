@@ -2,13 +2,13 @@ import ServerRowLine, { ROW_GRID } from '@/modules/browse/components/ServerRowLi
 import { outdatedCount } from '@/modules/browse/utils/servers';
 import Empty from '@/shared/components/Empty';
 import ScrollArea from '@/shared/components/ScrollArea';
-import { ServerRow } from '@vmp/contracts/browse/domain';
+import { ServerRow } from '@vimp/contracts/browse/domain';
 import { CircleArrowUp } from 'lucide-react';
 
 const UpdateBand = ({ count }: { count: number }) => count === 0 ? null : (
     <div role='status' className='mx-2 flex h-8 shrink-0 items-center gap-2 rounded-md bg-band px-3.5 text-[12.5px] text-ping-fair'>
         <CircleArrowUp className='size-3.5 shrink-0' aria-hidden='true' />
-        <span className='truncate'>{count === 1 ? 'A server here needs' : `${count} servers here need`} a newer VMP. Update VMP to join {count === 1 ? 'it' : 'them'}.</span>
+        <span className='truncate'>{count === 1 ? 'A server here needs' : `${count} servers here need`} a newer VIMP. Update VIMP to join {count === 1 ? 'it' : 'them'}.</span>
     </div>
 );
 

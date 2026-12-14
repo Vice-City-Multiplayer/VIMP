@@ -1,13 +1,13 @@
 import { isNewer } from '../utils/version';
 import { config } from '@/shared/config';
-import { updateRoutes } from '@vmp/contracts/updates/routes';
+import { updateRoutes } from '@vimp/contracts/updates/routes';
 import { request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VMP/releases/latest';
 const PAGE = 'https://github.com/Vice-City-Multiplayer/VMP/releases/tag/v9.0.0';
-const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VMP-Setup-9.0.0.exe';
+const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
 
 const release = (tag: string, assets: { name: string; browser_download_url: string }[] = []) => ({
     tag_name: tag,
@@ -33,7 +33,7 @@ describe('UpdatesController', () => {
     });
 
     it('offers the installer of a newer release', async () => {
-        answer(release('v9.0.0', [{ name: 'VMP-Setup-9.0.0.exe', browser_download_url: INSTALLER }]));
+        answer(release('v9.0.0', [{ name: 'VIMP-Setup-9.0.0.exe', browser_download_url: INSTALLER }]));
 
         const res = await request(ctx.app, updateRoutes.read);
 

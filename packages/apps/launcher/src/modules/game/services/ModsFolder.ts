@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { dirname, join } from 'node:path';
 import typia from 'typia';
 
-export const DISABLED_FOLDER = '.vmp-disabled';
+export const DISABLED_FOLDER = '.vimp-disabled';
 
 const STATE_FILE = 'mods-state.json';
 const STALE_MS = 30 * 60 * 1000;

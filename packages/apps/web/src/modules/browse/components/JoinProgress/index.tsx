@@ -1,5 +1,5 @@
 import ModsDownload from '@/modules/game/components/ModsDownload';
-import { ModsProgress } from '@vmp/contracts/game/domain';
+import { ModsProgress } from '@vimp/contracts/game/domain';
 import { Download } from 'lucide-react';
 
 interface JoinProgressProps{

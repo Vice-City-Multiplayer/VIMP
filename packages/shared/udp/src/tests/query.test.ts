@@ -2,7 +2,7 @@ import { decodeInfo } from '../codec';
 import { parseAddress } from '../address';
 import { encode } from '../codec';
 import { discoverLan, queryServer } from '../query';
-import { InfoMessage, PROTOCOL_VERSION } from '@vmp/contracts/wire/messages';
+import { InfoMessage, PROTOCOL_VERSION } from '@vimp/contracts/wire/messages';
 import dgram from 'node:dgram';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 

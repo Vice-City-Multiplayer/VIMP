@@ -1,7 +1,7 @@
 import { AppCopy } from '@pollium/readable-react/errors/copy';
 
 export const appCopy: AppCopy = {
-    offline: 'The launcher is not answering. Open VMP again.',
+    offline: 'The launcher is not answering. Open VIMP again.',
     unknown: (code) => `Something went wrong (${code}).`,
     codes: {
         'Auth::Unauthorized': 'Not allowed.',

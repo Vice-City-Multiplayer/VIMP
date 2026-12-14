@@ -1,4 +1,4 @@
-# VMP - The GTA VI Multiplayer for VODKA
+# VIMP - The GTA VI Multiplayer for VODKA
 
 Play online with other people on **VODKA**, the Xbox Series compatibility layer for Windows. Install it, pick a server, press Join.
 
@@ -10,19 +10,19 @@ On a Linux VPS with [Node.js 22+](https://nodejs.org) or Docker, one command ins
 ufw and starts it as a service (it also updates an existing install and keeps your `server.json`):
 
 ```sh
-curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo VMP_NAME="My server" VMP_HOST=play.example.com bash
+curl -fsSL https://sixm.rodyherrera.com/install.sh | sudo VIMP_NAME="My server" VIMP_HOST=play.example.com bash
 ```
 
-All settings are optional: `VMP_NAME`, `VMP_HOST` (your domain or IP), `VMP_PORT`, `VMP_MAX` (up to 2000),
-`VMP_PASSWORD`, `VMP_DIR` (default `/opt/vmp-server`), `VMP_VERSION` (e.g. `v0.8.1`) and `VMP_START`
-(`service`, `foreground` or `no`). Logs: `journalctl -u vmp-server -f`, or `docker logs -f vmp-server` when it
+All settings are optional: `VIMP_NAME`, `VIMP_HOST` (your domain or IP), `VIMP_PORT`, `VIMP_MAX` (up to 2000),
+`VIMP_PASSWORD`, `VIMP_DIR` (default `/opt/vimp-server`), `VIMP_VERSION` (e.g. `v0.8.1`) and `VIMP_START`
+(`service`, `foreground` or `no`). Logs: `journalctl -u vimp-server -f`, or `docker logs -f vimp-server` when it
 runs in Docker.
 
 `server.json`:
 
 ```json
 {
-  "name": "My VMP server",
+  "name": "My VIMP server",
   "desc": "",
   "motd": "Welcome!",
   "port": 7788,
@@ -38,7 +38,7 @@ runs in Docker.
 `password`, anyone can join.
 
 `spawn` is optional too: players start there when they join and after they die. To get the numbers, stand where you
-want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\VMP\VMP.log`.
+want them in game, press `T` and type `/pos`; the line also lands in `VODKA\mods\VIMP\VIMP.log`.
 
 In game, `/tp <name>` takes you to a player, or into their vehicle as a passenger when they are driving.
 `/help` lists every command.
@@ -71,9 +71,9 @@ your server. Mods are native code: only ship ones you trust.
 ```mermaid
 flowchart LR
     subgraph PC["Player's PC"]
-        L["VMP launcher"]
+        L["VIMP launcher"]
         subgraph G["GTA VI on VODKA"]
-            P["VMP.asi plugin"]
+            P["VIMP.asi plugin"]
         end
         L -- "connect.json: server to join" --> P
         P -- "status.json: game state" --> L
@@ -91,6 +91,6 @@ flowchart LR
 
 ## License
 
-VMP is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
+VIMP is licensed under the [Apache License 2.0](LICENSE). You can use, change and share it, also commercially, as
 long as forks and redistributions keep the [NOTICE](NOTICE) file and credit the original author, Rodolfo Herrera
 Hernandez, with a link to https://github.com/Vice-City-Multiplayer/VMP.

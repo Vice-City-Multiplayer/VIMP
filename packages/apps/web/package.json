@@ -1,5 +1,5 @@
 {
-  "name": "@vmp/web",
+  "name": "@vimp/web",
   "private": true,
   "version": "0.8.1",
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
     "@heroui/react": "^3.2.2",
     "@heroui/styles": "^3.2.2",
     "@pollium/readable-react": "^0.5.3",
-    "@vmp/contracts": "workspace:*",
+    "@vimp/contracts": "workspace:*",
     "lucide-react": "^1.24.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

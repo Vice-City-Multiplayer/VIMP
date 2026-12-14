@@ -1,7 +1,7 @@
 import { FieldRow } from '@/shared/components/Field';
 import Section from '@/shared/components/Section';
-import { Profile } from '@vmp/contracts/profile/domain';
-import { profileRoutes } from '@vmp/contracts/profile/routes';
+import { Profile } from '@vimp/contracts/profile/domain';
+import { profileRoutes } from '@vimp/contracts/profile/routes';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { useState } from 'react';

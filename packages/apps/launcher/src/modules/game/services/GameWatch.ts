@@ -1,6 +1,6 @@
 import GameSession from './GameSession';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { Game } from '@vmp/contracts/game/domain';
+import { Game } from '@vimp/contracts/game/domain';
 
 const WATCH_MS = 1000;
 

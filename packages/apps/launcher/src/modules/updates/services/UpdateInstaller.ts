@@ -2,7 +2,7 @@ import Releases, { Installer, USER_AGENT } from './Releases';
 import Setup from './Setup';
 import { dataDir } from '@/shared/config';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { InstallPhase, UpdateInstall } from '@vmp/contracts/updates/domain';
+import { InstallPhase, UpdateInstall } from '@vimp/contracts/updates/domain';
 import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -65,7 +65,7 @@ class UpdateInstaller{
         if(installer.size > MAX_INSTALLER_BYTES) throw new InstallFailure(MISMATCH);
         rmSync(updatesDir(), { recursive: true, force: true });
         mkdirSync(updatesDir(), { recursive: true });
-        const target = join(updatesDir(), `VMP-Setup-${installer.version}.exe`);
+        const target = join(updatesDir(), `VIMP-Setup-${installer.version}.exe`);
         const partial = `${target}.part`;
 
         const response = await fetch(installer.url, {

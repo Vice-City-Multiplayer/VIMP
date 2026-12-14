@@ -1,9 +1,9 @@
 [package]
-name = "vmp"
+name = "vimp"
 version = "0.8.1"
 license = "Apache-2.0"
 edition = "2021"
-description = "VMP in-game client (ViceHook ASI plugin)"
+description = "VIMP in-game client (ViceHook ASI plugin)"
 
 [lib]
 crate-type = ["cdylib"]

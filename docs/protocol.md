@@ -41,7 +41,7 @@ A state:
 | `snap` | `pl`: `{ id, n, ...state }` of the nearest other players, at most six per datagram (see below) |
 | `join` / `left` | `id`, `name` |
 | `pong` | `c`, as the client sent it |
-| `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?` (server mods, only when > 0), `need?` (the lowest VMP version that may join, `x.y.z`) |
+| `info` | `n`, `name`, `desc`, `players`, `max`, `ver`, `proto`, `pw`, `names`, `res?` (server mods, only when > 0), `need?` (the lowest VIMP version that may join, `x.y.z`) |
 | `chat` | `id`, `name`, `text`: sent to every player, the sender too |
 | `world` | `clock?` (seconds since midnight), `rate` (game seconds per real second, `0` holds the time), `weather?` (a weather type name): right after `welcome` and every 5 s, only when server.json has a `world` |
 | `sys` | `text`: a system line, shown in the chat in the system color; older mods ignore it |
@@ -79,9 +79,9 @@ you drive) next to them.
 
 ## Versions
 
-`need` in `info` is `MINIMUM_VMP_VERSION` (`packages/shared/contracts/src/wire/version.ts`, 0.5.0) or the `need` in
+`need` in `info` is `MINIMUM_VIMP_VERSION` (`packages/shared/contracts/src/wire/version.ts`, 0.5.0) or the `need` in
 `server.json` when that is higher. The launcher marks a server whose `need` is above its own version and refuses to
-join it with `426 Game::UpdateVMP`. A server without `need` takes any version.
+join it with `426 Game::UpdateVIMP`. A server without `need` takes any version.
 
 ## Master list (HTTP, Readable)
 
@@ -100,9 +100,9 @@ Only served when the server's `resources` folder has at least one resource; `inf
 - `GET /resources/<name>/<path>`: one listed file; anything else is `404`.
 
 The launcher hashes the list, asks the player to accept it once per hash, downloads files into
-`%APPDATA%\VMP\resources\<sha256>` (checked against the digest) and copies them into `VODKA\mods` with the game
-closed. The player's other `.asi` files move to `mods\.vmp-disabled` and come back when the game closes or the player
-leaves; `mods\VMP\mods-state.json` records what moved.
+`%APPDATA%\VIMP\resources\<sha256>` (checked against the digest) and copies them into `VODKA\mods` with the game
+closed. The player's other `.asi` files move to `mods\.vimp-disabled` and come back when the game closes or the player
+leaves; `mods\VIMP\mods-state.json` records what moved.
 
 ## Player limits and interest
 

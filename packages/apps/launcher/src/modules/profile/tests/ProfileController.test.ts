@@ -1,5 +1,5 @@
-import { DEFAULT_MASTER } from '@vmp/contracts/listing/defaults';
-import { profileRoutes } from '@vmp/contracts/profile/routes';
+import { DEFAULT_MASTER } from '@vimp/contracts/listing/defaults';
+import { profileRoutes } from '@vimp/contracts/profile/routes';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { describe, expect, it } from 'vitest';

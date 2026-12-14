@@ -1,4 +1,4 @@
-import { UpdateInstall } from '@vmp/contracts/updates/domain';
+import { UpdateInstall } from '@vimp/contracts/updates/domain';
 
 export interface UpdateChangedPayload{
     install: UpdateInstall;

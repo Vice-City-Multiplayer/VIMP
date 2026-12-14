@@ -5,8 +5,8 @@ import { optionalEnv } from '@pollium/readable/app/config';
 import launcherPackage from '../../package.json';
 
 const LAUNCHER_PORT = 7790;
-const BUNDLED_PLUGIN = 'mod/VMP.asi';
-const BUILT_PLUGIN = '../mod/target/release/vmp.dll';
+const BUNDLED_PLUGIN = 'mod/VIMP.asi';
+const BUILT_PLUGIN = '../mod/target/release/vimp.dll';
 const BUNDLED_VICEHOOK = 'vicehook';
 const BUNDLED_WEB = 'web';
 const BUILT_WEB = '../web/dist';
@@ -16,14 +16,14 @@ const local = () => process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Loca
 
 const firstExisting = (paths: string[]) => paths.map((path) => resolve(path)).find((path) => existsSync(path)) ?? null;
 
-export const dataDir = optionalEnv('VMP_DATA_DIR') ?? join(roaming(), 'VMP');
+export const dataDir = optionalEnv('VIMP_DATA_DIR') ?? join(roaming(), 'VIMP');
 
 export const config = {
     port: LAUNCHER_PORT,
-    vodkaDefaultDir: optionalEnv('VMP_VODKA_DIR') ?? join(local(), 'VODKA'),
-    pluginFile: firstExisting([optionalEnv('VMP_PLUGIN') ?? BUNDLED_PLUGIN, BUILT_PLUGIN]),
-    vicehookDir: firstExisting([optionalEnv('VMP_VICEHOOK_DIR') ?? BUNDLED_VICEHOOK]),
-    webDir: firstExisting([optionalEnv('VMP_WEB_DIR') ?? BUNDLED_WEB, BUILT_WEB]),
-    desktop: optionalEnv('VMP_DESKTOP') === '1',
-    version: optionalEnv('VMP_VERSION') ?? launcherPackage.version
+    vodkaDefaultDir: optionalEnv('VIMP_VODKA_DIR') ?? join(local(), 'VODKA'),
+    pluginFile: firstExisting([optionalEnv('VIMP_PLUGIN') ?? BUNDLED_PLUGIN, BUILT_PLUGIN]),
+    vicehookDir: firstExisting([optionalEnv('VIMP_VICEHOOK_DIR') ?? BUNDLED_VICEHOOK]),
+    webDir: firstExisting([optionalEnv('VIMP_WEB_DIR') ?? BUNDLED_WEB, BUILT_WEB]),
+    desktop: optionalEnv('VIMP_DESKTOP') === '1',
+    version: optionalEnv('VIMP_VERSION') ?? launcherPackage.version
 } as const;

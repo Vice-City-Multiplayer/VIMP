@@ -5,4 +5,4 @@ export interface DesktopBridge{
     quit: () => void;
 }
 
-export const desktopBridge = (window as Window & { vmp?: DesktopBridge }).vmp ?? null;
+export const desktopBridge = (window as Window & { vimp?: DesktopBridge }).vimp ?? null;

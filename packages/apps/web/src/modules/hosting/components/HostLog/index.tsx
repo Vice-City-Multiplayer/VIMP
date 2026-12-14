@@ -1,6 +1,6 @@
 import Face from '@/shared/components/Face';
 import Section from '@/shared/components/Section';
-import { Hosting } from '@vmp/contracts/hosting/domain';
+import { Hosting } from '@vimp/contracts/hosting/domain';
 
 interface HostLogProps{
     hosting: Hosting;

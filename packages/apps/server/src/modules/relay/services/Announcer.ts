@@ -1,5 +1,5 @@
 import { RelayLog, RelaySettings } from '../contracts/settings';
-import { listingRoutes } from '@vmp/contracts/listing/routes';
+import { listingRoutes } from '@vimp/contracts/listing/routes';
 
 const HEARTBEAT_MS = 30_000;
 const ANNOUNCE_TIMEOUT_MS = 5000;

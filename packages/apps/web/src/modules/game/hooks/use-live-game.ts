@@ -1,6 +1,6 @@
-import { Game } from '@vmp/contracts/game/domain';
-import { gameGateway } from '@vmp/contracts/game/gateway';
-import { gameRoutes } from '@vmp/contracts/game/routes';
+import { Game } from '@vimp/contracts/game/domain';
+import { gameGateway } from '@vimp/contracts/game/gateway';
+import { gameRoutes } from '@vimp/contracts/game/routes';
 import { useChannel } from '@pollium/readable-react/live/useChannel';
 import { Query, useQuery } from '@pollium/readable-react/query/useQuery';
 

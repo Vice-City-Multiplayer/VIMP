@@ -1,10 +1,10 @@
 import VodkaInstall from '../services/VodkaInstall';
 import { dataDir } from '@/shared/config';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { ModsProgress } from '@vmp/contracts/game/domain';
-import { gameRoutes } from '@vmp/contracts/game/routes';
-import GameServer from '@vmp/server/modules/relay/services/GameServer';
-import { defaultSettings } from '@vmp/server/shared/settings';
+import { ModsProgress } from '@vimp/contracts/game/domain';
+import { gameRoutes } from '@vimp/contracts/game/routes';
+import GameServer from '@vimp/server/modules/relay/services/GameServer';
+import { defaultSettings } from '@vimp/server/shared/settings';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { modsDir, resetVodka, testRoot } from '@tests/vodka';
@@ -60,10 +60,10 @@ describe('server mods', () => {
         expect(res.data()).toMatchObject({ mods: [{ name: 'Weather', version: '1.2.0', files: 2, size: 20 }], size: 20, accepted: false, hash: expect.any(String) });
     });
 
-    it('refuses a server that needs a newer VMP and asks to update', async () => {
+    it('refuses a server that needs a newer VIMP and asks to update', async () => {
         const res = await join_(`127.0.0.1:${newer.port}`);
 
-        expectError(res, 426, 'Game::UpdateVMP:99.0.0');
+        expectError(res, 426, 'Game::UpdateVIMP:99.0.0');
         expect(VodkaInstall.prototype.open).not.toHaveBeenCalled();
     });
 
@@ -83,7 +83,7 @@ describe('server mods', () => {
         expect(readFileSync(join(modsDir(), 'Weather.asi'), 'utf8')).toBe('weather plugin');
         expect(readFileSync(join(modsDir(), 'Weather', 'config.ini'), 'utf8')).toBe('rain=1');
         expect(existsSync(join(modsDir(), 'Kerosene.asi'))).toBe(false);
-        expect(existsSync(join(modsDir(), '.vmp-disabled', 'Kerosene.asi'))).toBe(true);
+        expect(existsSync(join(modsDir(), '.vimp-disabled', 'Kerosene.asi'))).toBe(true);
         expect((await request(ctx.app, gameRoutes.mods, { query: { address: moddedAddress() } })).data().accepted).toBe(true);
     });
 
@@ -125,7 +125,7 @@ describe('server mods', () => {
         expect(readFileSync(join(modsDir(), 'Kerosene.asi'), 'utf8')).toBe('my own mod');
         expect(existsSync(join(modsDir(), 'Weather.asi'))).toBe(false);
         expect(existsSync(join(modsDir(), 'Weather'))).toBe(false);
-        expect(existsSync(join(modsDir(), '.vmp-disabled'))).toBe(false);
+        expect(existsSync(join(modsDir(), '.vimp-disabled'))).toBe(false);
     });
 
     it('puts everything back once the game it started has closed', async () => {
@@ -154,6 +154,6 @@ describe('server mods', () => {
         const res = await join_(plainAddress());
 
         expect(res.status).toBe(200);
-        expect(existsSync(join(modsDir(), '.vmp-disabled', 'Kerosene.asi'))).toBe(true);
+        expect(existsSync(join(modsDir(), '.vimp-disabled', 'Kerosene.asi'))).toBe(true);
     });
 });

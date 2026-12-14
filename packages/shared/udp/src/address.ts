@@ -1,4 +1,4 @@
-import { DEFAULT_GAME_PORT } from '@vmp/contracts/wire/messages';
+import { DEFAULT_GAME_PORT } from '@vimp/contracts/wire/messages';
 
 export interface GameAddress{
     host: string;

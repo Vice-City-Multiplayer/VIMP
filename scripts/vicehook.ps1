@@ -14,7 +14,7 @@ $entries = [ordered]@{
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$download = Join-Path ([IO.Path]::GetTempPath()) "vmp-vicehook-$PID.zip"
+$download = Join-Path ([IO.Path]::GetTempPath()) "vimp-vicehook-$PID.zip"
 try{
     Write-Host "== vicehook: $release"
     $ProgressPreference = 'SilentlyContinue'

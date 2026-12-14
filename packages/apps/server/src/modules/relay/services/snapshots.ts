@@ -1,5 +1,5 @@
 import { Player } from '../contracts/player';
-import { SnapMessage, SnapPlayer } from '@vmp/contracts/wire/messages';
+import { SnapMessage, SnapPlayer } from '@vimp/contracts/wire/messages';
 
 const PLAYERS_PER_PACKET = 6;
 export const NEAR_PLAYERS = 32;

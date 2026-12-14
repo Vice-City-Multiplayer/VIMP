@@ -1,5 +1,5 @@
-import { ClockSpeed, ClockTime, SpawnPoint, WeatherName } from '@vmp/contracts/wire/messages';
-import { VmpVersion } from '@vmp/contracts/wire/version';
+import { ClockSpeed, ClockTime, SpawnPoint, WeatherName } from '@vimp/contracts/wire/messages';
+import { VimpVersion } from '@vimp/contracts/wire/version';
 import { tags } from 'typia';
 
 export interface WorldSettings{
@@ -21,7 +21,7 @@ export interface RelaySettings{
     resources: string & tags.MaxLength<260>;
     spawn: SpawnPoint | null;
     world: WorldSettings | null;
-    need: VmpVersion | null;
+    need: VimpVersion | null;
 }
 
 export type RelayLog = (line: string) => void;

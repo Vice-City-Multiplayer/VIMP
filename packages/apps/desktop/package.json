@@ -1,9 +1,9 @@
 {
-  "name": "@vmp/desktop",
+  "name": "@vimp/desktop",
   "version": "0.8.1",
   "license": "Apache-2.0",
   "private": true,
-  "description": "VMP desktop window",
+  "description": "VIMP desktop window",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "build": {
-    "appId": "io.github.rodyherrera.vmp",
-    "productName": "VMP",
+    "appId": "io.github.rodyherrera.vimp",
+    "productName": "VIMP",
     "directories": {
       "output": "../../../package/desktop"
     },
@@ -25,12 +25,12 @@
     ],
     "extraResources": [
       {
-        "from": "../../../package/VMP",
-        "to": "vmp",
+        "from": "../../../package/VIMP",
+        "to": "vimp",
         "filter": [
           "**/*",
-          "!VMP.vbs",
-          "!VMP (console).cmd"
+          "!VIMP.vbs",
+          "!VIMP (console).cmd"
         ]
       }
     ],
@@ -48,8 +48,8 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "VMP-Setup-${version}.${ext}",
-      "shortcutName": "VMP"
+      "artifactName": "VIMP-Setup-${version}.${ext}",
+      "shortcutName": "VIMP"
     }
   },
   "devDependencies": {

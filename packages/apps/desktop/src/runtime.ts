@@ -14,8 +14,8 @@ const STOP_TIMEOUT_MS = 5000;
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-const runtimeDir = () => process.env.VMP_RUNTIME_DIR
-    ?? (app.isPackaged ? join(process.resourcesPath, 'vmp') : join(here, '..', '..', '..', '..', 'package', 'VMP'));
+const runtimeDir = () => process.env.VIMP_RUNTIME_DIR
+    ?? (app.isPackaged ? join(process.resourcesPath, 'vimp') : join(here, '..', '..', '..', '..', 'package', 'VIMP'));
 
 const isAnswering = async () => {
     try{
@@ -35,11 +35,11 @@ export default class LauncherRuntime{
         const dir = runtimeDir();
         const node = join(dir, 'node', 'node.exe');
         const server = join(dir, 'app', 'dist', 'server.js');
-        if(!existsSync(node) || !existsSync(server)) throw new Error(`The VMP runtime is missing from ${dir}`);
+        if(!existsSync(node) || !existsSync(server)) throw new Error(`The VIMP runtime is missing from ${dir}`);
 
         this.#child = spawn(node, [server], {
             cwd: dir,
-            env: { ...process.env, VMP_VERSION: app.getVersion(), VMP_DESKTOP: '0' },
+            env: { ...process.env, VIMP_VERSION: app.getVersion(), VIMP_DESKTOP: '0' },
             stdio: 'ignore',
             windowsHide: true
         });
@@ -67,10 +67,10 @@ export default class LauncherRuntime{
     async #ready(){
         const deadline = Date.now() + READY_TIMEOUT_MS;
         while(Date.now() < deadline){
-            if(this.#child?.exitCode !== null && this.#child?.exitCode !== undefined) throw new Error(`The VMP launcher stopped with code ${this.#child.exitCode}`);
+            if(this.#child?.exitCode !== null && this.#child?.exitCode !== undefined) throw new Error(`The VIMP launcher stopped with code ${this.#child.exitCode}`);
             if(await isAnswering()) return;
             await pause(READY_POLL_MS);
         }
-        throw new Error('The VMP launcher did not start in time');
+        throw new Error('The VIMP launcher did not start in time');
     }
 }

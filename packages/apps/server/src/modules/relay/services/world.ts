@@ -1,5 +1,5 @@
 import { WorldSettings } from '../contracts/settings';
-import { WorldMessage } from '@vmp/contracts/wire/messages';
+import { WorldMessage } from '@vimp/contracts/wire/messages';
 
 const SECONDS_PER_DAY = 86_400;
 const SECONDS_PER_HOUR = 3600;

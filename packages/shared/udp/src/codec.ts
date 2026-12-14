@@ -1,4 +1,4 @@
-import { ClientMessage, InfoMessage, MAX_PACKET_BYTES, ServerMessage } from '@vmp/contracts/wire/messages';
+import { ClientMessage, InfoMessage, MAX_PACKET_BYTES, ServerMessage } from '@vimp/contracts/wire/messages';
 import typia from 'typia';
 
 const validateInfo = typia.createValidate<InfoMessage>();

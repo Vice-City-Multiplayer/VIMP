@@ -1,5 +1,5 @@
 {
-  "name": "@vmp/bots",
+  "name": "@vimp/bots",
   "version": "0.8.1",
   "license": "Apache-2.0",
   "private": true,
@@ -12,10 +12,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vmp/contracts": "workspace:*"
+    "@vimp/contracts": "workspace:*"
   },
   "devDependencies": {
-    "@vmp/server": "workspace:*",
+    "@vimp/server": "workspace:*",
     "@types/node": "^26.1.1",
     "@typia/unplugin": "^12.1.1",
     "oxlint": "^1.71.0",

@@ -44,7 +44,7 @@ const useWindowFocus = () => {
 };
 
 const Tabs = () => (
-    <ScrollArea axis='x' role='tablist' label='VMP' className='app-no-drag isolate flex max-w-[min(100%,24rem)] items-end justify-self-start ps-3.5 pe-2.5'>
+    <ScrollArea axis='x' role='tablist' label='VIMP' className='app-no-drag isolate flex max-w-[min(100%,24rem)] items-end justify-self-start ps-3.5 pe-2.5'>
         {everyPlace.map((place) => (
             <NavLink
                 key={place.to}

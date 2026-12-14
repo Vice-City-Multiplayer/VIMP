@@ -1,13 +1,13 @@
 {
-  "name": "vmp",
+  "name": "vimp",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
-    "dev": "pnpm --parallel --filter @vmp/launcher --filter @vmp/web dev",
+    "dev": "pnpm --parallel --filter @vimp/launcher --filter @vimp/web dev",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present --workspace-concurrency=1 test",
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1",
-    "bots": "pnpm --filter @vmp/bots start"
+    "bots": "pnpm --filter @vimp/bots start"
   }
 }

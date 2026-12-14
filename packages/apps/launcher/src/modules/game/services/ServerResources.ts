@@ -1,10 +1,10 @@
 import { dataDir } from '@/shared/config';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { ServerMods } from '@vmp/contracts/game/domain';
-import { GameErrors } from '@vmp/contracts/game/errors';
-import { isSafePath, MAX_RESOURCE_BYTES, ResourceFile, ResourceManifest, RESOURCES_PATH } from '@vmp/contracts/resources/domain';
-import { parseAddress } from '@vmp/udp/address';
-import { queryServer } from '@vmp/udp/query';
+import { ServerMods } from '@vimp/contracts/game/domain';
+import { GameErrors } from '@vimp/contracts/game/errors';
+import { isSafePath, MAX_RESOURCE_BYTES, ResourceFile, ResourceManifest, RESOURCES_PATH } from '@vimp/contracts/resources/domain';
+import { parseAddress } from '@vimp/udp/address';
+import { queryServer } from '@vimp/udp/query';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import typia from 'typia';
 const MANIFEST_TIMEOUT_MS = 3000;
 const FILE_TIMEOUT_MS = 120_000;
 const PROGRESS_EVERY_MS = 200;
-const RESERVED = ['vmp.asi', 'vmp/', '.vmp-disabled/', 'vicehook.dll'];
+const RESERVED = ['vimp.asi', 'vimp/', '.vimp-disabled/', 'vicehook.dll'];
 
 const isManifest = typia.createIs<ResourceManifest>();
 

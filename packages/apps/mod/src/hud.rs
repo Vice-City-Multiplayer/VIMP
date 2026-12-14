@@ -30,7 +30,7 @@ const MUTED: u32 = 0x9AA0_A8FF;
 const HINT_SCALE: f32 = 0.014;
 const HINT: &str = "T  chat     Shift  players";
 
-const MARK: &str = "VMP";
+const MARK: &str = "VIMP";
 const MARK_SCALE: f32 = 0.017;
 const MARK_Y: f32 = 0.972;
 const MARK_COLOR: u32 = 0xFFFF_FFA0;

@@ -1,5 +1,5 @@
 {
-  "name": "@vmp/master",
+  "name": "@vimp/master",
   "version": "0.8.1",
   "license": "Apache-2.0",
   "private": true,
@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@pollium/readable": "^0.5.3",
-    "@vmp/contracts": "workspace:*",
-    "@vmp/udp": "workspace:*",
+    "@vimp/contracts": "workspace:*",
+    "@vimp/udp": "workspace:*",
     "better-sqlite3": "^12.0.0",
     "dotenv": "17.4.2",
     "fastify": "^5.12.5",
@@ -26,7 +26,7 @@
   "devDependencies": {
     "@types/node": "^26.1.1",
     "@typia/unplugin": "^12.1.1",
-    "@vmp/server": "workspace:*",
+    "@vimp/server": "workspace:*",
     "oxlint": "^1.71.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.5",

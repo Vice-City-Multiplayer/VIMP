@@ -1,6 +1,6 @@
-import { defaultSettings } from '@vmp/server/shared/settings';
-import GameServer from '@vmp/server/modules/relay/services/GameServer';
-import { SnapPlayer } from '@vmp/contracts/wire/messages';
+import { defaultSettings } from '@vimp/server/shared/settings';
+import GameServer from '@vimp/server/modules/relay/services/GameServer';
+import { SnapPlayer } from '@vimp/contracts/wire/messages';
 import Bot from '../Bot';
 import Swarm from '../Swarm';
 import { Options } from '../options';

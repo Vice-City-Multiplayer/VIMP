@@ -1,4 +1,4 @@
-import { PlayerState, SnapPlayer, Vector } from '@vmp/contracts/wire/messages';
+import { PlayerState, SnapPlayer, Vector } from '@vimp/contracts/wire/messages';
 import Bot, { Log } from './Bot';
 import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
 import { Options } from './options';

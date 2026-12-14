@@ -1,7 +1,7 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Body } from '@pollium/readable/http/params';
-import { HostSettings } from '@vmp/contracts/hosting/domain';
-import { hostingRoutes } from '@vmp/contracts/hosting/routes';
+import { HostSettings } from '@vimp/contracts/hosting/domain';
+import { hostingRoutes } from '@vimp/contracts/hosting/routes';
 import { hostedServer } from '../services/HostedServer';
 
 export default class HostingController extends BaseController{

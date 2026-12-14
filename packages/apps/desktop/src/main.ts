@@ -81,7 +81,7 @@ if(!app.requestSingleInstanceLock()){
             await runtime.start();
             await createWindow();
         }catch(cause: unknown){
-            dialog.showErrorBox('VMP could not start', cause instanceof Error ? cause.message : String(cause));
+            dialog.showErrorBox('VIMP could not start', cause instanceof Error ? cause.message : String(cause));
             app.quit();
         }
     });

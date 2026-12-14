@@ -1,7 +1,7 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Body, Query } from '@pollium/readable/http/params';
-import { JoinInput, ModsQuery } from '@vmp/contracts/game/domain';
-import { gameRoutes } from '@vmp/contracts/game/routes';
+import { JoinInput, ModsQuery } from '@vimp/contracts/game/domain';
+import { gameRoutes } from '@vimp/contracts/game/routes';
 import GameSession from '../services/GameSession';
 import { gameWatch } from '../services/GameWatch';
 

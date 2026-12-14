@@ -9,6 +9,6 @@ export const GameErrors = defineErrors({
         ModsNeedConsent: 409,
         CloseGameForMods: 409,
         ModsUnavailable: 502,
-        UpdateVMP: 426
+        UpdateVIMP: 426
     }
 });

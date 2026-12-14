@@ -1,10 +1,10 @@
-import { browseRoutes } from '@vmp/contracts/browse/routes';
-import { BrowseSource } from '@vmp/contracts/browse/domain';
-import { profileRoutes } from '@vmp/contracts/profile/routes';
-import { savedRoutes } from '@vmp/contracts/saved/routes';
-import GameServer from '@vmp/server/modules/relay/services/GameServer';
-import { defaultSettings } from '@vmp/server/shared/settings';
-import { MINIMUM_VMP_VERSION } from '@vmp/contracts/wire/version';
+import { browseRoutes } from '@vimp/contracts/browse/routes';
+import { BrowseSource } from '@vimp/contracts/browse/domain';
+import { profileRoutes } from '@vimp/contracts/profile/routes';
+import { savedRoutes } from '@vimp/contracts/saved/routes';
+import GameServer from '@vimp/server/modules/relay/services/GameServer';
+import { defaultSettings } from '@vimp/server/shared/settings';
+import { MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 const OFFLINE_ADDRESS = '127.0.0.1:9';
 const MASTER = 'http://master.test:7787';
 const BROKEN_MASTER = 'http://broken.test:7787';
-const NEWER_VMP = '99.0.0';
+const NEWER_VIMP = '99.0.0';
 
 const silent = () => undefined;
 
@@ -43,18 +43,18 @@ describe('BrowseController', () => {
             [address(), true, true],
             [OFFLINE_ADDRESS, false, true]
         ]);
-        expect(res.data().servers[0]).toMatchObject({ name: 'Home', players: 0, max: 4, locked: true, mods: 0, needs: MINIMUM_VMP_VERSION, outdated: false });
+        expect(res.data().servers[0]).toMatchObject({ name: 'Home', players: 0, max: 4, locked: true, mods: 0, needs: MINIMUM_VIMP_VERSION, outdated: false });
     });
 
-    it('marks a server that needs a newer VMP than this launcher', async () => {
-        const newer = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, name: 'Newer', need: NEWER_VMP }, silent);
+    it('marks a server that needs a newer VIMP than this launcher', async () => {
+        const newer = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, name: 'Newer', need: NEWER_VIMP }, silent);
         await newer.start();
         await request(ctx.app, savedRoutes.favorite, { body: { address: `127.0.0.1:${newer.port}`, favorite: true } });
 
         const res = await request(ctx.app, browseRoutes.list, { query: { source: BrowseSource.Saved } });
         await newer.stop();
 
-        expect(res.data().servers.find((row) => row.name === 'Newer')).toMatchObject({ needs: NEWER_VMP, outdated: true });
+        expect(res.data().servers.find((row) => row.name === 'Newer')).toMatchObject({ needs: NEWER_VIMP, outdated: true });
     });
 
     it('drops a server once it is no longer a favorite', async () => {

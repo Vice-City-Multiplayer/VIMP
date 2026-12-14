@@ -1,7 +1,7 @@
 import BaseGateway, { Channel, OnConnect, OnDisconnect, Socket } from '@pollium/readable/gateway/Gateway';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { Game, ModsProgress } from '@vmp/contracts/game/domain';
-import { GameFrame, gameGateway } from '@vmp/contracts/game/gateway';
+import { Game, ModsProgress } from '@vimp/contracts/game/domain';
+import { GameFrame, gameGateway } from '@vimp/contracts/game/gateway';
 import type { WebSocket } from '@fastify/websocket';
 import { gameWatch } from '../services/GameWatch';
 import { desktop } from '@/shared/desktop';

@@ -1,7 +1,7 @@
 import FakeClient from '../../../../tests/fake-client';
 import { defaultSettings } from '../../../shared/settings';
 import GameServer from '../services/GameServer';
-import { MINIMUM_VMP_VERSION } from '@vmp/contracts/wire/version';
+import { MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const MAX_PLAYERS = 3;
@@ -212,10 +212,10 @@ describe('GameServer', () => {
 
         expect(info).toMatchObject({ n: 7, name: 'Test', players: 1, max: MAX_PLAYERS, pw: true, names: ['Ana'] });
         expect(info).not.toHaveProperty('res');
-        expect(info.need).toBe(MINIMUM_VMP_VERSION);
+        expect(info.need).toBe(MINIMUM_VIMP_VERSION);
     });
 
-    it('asks for a newer VMP when its settings raise the minimum', async () => {
+    it('asks for a newer VIMP when its settings raise the minimum', async () => {
         const strict = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, need: '9.1.0' }, silent);
         await strict.start();
         const lax = new GameServer({ ...defaultSettings, host: '127.0.0.1', port: 0, need: '0.1.0' }, silent);
@@ -225,6 +225,6 @@ describe('GameServer', () => {
         await strict.stop();
         await lax.stop();
 
-        expect(needs).toEqual(['9.1.0', MINIMUM_VMP_VERSION]);
+        expect(needs).toEqual(['9.1.0', MINIMUM_VIMP_VERSION]);
     });
 });

@@ -1,7 +1,7 @@
 import ProfileModel from '../models/Profile';
 import { playerName } from '../utils/player-name';
-import { DEFAULT_MASTER } from '@vmp/contracts/listing/defaults';
-import { Profile, ProfileUpdate } from '@vmp/contracts/profile/domain';
+import { DEFAULT_MASTER } from '@vimp/contracts/listing/defaults';
+import { Profile, ProfileUpdate } from '@vimp/contracts/profile/domain';
 
 const profileOf = (row: ProfileModel): Profile => ({
     name: row.name,

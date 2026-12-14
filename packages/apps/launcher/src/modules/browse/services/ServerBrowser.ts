@@ -2,12 +2,12 @@ import MasterLists from './MasterLists';
 import Profiles from '@/modules/profile/services/Profiles';
 import SavedServers from '@/modules/saved/services/SavedServers';
 import { config } from '@/shared/config';
-import { Browse, BrowseSource, ServerRow } from '@vmp/contracts/browse/domain';
-import { SavedServer } from '@vmp/contracts/saved/domain';
-import { DEFAULT_GAME_PORT } from '@vmp/contracts/wire/messages';
-import { isOlderThan } from '@vmp/contracts/wire/version';
-import { parseAddress } from '@vmp/udp/address';
-import { discoverLan, queryServer, ServerProbe } from '@vmp/udp/query';
+import { Browse, BrowseSource, ServerRow } from '@vimp/contracts/browse/domain';
+import { SavedServer } from '@vimp/contracts/saved/domain';
+import { DEFAULT_GAME_PORT } from '@vimp/contracts/wire/messages';
+import { isOlderThan } from '@vimp/contracts/wire/version';
+import { parseAddress } from '@vimp/udp/address';
+import { discoverLan, queryServer, ServerProbe } from '@vimp/udp/query';
 
 export const LAN_PORTS = [DEFAULT_GAME_PORT, DEFAULT_GAME_PORT + 1];
 

@@ -14,7 +14,7 @@ src/net.rs      non-blocking UDP: hello until welcomed, pings, loss after 10 s
 src/proto.rs    the wire messages (same as packages/shared/contracts/src/wire/messages.ts)
 src/interp.rs   snapshots drawn 140 ms in the past, blended, snapped past 25 m
 src/motion.rs   pure movement and seat logic: action from the ped's flags, move blend ratios, ghost steps, owners
-src/cfg.rs      connect.json in, status.json and VMP.log out
+src/cfg.rs      connect.json in, status.json and VIMP.log out
 ```
 
 ## The ViceHook ABI

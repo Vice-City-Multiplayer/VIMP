@@ -1,8 +1,8 @@
 import Setup from '../services/Setup';
 import { dataDir } from '@/shared/config';
 import { eventBus } from '@pollium/readable/events/EventBus';
-import { InstallPhase, UpdateInstall } from '@vmp/contracts/updates/domain';
-import { updateRoutes } from '@vmp/contracts/updates/routes';
+import { InstallPhase, UpdateInstall } from '@vimp/contracts/updates/domain';
+import { updateRoutes } from '@vimp/contracts/updates/routes';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { createHash } from 'node:crypto';
@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'v
 
 const RELEASES = 'https://api.github.com/repos/Vice-City-Multiplayer/VMP/releases/latest';
 const PAGE = 'https://github.com/Vice-City-Multiplayer/VMP/releases/tag/v9.0.0';
-const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VMP-Setup-9.0.0.exe';
+const INSTALLER = 'https://github.com/Vice-City-Multiplayer/VMP/releases/download/v9.0.0/VIMP-Setup-9.0.0.exe';
 const SETUP_BYTES = Buffer.from('a pretend NSIS installer');
 const SETUP_SHA256 = createHash('sha256').update(SETUP_BYTES).digest('hex');
 const OTHER_SHA256 = createHash('sha256').update('something else').digest('hex');
@@ -26,7 +26,7 @@ interface Asset{
 }
 
 const setupAsset = (overrides: Partial<Asset> = {}): Asset => ({
-    name: 'VMP-Setup-9.0.0.exe',
+    name: 'VIMP-Setup-9.0.0.exe',
     browser_download_url: INSTALLER,
     size: SETUP_BYTES.length,
     digest: `sha256:${SETUP_SHA256}`,
@@ -56,7 +56,7 @@ const settled = async (emit: { mock: { calls: unknown[][] } }) => {
 
 describe('update install', () => {
     const ctx = useApp();
-    const installerPath = join(dataDir, 'updates', 'VMP-Setup-9.0.0.exe');
+    const installerPath = join(dataDir, 'updates', 'VIMP-Setup-9.0.0.exe');
     let run: MockInstance<(path: string) => Promise<void>>;
 
     beforeEach(() => {
@@ -130,7 +130,7 @@ describe('update install', () => {
     });
 
     it('needs a release with an installer', async () => {
-        answer('v9.0.0', [{ name: 'VMP-9.0.0.zip', browser_download_url: INSTALLER, size: SETUP_BYTES.length }]);
+        answer('v9.0.0', [{ name: 'VIMP-9.0.0.zip', browser_download_url: INSTALLER, size: SETUP_BYTES.length }]);
 
         const res = await request(ctx.app, updateRoutes.install);
 

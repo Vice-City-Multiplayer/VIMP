@@ -1,8 +1,8 @@
 import Listing from '../models/Listing';
 import { LISTING_TTL_MS, MAX_LISTINGS_PER_HOST } from '../services/Listings';
-import { listingRoutes } from '@vmp/contracts/listing/routes';
-import GameServer from '@vmp/server/modules/relay/services/GameServer';
-import { defaultSettings } from '@vmp/server/shared/settings';
+import { listingRoutes } from '@vimp/contracts/listing/routes';
+import GameServer from '@vimp/server/modules/relay/services/GameServer';
+import { defaultSettings } from '@vimp/server/shared/settings';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

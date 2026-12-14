@@ -1,7 +1,7 @@
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Body, Ip } from '@pollium/readable/http/params';
-import { AnnounceInput } from '@vmp/contracts/listing/domain';
-import { listingRoutes } from '@vmp/contracts/listing/routes';
+import { AnnounceInput } from '@vimp/contracts/listing/domain';
+import { listingRoutes } from '@vimp/contracts/listing/routes';
 import Listings from '../services/Listings';
 
 export default class ListingController extends BaseController{

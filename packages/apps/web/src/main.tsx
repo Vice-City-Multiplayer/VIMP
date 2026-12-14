@@ -8,7 +8,7 @@ import { mount } from '@pollium/readable-react/app/mount';
 followSystemScheme();
 
 mount({
-    name: 'vmp',
+    name: 'vimp',
     apiUrl: window.location.origin,
     pages: import.meta.glob('/src/modules/*/pages/**/index.tsx'),
     frame: AppFrame,

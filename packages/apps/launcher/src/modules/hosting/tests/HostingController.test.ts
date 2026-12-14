@@ -1,5 +1,5 @@
-import { hostingRoutes } from '@vmp/contracts/hosting/routes';
-import { queryServer } from '@vmp/udp/query';
+import { hostingRoutes } from '@vimp/contracts/hosting/routes';
+import { queryServer } from '@vimp/udp/query';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { useApp } from '@tests/harness';
 import dgram from 'node:dgram';

@@ -1,8 +1,8 @@
 import { desktopBridge } from '@/shared/desktop/bridge';
 import { updateCopy } from '@/shared/copy/domain-copy';
-import { InstallPhase, UpdateInstall } from '@vmp/contracts/updates/domain';
-import { updateGateway } from '@vmp/contracts/updates/gateway';
-import { updateRoutes } from '@vmp/contracts/updates/routes';
+import { InstallPhase, UpdateInstall } from '@vimp/contracts/updates/domain';
+import { updateGateway } from '@vimp/contracts/updates/gateway';
+import { updateRoutes } from '@vimp/contracts/updates/routes';
 import { toast } from '@heroui/react';
 import { useChannel } from '@pollium/readable-react/live/useChannel';
 import { useMutation } from '@pollium/readable-react/query/useMutation';

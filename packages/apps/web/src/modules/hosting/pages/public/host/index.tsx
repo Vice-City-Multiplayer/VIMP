@@ -1,7 +1,7 @@
 import HostForm from '@/modules/hosting/components/HostForm';
 import HostLog from '@/modules/hosting/components/HostLog';
 import Page from '@/shared/components/Page';
-import { hostingRoutes } from '@vmp/contracts/hosting/routes';
+import { hostingRoutes } from '@vimp/contracts/hosting/routes';
 import { Spinner } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 

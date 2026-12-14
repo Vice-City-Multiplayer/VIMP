@@ -1,4 +1,4 @@
-import { BrowseSource, ServerRow } from '@vmp/contracts/browse/domain';
+import { BrowseSource, ServerRow } from '@vimp/contracts/browse/domain';
 
 export const ServerView = {
     All: 'all',

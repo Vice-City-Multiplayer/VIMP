@@ -1,7 +1,7 @@
 import { pingTone } from '@/modules/browse/utils/servers';
 import { summarize, StatusTone } from '@/modules/game/utils/summary';
 import { useLiveGame } from '@/modules/game/hooks/use-live-game';
-import { gameRoutes } from '@vmp/contracts/game/routes';
+import { gameRoutes } from '@vimp/contracts/game/routes';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 
 const TEXT: Record<StatusTone, string> = {
