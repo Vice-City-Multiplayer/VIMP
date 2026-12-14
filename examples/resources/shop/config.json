@@ -3,6 +3,7 @@
     "timeoutMs": 3000,
     "vehicleSetDelayMs": 1500,
     "vehicleSetTries": 6,
+    "vehicleDelivery": "spawn",
     "models": [
         { "name": "Beach local", "price": 300, "m": "d1feb884" },
         { "name": "Business man", "price": 500, "m": "c99f21c4" },

@@ -7,6 +7,8 @@ const currency = typeof raw.currency === 'string' ? raw.currency.slice(0, 4) : '
 const timeoutMs = typeof raw.timeoutMs === 'number' ? Math.min(30000, Math.max(200, raw.timeoutMs)) : 3000;
 const setDelayMs = typeof raw.vehicleSetDelayMs === 'number' ? Math.min(10000, Math.max(100, raw.vehicleSetDelayMs)) : 1500;
 const setTries = typeof raw.vehicleSetTries === 'number' ? Math.min(20, Math.max(1, Math.floor(raw.vehicleSetTries))) : 6;
+// 'spawn' (default) puts the bought vehicle next to the player; 'garage' hands it to the garage resource instead
+const vehicleDelivery = raw.vehicleDelivery === 'garage' ? 'garage' : 'spawn';
 const EXPIRE_MS = 60000;
 
 const hexRule = /^[0-9a-fA-F]{1,8}$/;
@@ -64,6 +66,12 @@ const deliver = (player, entry, kind) => {
     if(kind === 'models'){
         if(Array.isArray(entry.c) || Array.isArray(entry.p)) player.setLook({ m: entry.m, c: entry.c || [], p: entry.p || [] });
         else player.setModel(entry.m);
+        return;
+    }
+    if(vehicleDelivery === 'garage'){
+        // the garage resource stores it; arguments: player, model, colour, plate, price (for a refund if it does not fit), label, rgb
+        const set = entry.set || {};
+        vimp.emit('shop:vehicle', player.name, entry.m, set.colour === undefined ? null : set.colour, set.plate === undefined ? null : set.plate, entry.price, entry.name, set.rgb === undefined ? null : set.rgb);
         return;
     }
     player.spawnVehicle(entry.m);
