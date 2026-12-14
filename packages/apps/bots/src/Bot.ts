@@ -1,4 +1,6 @@
 import { ClientMessage, PlayerState, ServerMessage, SnapPlayer, SpawnPoint } from '@vimp/contracts/wire/messages';
+import { ClientCodec } from '@vimp/udp/binary/client';
+import { isBinary } from '@vimp/udp/binary/frames';
 import dgram from 'node:dgram';
 
 const HELLO_EVERY_MS = 1000;
@@ -27,9 +29,12 @@ export default class Bot{
     #seq = 0;
     #ping: NodeJS.Timeout | null = null;
     #watch: boolean;
+    #wantsBinary: boolean;
+    #codec: ClientCodec | null = null;
 
-    constructor(host: string, port: number, name: string, log: Log, password?: string, watch = true){
+    constructor(host: string, port: number, name: string, log: Log, password?: string, watch = true, binary = false){
         this.#watch = watch;
+        this.#wantsBinary = binary;
         this.#host = host;
         this.#port = port;
         this.name = name;
@@ -46,7 +51,7 @@ export default class Bot{
         const socket = dgram.createSocket('udp4');
         this.#socket = socket;
         return new Promise<void>((resolve, reject) => {
-            const hello: ClientMessage = { t: 'hello', v: 1, name: this.name, ...(this.#password ? { pw: this.#password } : {}) };
+            const hello: ClientMessage = { t: 'hello', v: 1, name: this.name, ...(this.#password ? { pw: this.#password } : {}), ...(this.#wantsBinary ? { v2: true } : {}) };
             const retry = setInterval(() => this.#send(hello), HELLO_EVERY_MS);
             const timeout = setTimeout(() => finish(new Error(`${this.name}: no answer from ${this.#host}:${this.#port}`)), JOIN_TIMEOUT_MS);
             const finish = (error?: Error) => {
@@ -60,12 +65,13 @@ export default class Bot{
                 }
             };
             socket.on('message', (packet) => {
-                if(!this.#watch && this.id !== null && packet.subarray(0, SNAP_PREFIX.length).equals(SNAP_PREFIX)) return;
+                if(!this.#watch && this.id !== null && !isBinary(packet) && packet.subarray(0, SNAP_PREFIX.length).equals(SNAP_PREFIX)) return;
                 const message = this.#parse(packet);
                 if(!message) return;
                 if(message.t === 'welcome' && this.id === null){
                     this.id = message.id;
                     this.spawn = message.spawn ?? null;
+                    this.#codec = this.#wantsBinary && message.bin === 2 ? new ClientCodec() : null;
                     this.#ping = setInterval(() => this.#send({ t: 'ping', c: Date.now() }), PING_EVERY_MS);
                     finish();
                     return;
@@ -112,6 +118,7 @@ export default class Bot{
         this.#ping = null;
         this.#socket?.close();
         this.#socket = null;
+        this.#codec = null;
         this.id = null;
         this.players.clear();
     }
@@ -119,6 +126,7 @@ export default class Bot{
     #receive(message: ServerMessage){
         switch(message.t){
             case 'snap':
+                if(!this.#watch) break;
                 for(const player of message.pl) if(player.id !== this.id) this.players.set(player.id, player);
                 break;
             case 'dmg':
@@ -154,6 +162,7 @@ export default class Bot{
     }
 
     #parse(packet: Buffer): ServerMessage | null{
+        if(isBinary(packet)) return (this.#codec?.read(packet) as ServerMessage | null | undefined) ?? null;
         try{
             const parsed = JSON.parse(packet.toString('utf8')) as ServerMessage;
             return typeof parsed === 'object' && parsed !== null && typeof parsed.t === 'string' ? parsed : null;
@@ -163,6 +172,7 @@ export default class Bot{
     }
 
     #send(message: ClientMessage){
-        this.#socket?.send(JSON.stringify(message), this.#port, this.#host);
+        const frame = this.#codec?.write(message as unknown as Record<string, unknown>);
+        this.#socket?.send(frame ?? JSON.stringify(message), this.#port, this.#host);
     }
 }

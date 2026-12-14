@@ -57,7 +57,7 @@ export default class Swarm{
             this.#trace = loadTrace(options.replay);
         }
         this.bots = Array.from({ length: options.count }, (_, index) =>
-            new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password, index === 0 || options.count <= QUIET_ABOVE));
+            new Bot(options.host, options.port, `${options.name}${index + 1}`, log, options.password, index === 0 || options.count <= QUIET_ABOVE, options.binary === true));
     }
 
     async start(){

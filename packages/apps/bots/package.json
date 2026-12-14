@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vimp/contracts": "workspace:*"
+    "@vimp/contracts": "workspace:*",
+    "@vimp/udp": "workspace:*"
   },
   "devDependencies": {
     "@vimp/server": "workspace:*",

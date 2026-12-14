@@ -22,11 +22,12 @@ export interface Options{
     seconds?: number;
     replay?: string;
     record?: string;
+    binary?: boolean;
 }
 
 export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos|fight]
             [--near <player>] [--at=x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
-            [--name Bot] [--password <pw>] [--seconds <run time>]
+            [--name Bot] [--password <pw>] [--seconds <run time>] [--binary]
        bots --server host[:port] --record trace.json [--near <player>] [--seconds <length>]
        bots --server host[:port] --replay trace.json [--count 5]`;
 
@@ -63,7 +64,8 @@ export const optionsFrom = (argv: string[]): Options => {
             ped: { type: 'string', default: '0' },
             seconds: { type: 'string' },
             replay: { type: 'string' },
-            record: { type: 'string' }
+            record: { type: 'string' },
+            binary: { type: 'boolean', default: false }
         },
         strict: true
     });
@@ -82,6 +84,7 @@ export const optionsFrom = (argv: string[]): Options => {
         replay: values.replay,
         record: values.record,
         name: values.name,
+        binary: values.binary,
         password: values.password,
         at: values.at === undefined ? undefined : vectorOf(values.at),
         near: values.near,
