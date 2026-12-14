@@ -1,65 +1,92 @@
 {
     "basePort": 7801,
-    "masters": ["https://masters.getvimp.com"],
-    "common": ["admin", "welcome"],
+    "masters": [
+        "https://masters.getvimp.com"
+    ],
+    "common": [
+        "admin",
+        "welcome"
+    ],
     "modes": {
         "deathmatch": {
             "name": "VIMP | Deathmatch",
             "desc": "Free for all arena. First to 20 kills.",
             "motd": "Free for all. Kill everyone, first to 20 wins. Type /arena join.",
             "max": 32,
-            "resources": ["arena", "economy"],
-            "config": { "arena": { "mode": "deathmatch" } }
+            "resources": [
+                "arena",
+                "economy"
+            ],
+            "config": {
+                "arena": {
+                    "mode": "deathmatch"
+                }
+            }
         },
         "teams": {
             "name": "VIMP | Team Capture",
             "desc": "Two teams fight for capture points.",
             "motd": "Two teams, hold the capture points. Type /arena join.",
             "max": 32,
-            "resources": ["arena", "economy"],
-            "config": { "arena": { "mode": "teams" } }
+            "resources": [
+                "arena",
+                "economy"
+            ],
+            "config": {
+                "arena": {
+                    "mode": "teams"
+                }
+            }
         },
         "race": {
             "name": "VIMP | Race",
             "desc": "Checkpoint races with lap times and prizes.",
             "motd": "Races start when enough players join. Type /race join.",
             "max": 16,
-            "resources": ["race", "economy"]
+            "resources": [
+                "race",
+                "economy"
+            ]
         },
         "derby": {
             "name": "VIMP | Destruction Derby",
             "desc": "Last car running wins.",
             "motd": "Last car running wins. Rounds start automatically.",
             "max": 24,
-            "resources": ["derby", "economy"]
+            "resources": [
+                "derby",
+                "economy"
+            ]
         },
         "ctf": {
             "name": "VIMP | Capture the Flag",
             "desc": "Two teams, steal the enemy flag.",
             "motd": "Steal the enemy flag and bring it home.",
             "max": 24,
-            "resources": ["ctf", "economy"]
+            "resources": [
+                "ctf",
+                "economy"
+            ]
         },
         "hideseek": {
             "name": "VIMP | Hide and Seek",
             "desc": "One seeker, everyone else hides.",
             "motd": "Hide! The seeker is released after a head start.",
             "max": 24,
-            "resources": ["hideseek", "economy"]
-        },
-        "freeroam": {
-            "name": "VIMP | Freeroam",
-            "desc": "Free roam with jobs, a shop, events and a world clock.",
-            "motd": "Free roam. Use /job to work, /shop to spend, /money for your balance.",
-            "max": 64,
-            "resources": ["freeroam", "economy", "shop", "events", "world"]
+            "resources": [
+                "hideseek",
+                "economy"
+            ]
         },
         "timetrial": {
             "name": "VIMP | Time Trial",
             "desc": "Beat your own best lap and the global record.",
             "motd": "Solo time trials. Use /tt.",
             "max": 32,
-            "resources": ["timetrial", "economy"]
+            "resources": [
+                "timetrial",
+                "economy"
+            ]
         }
     }
 }
