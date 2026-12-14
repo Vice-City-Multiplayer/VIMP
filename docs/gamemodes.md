@@ -5,7 +5,7 @@ resources: `deathmatch`, `teams`, `race`, `derby`, `ctf`, `hideseek`, `freeroam`
 `basePort` (7801) in the order of the file.
 
 ```
-node scripts/modes.mjs [outDir] [serverJs] [--only=race,derby]
+node scripts/modes.mjs [outDir] [serverJs] [--only=race,derby] [--host=play.example.com]
 ```
 
 For every mode this writes `<outDir>/<mode>/` with `server.json`, `server.js` and `resources/` (the examples copied from

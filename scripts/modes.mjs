@@ -1,5 +1,5 @@
 // Builds one dedicated server folder per gamemode from servers/modes.json.
-//   node scripts/modes.mjs [outDir] [serverJs] [--only=a,b]
+//   node scripts/modes.mjs [outDir] [serverJs] [--only=a,b] [--host=play.example.com]
 // Each folder holds server.json, server.js and resources/, ready to run with `node server.js`.
 // It also writes deploy.sh, which starts one Docker container per mode (vimp-<mode>) on its own port.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const only = (args.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
+const host = (args.find((a) => a.startsWith('--host=')) ?? '').slice(7);
 const [outArg, serverArg] = args.filter((a) => !a.startsWith('--'));
 const out = resolve(outArg ?? join(root, 'dist-servers'));
 const serverJs = resolve(serverArg ?? join(root, 'package', 'VIMP', 'server', 'server.js'));
@@ -46,7 +47,7 @@ for(const id of names){
         writeFileSync(file, JSON.stringify(merge(JSON.parse(readFileSync(file, 'utf8')), extra), null, 4) + '\n');
     }
     cpSync(serverJs, join(dir, 'server.js'));
-    const settings = { name: mode.name, desc: mode.desc, motd: mode.motd, port, max: mode.max, password: '', masters: plan.masters };
+    const settings = { name: mode.name, desc: mode.desc, motd: mode.motd, port, max: mode.max, password: '', masters: plan.masters, ...(host ? { publicHost: host } : {}) };
     writeFileSync(join(dir, 'server.json'), JSON.stringify(settings, null, 2) + '\n');
     lines.push(
         `docker rm -f vimp-${id} >/dev/null 2>&1 || true`,
