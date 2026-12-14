@@ -1,0 +1,26 @@
+{
+    "countdownMs": 3000,
+    "timeoutMs": 600000,
+    "zTolerance": 12,
+    "reward": { "finish": [100, 20], "personalBest": [150, 30], "globalBest": [500, 100] },
+    "tracks": [
+        {
+            "id": "harbor",
+            "name": "Harbor Sprint",
+            "vehicle": "18f25ac7",
+            "start": [-2406.41, -5684.52, 3.02],
+            "heading": 90,
+            "radius": 12,
+            "checkpoints": [[-2300, -5684, 3.02], [-2200, -5600, 3.02], [-2100, -5684, 3.02], [-2200, -5780, 3.02], [-2406, -5684, 3.02]]
+        },
+        {
+            "id": "loop",
+            "name": "Back Streets Loop",
+            "vehicle": "50732c82",
+            "start": [-2406.41, -5684.52, 3.02],
+            "heading": 0,
+            "radius": 12,
+            "checkpoints": [[-2406, -5560, 3.02], [-2300, -5500, 3.02], [-2300, -5620, 3.02], [-2406, -5684, 3.02]]
+        }
+    ]
+}

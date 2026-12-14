@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Free roam with taxi, delivery and mechanic jobs",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 5
+}

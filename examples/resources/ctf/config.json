@@ -1,0 +1,21 @@
+{
+    "teams": [
+        { "name": "Red", "color": "ef4444ff", "base": [-2480, -5684.5, 3.02] },
+        { "name": "Blue", "color": "3b82f6ff", "base": [-2330, -5684.5, 3.02] }
+    ],
+    "capturesToWin": 3,
+    "pickupRadius": 4,
+    "captureRadius": 6,
+    "spawnSpread": 8,
+    "flagReturnMs": 30000,
+    "flagModel": "42a20f83",
+    "weapon": "1b06d571",
+    "ammo": 120,
+    "respawnMs": 4000,
+    "minPlayers": 2,
+    "lobbyMs": 10000,
+    "countdownMs": 5000,
+    "roundMaxMs": 900000,
+    "resultsMs": 10000,
+    "reward": { "winner": [400, 80], "capture": [100, 20] }
+}

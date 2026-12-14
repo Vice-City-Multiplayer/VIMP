@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Single-player time trial with checkpoints, personal and global bests and a delta HUD",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 20
+}

@@ -1,0 +1,22 @@
+{
+    "seekerSpawn": [-2406.41, -5684.52, 3.02],
+    "hideSpawns": [
+        [-2360, -5640, 3.02],
+        [-2450, -5640, 3.02],
+        [-2360, -5730, 3.02],
+        [-2450, -5730, 3.02],
+        [-2406, -5600, 3.02],
+        [-2406, -5770, 3.02]
+    ],
+    "minPlayers": 2,
+    "lobbyMs": 10000,
+    "headStartMs": 20000,
+    "roundMs": 180000,
+    "resultsMs": 8000,
+    "foundRadius": 3,
+    "hitFinds": true,
+    "seekerWeapon": "",
+    "hintEveryMs": 30000,
+    "hintWhenLeftMs": 60000,
+    "reward": { "winner": [300, 60], "find": [50, 10] }
+}

@@ -1,0 +1,14 @@
+{
+    "vehicle": "18f25ac7",
+    "center": [-2406.41, -5684.52, 3.02],
+    "ringRadius": 45,
+    "arenaRadius": 90,
+    "minPlayers": 2,
+    "lobbyMs": 10000,
+    "countdownMs": 5000,
+    "graceMs": 6000,
+    "outOfVehicleMs": 10000,
+    "roundMaxMs": 300000,
+    "resultsMs": 8000,
+    "reward": { "winner": [500, 100], "participant": [50, 10] }
+}

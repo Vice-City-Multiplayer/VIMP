@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Destruction Derby: round based last-car-standing gamemode",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 10
+}
