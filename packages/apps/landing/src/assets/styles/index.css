@@ -58,6 +58,10 @@ h1 .vi { background: var(--sun); -webkit-background-clip: text; background-clip:
 .dl:hover::before { transform: none; }
 .dl svg { width: 20px; height: 20px; transition: transform .45s var(--ease); }
 .dl:hover svg { transform: translateY(2px); }
+.actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.dc { display: inline-flex; align-items: center; gap: 10px; height: 60px; padding: 0 26px 0 22px; border-radius: 999px; background: var(--fill); color: var(--fg); text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -.02em; box-shadow: inset 0 0 0 1px var(--line); transition: background .3s, color .3s; }
+.dc:hover { background: var(--sel); }
+.dc svg { width: 20px; height: 20px; color: #5865f2; }
 .meta { color: var(--faint); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .meta a { color: var(--muted); text-decoration: none; }
 .meta a:hover { color: var(--fg); }
