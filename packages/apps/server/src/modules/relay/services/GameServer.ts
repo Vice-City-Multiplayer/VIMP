@@ -2,9 +2,11 @@ import { GameListener, HostPlayer } from '../contracts/events';
 import { Player } from '../contracts/player';
 import { RelayLog, RelaySettings, WorldSettings } from '../contracts/settings';
 import Combat, { HITS_PER_SECOND } from './Combat';
+import Entities from './Entities';
+import LagComp from './LagComp';
 import EventBus, { after } from './EventBus';
 import relayHostOf from './relayHost';
-import { RelayHost } from '../../scripting/contracts/host';
+import { HostEntity, HostEntitySpec, RelayHost } from '../../scripting/contracts/host';
 import { hostOf } from './hostPlayer';
 import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
@@ -14,7 +16,7 @@ import RosterCast from './RosterCast';
 import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
-import { ChatRequest, HelloMessage, InfoMessage, PlayerAction, PROTOCOL_VERSION, ServerMessage, UiMessage } from '@vimp/contracts/wire/messages';
+import { ChatRequest, HelloMessage, InfoMessage, PlayerAction, PROTOCOL_VERSION, ServerMessage, UiMessage, Vector } from '@vimp/contracts/wire/messages';
 import { higherVersion, MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { encode } from '@vimp/udp/codec';
 import dgram from 'node:dgram';
@@ -59,6 +61,8 @@ export default class GameServer{
     #snapshots = new Snapshots();
     #bus: EventBus;
     #combat: Combat;
+    #lag: LagComp;
+    #entities: Entities;
     #commands = new Map<string, string>();
     #tickedAt = performance.now();
     #port = 0;
@@ -78,7 +82,17 @@ export default class GameServer{
         this.#resources = new ResourceHost(settings.resources, log);
         this.#world = new WorldClock(settings.world, performance.now());
         this.#bus = new EventBus(log);
+        this.#lag = new LagComp(Date.now());
+        this.#entities = new Entities({
+            players: () => this.#roster.players,
+            find: (id) => this.#roster.byId(id),
+            send: (message, player) => this.#send(message, player.host, player.port),
+            created: (entity) => this.#bus.emit({ type: 'entityCreated', entity }),
+            destroyed: (entity) => this.#bus.emit({ type: 'entityDestroyed', entity }),
+            ownerChanged: (entity, owner, previous) => this.#bus.emit({ type: 'ownerChanged', entity, owner: owner && hostOf(owner), previous: previous && hostOf(previous) })
+        });
         this.#combat = new Combat({
+            lag: this.#lag,
             pvp: settings.pvp !== false,
             players: () => this.#roster.players,
             find: (id) => this.#roster.byId(id),
@@ -163,6 +177,26 @@ export default class GameServer{
         return relayHostOf(this);
     }
 
+    createEntity(spec: HostEntitySpec): boolean{
+        return this.#entities.create(spec) !== null;
+    }
+
+    destroyEntity(id: number): boolean{
+        return this.#entities.destroy(id);
+    }
+
+    moveEntity(id: number, position: Vector, heading?: number): boolean{
+        return this.#entities.move(id, position, heading);
+    }
+
+    destroyEntitiesBy(maker: string){
+        this.#entities.destroyBy(maker);
+    }
+
+    entities(): HostEntity[]{
+        return this.#entities.list();
+    }
+
     sendAction(id: number, action: PlayerAction){
         this.#sendTo(id, { t: 'act', ...action });
     }
@@ -229,13 +263,20 @@ export default class GameServer{
                 this.#combat.observe(player, message.st, Date.now());
                 return;
             case 'ping':
-                return this.#send({ t: 'pong', c: message.c }, host, port);
+                this.#lag.setRtt(player.id, message.rtt);
+                return this.#send({ t: 'pong', c: message.c, ts: this.#lag.serverTime(Date.now()) }, host, port);
             case 'bye':
                 return this.#drop(key, 'left');
             case 'chat':
                 return this.#chat(player, message);
             case 'hit':
                 return this.#combat.hit(player, message, Date.now());
+            case 'entst':
+                this.#entities.state(player, message, Date.now());
+                return;
+            case 'entdrv':
+                this.#entities.drive(player, message, Date.now());
+                return;
             case 'dead':
                 return this.#combat.death(player, message, Date.now());
             case 'uie':
@@ -318,6 +359,8 @@ export default class GameServer{
     #drop(key: string, why: string){
         const player = this.#roster.remove(key);
         if(!player) return;
+        this.#lag.forget(player.id);
+        this.#entities.leave(player, Date.now());
         this.#votes.left(player, this.#roster.players, Date.now());
         if(this.#roster.size < NOTICES_UP_TO) this.#broadcast({ t: 'left', id: player.id, name: player.name });
         this.#bus.emit({ type: 'leave', player: hostOf(player), why });
@@ -336,9 +379,10 @@ export default class GameServer{
         this.#tickedAt = now;
         const players = this.#roster.players;
         this.#ticks = (this.#ticks + 1) >>> 0;
-        for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks)){
+        for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks, this.#lag.serverTime(Date.now()))){
             for(const packet of packets) this.#socket.send(packet, recipient.port, recipient.host);
         }
+        this.#entities.tick(Date.now(), this.#lag.serverTime(Date.now()));
         this.#cast.tick(players, now, (datagram, id) => {
             const target = this.#roster.byId(id);
             if(target) this.#socket.send(datagram, target.port, target.host);

@@ -1,3 +1,4 @@
+import { EntityClientMessage, EntityServerMessage } from './entity';
 import { VimpVersion } from './version';
 import { tags } from 'typia';
 
@@ -70,6 +71,7 @@ export interface StateMessage{
 export interface PingMessage{
     t: 'ping';
     c: number & tags.Type<'uint64'>;
+    rtt?: number & tags.Minimum<0> & tags.Maximum<10000>;
 }
 
 export interface ByeMessage{
@@ -92,6 +94,7 @@ export interface HitRequest{
     w: WeaponKey;
     dmg: Damage;
     head?: boolean;
+    ts?: number & tags.Minimum<0> & tags.Maximum<9007199254740991>;
 }
 
 export interface DeathReport{
@@ -107,7 +110,7 @@ export interface UiEventRequest{
     closed?: boolean;
 }
 
-export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest | HitRequest | DeathReport | UiEventRequest;
+export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest | HitRequest | DeathReport | UiEventRequest | EntityClientMessage;
 
 export interface SnapPlayer extends PlayerState{
     id: number;
@@ -129,6 +132,7 @@ export interface DenyMessage{
 
 export interface SnapMessage{
     t: 'snap';
+    ts?: number;
     pl: SnapPlayer[];
 }
 
@@ -147,6 +151,7 @@ export interface LeftMessage{
 export interface PongMessage{
     t: 'pong';
     c: number;
+    ts?: number;
 }
 
 export interface ChatMessage{
@@ -236,4 +241,4 @@ export type UiMessage =
     | { t: 'ui'; op: 'del'; id: UiId }
     | { t: 'ui'; op: 'clear' };
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | RosterMessage | DamageMessage | KillMessage | ActionMessage | UiMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | RosterMessage | DamageMessage | KillMessage | ActionMessage | UiMessage | EntityServerMessage;
