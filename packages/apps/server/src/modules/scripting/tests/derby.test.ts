@@ -46,6 +46,24 @@ describe('derby resource', () => {
         await until(() => env!.host.systems.some((entry) => entry.text.includes('Your wins: 1')));
     });
 
+    it('pays tunable rewards and stretches a running countdown', async () => {
+        env = await bootExample('derby', { ...FAST, countdownMs: 400 }, { derby: { reward: { winner: [900, 90] } } });
+        const ana = env.add(1, 'Ana', C, {});
+        const bob = env.add(2, 'Bob', C, {});
+        for(const player of [ana, bob]) await env.host.emit({ type: 'join', player });
+        await until(() => env!.actions(1, 'freeze').length === 1);
+        // longer countdown set while it runs: it is not over after the original 400 ms
+        env.setTunables({ derby: { countdownMs: 1500, reward: { winner: [900, 90] } } });
+        await until(() => env!.logs.some((line) => line.includes('tunables: 1 changed')));
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        expect(env.actions(1, 'freeze').some((action) => action.on === false)).toBe(false);
+        await until(() => env!.actions(1, 'freeze').some((action) => action.on === false), 4000);
+        place(bob, C, { eh: 0 });
+        await until(() => env!.emitted('economy:add').length === 2);
+        expect(env.emitted('economy:add')).toContainEqual(['Ana', 900, 90]);
+        expect(env.emitted('economy:add')).toContainEqual(['Bob', 50, 10]);
+    });
+
     it('eliminates players who stay out of the car or leave the arena', async () => {
         const [ana, bob, cid] = await start(['Ana', 'Bob', 'Cid']);
         await until(() => env!.ui(1, 'derby.status')?.text.toString().startsWith('Survivors: 3') === true);

@@ -1,0 +1,9 @@
+{
+    "roles": {
+        "list": ["admin", "mod"],
+        "get": ["admin", "mod"],
+        "set": ["admin"]
+    },
+    "listLines": 12,
+    "handshakeMs": 500
+}

@@ -8,6 +8,9 @@ const commands = new Map();
 const players = new Map();
 const timers = new Map();
 const store = init.storage;
+let tunableValues = new Map(Object.entries(init.tunables || {}));
+const TUNABLE_KEY = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/;
+const FORBIDDEN_KEYS = ['__proto__', 'constructor', 'prototype'];
 let timerSeq = 0;
 
 const render = (value) => {
@@ -326,6 +329,44 @@ const storage = {
     keys: () => Object.keys(store)
 };
 
+const tunableError = (value, depth) => {
+    if(typeof value === 'number') return Number.isFinite(value) ? null : 'numbers must be finite';
+    if(typeof value === 'boolean') return null;
+    if(typeof value === 'string') return value.length <= 1000 ? null : 'strings are limited to 1000 characters';
+    if(depth >= 6) return 'nested too deeply';
+    if(Array.isArray(value)){
+        if(value.length > 256) return 'arrays are limited to 256 items';
+        for(const item of value){
+            const error = tunableError(item, depth + 1);
+            if(error !== null) return error;
+        }
+        return null;
+    }
+    if(value !== null && typeof value === 'object' && depth > 0){
+        for(const name of Object.keys(value)){
+            if(FORBIDDEN_KEYS.includes(name)) return 'bad property name';
+            const error = tunableError(value[name], depth + 1);
+            if(error !== null) return error;
+        }
+        return null;
+    }
+    return 'only numbers, strings, booleans and arrays are allowed';
+};
+
+const tunables = {
+    get: (key, fallback) => (tunableValues.has(String(key)) ? clone(tunableValues.get(String(key))) : fallback),
+    all: () => clone(Object.fromEntries(tunableValues)),
+    set: (key, value) => {
+        const name = String(key);
+        if(name.length > 128 || !TUNABLE_KEY.test(name) || name.split('.').some((part) => FORBIDDEN_KEYS.includes(part))) throw new TypeError('bad tunable key: ' + name.slice(0, 60));
+        const error = tunableError(value, 0);
+        if(error !== null) throw new TypeError('bad tunable value for ' + name + ': ' + error);
+        const json = JSON.stringify(value);
+        tunableValues.set(name, JSON.parse(json));
+        send({ op: 'tunable', key: name, value: json });
+    }
+};
+
 const vimp = {
     resource: Object.freeze({ name: init.name }),
     on: (event, handler) => {
@@ -361,7 +402,8 @@ const vimp = {
         const config = init.configs[name === undefined ? init.name : String(name)];
         return config === undefined ? null : clone(config);
     },
-    storage: Object.freeze(storage)
+    storage: Object.freeze(storage),
+    tunables: Object.freeze(tunables)
 };
 
 const write = (level) => (...args) => { send({ op: 'log', level, text: args.map(render).join(' ') }); };
@@ -391,6 +433,11 @@ const dispatch = (raw) => {
         }catch(error){
             report(error);
         }
+        return '{}';
+    }
+    if(message.k === 'tunables'){
+        tunableValues = new Map(Object.entries(message.values));
+        if(message.keys.length > 0) fire('tunablesChanged', [message.keys]);
         return '{}';
     }
     if(message.k === 'tick'){

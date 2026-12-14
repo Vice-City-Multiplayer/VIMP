@@ -16,12 +16,22 @@ const DEFAULTS = {
     mechanic: { fee: 150, xp: 5, maxDistance: 15, requestTtlMs: 90000, requestCooldownMs: 30000, pairCooldownMs: 120000, cooldownMs: 5000 }
 };
 const loaded = vimp.getConfig() || {};
-const cfg = {
-    maxSpeed: loaded.maxSpeed || DEFAULTS.maxSpeed,
-    taxi: Object.assign({}, DEFAULTS.taxi, loaded.taxi),
-    delivery: Object.assign({}, DEFAULTS.delivery, loaded.delivery),
-    mechanic: Object.assign({}, DEFAULTS.mechanic, loaded.mechanic)
+// Every number of a job (pay, xp, fee, radii, cooldowns) can be changed live in tunables.json as
+// freeroam.<job>.<key>, e.g. freeroam.taxi.maxPay; config.json and the defaults above are the fallback.
+// The values are read at the moment they are used, so a running job is paid with the current ones.
+const tuned = (path, fallback) => {
+    const value = vimp.tunables.get('freeroam.' + path);
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
 };
+const live = (section, base) => new Proxy(base, {
+    get: (target, key) => (typeof key === 'string' && typeof target[key] === 'number' ? tuned(section + '.' + key, target[key]) : target[key])
+});
+const cfg = {
+    taxi: live('taxi', Object.assign({}, DEFAULTS.taxi, loaded.taxi)),
+    delivery: live('delivery', Object.assign({}, DEFAULTS.delivery, loaded.delivery)),
+    mechanic: live('mechanic', Object.assign({}, DEFAULTS.mechanic, loaded.mechanic))
+};
+Object.defineProperty(cfg, 'maxSpeed', { get: () => tuned('maxSpeed', loaded.maxSpeed || DEFAULTS.maxSpeed), enumerable: true });
 const LABEL = { taxi: 'Taxi', delivery: 'Delivery', mechanic: 'Mechanic' };
 const MENU = ['Taxi driver', 'Delivery courier', 'Mechanic (on duty)', 'Quit job', 'My stats'];
 

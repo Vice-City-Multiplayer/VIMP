@@ -21,9 +21,10 @@ const harness = () => {
     let scripting: Scripting | undefined;
     const state = { host: new FakeHost(), logs: [] as string[], root: '' };
 
-    const boot = async (resource: 'race' | 'arena', patch: Json) => {
+    const boot = async (resource: 'race' | 'arena', patch: Json, tunables?: Json) => {
         state.root = join(base, `run${++runs}`, 'resources');
         mkdirSync(state.root, { recursive: true });
+        if(tunables !== undefined) writeFileSync(join(state.root, '..', 'tunables.json'), JSON.stringify(tunables));
         cpSync(join(EXAMPLES, resource), join(state.root, resource), { recursive: true });
         const dir = join(state.root, resource);
         const config = { ...JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')), ...patch };
@@ -159,6 +160,25 @@ describe('race resource', () => {
         await h.stop();
         const saved = JSON.parse(readFileSync(join(h.state.root, '..', 'data', 'race.json'), 'utf8')) as Record<string, { name: string; ms: number }[]>;
         expect(saved['best:Test Loop']?.map((entry) => entry.name)).toEqual(['Ana', 'Bob']);
+    });
+
+    it('pays the prizes from tunables instead of config.json', async () => {
+        const { host } = await h.boot('race', { ...patch }, { race: { prizes: [{ amount: 111, xp: 7 }, { amount: 22, xp: 3 }] } });
+        await host.emit({ type: 'join', player: host.add(1, 'Ana', { p: [50, 50, 3], h: 0, m: 'abc', hp: 100 }) });
+        await host.emit({ type: 'join', player: host.add(2, 'Bob', { p: [60, 60, 3], h: 0, m: 'abc', hp: 100 }) });
+        await command(h.state, 1, 'race join');
+        await command(h.state, 2, 'race join');
+        await until(() => h.toasts(1).includes('GO!'));
+        // changed while the race runs: the prize is read when somebody finishes
+        writeFileSync(join(h.state.root, '..', 'tunables.json'), JSON.stringify({ race: { prizes: [{ amount: 333, xp: 9 }] } }));
+        await until(() => h.state.logs.some((line) => line.includes('tunables: 1 changed')));
+        for(const spot of [[100, 0, 3], [200, 0, 3], [300, 0, 3]] as [number, number, number][]){
+            moveTo(h.state, 1, spot);
+            await until(() => h.toasts(1).some((text) => text.startsWith('Checkpoint') || text.startsWith('Finished')));
+            await new Promise((resolve) => setTimeout(resolve, 120));
+        }
+        await until(() => h.events('economy:add').length === 1);
+        expect(h.events('economy:add')).toEqual([['Ana', 333, 9]]);
     });
 
     it('needs several laps and pays nothing for a solo race', async () => {
@@ -299,6 +319,19 @@ describe('arena resource', () => {
         await h.stop();
         const saved = JSON.parse(readFileSync(join(h.state.root, '..', 'data', 'arena.json'), 'utf8')) as { stats: Record<string, { kills: number }> };
         expect(saved.stats.Ana?.kills).toBe(3);
+    });
+
+    it('takes rewards and killsToWin from tunables and ends a round when the target is lowered', async () => {
+        await h.boot('arena', { ...dmPatch, deathmatch: { killsToWin: 50, spawns: [[500, 500, 3]] } }, { arena: { rewards: { kill: 77, killXp: 5 } } });
+        await joinAll([[1, 'Ana'], [2, 'Bob']]);
+        await kill(1, 2);
+        await until(() => h.events('economy:add').length === 1);
+        expect(h.events('economy:add')).toEqual([['Ana', 77, 5]]);
+        await kill(1, 2);
+        await until(() => h.events('economy:add').length === 2);
+        // two kills now meet a lowered target: the round ends without another kill
+        writeFileSync(join(h.state.root, '..', 'tunables.json'), JSON.stringify({ arena: { killsToWin: 2, rewards: { kill: 77, killXp: 5 } } }));
+        await until(() => h.said('Ana wins the deathmatch with 2 kills'));
     });
 
     it('does not count a kill of a protected player and heals the hit', async () => {

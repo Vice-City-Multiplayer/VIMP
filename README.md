@@ -56,6 +56,10 @@ In game, `/tp <name>` takes you to a player, or into their vehicle as a passenge
 To test a server alone, `pnpm bots --server <host> --mode walk --near <your name>` fills it with bots; see
 [docs/bots.md](docs/bots.md).
 
+`tunables.json` (optional, next to `server.json`) holds the balance values of the example resources, such as rewards,
+prizes and intervals, and is reloaded while the server runs, no restart needed. A starting point with every key is
+[examples/tunables.json](examples/tunables.json); see [docs/tunables.md](docs/tunables.md).
+
 Leave `masters` as it is: it is the central list the launcher uses by default to find servers, so changing it hides
 your server from players.
 

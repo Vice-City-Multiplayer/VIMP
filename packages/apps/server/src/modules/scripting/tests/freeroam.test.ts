@@ -114,6 +114,21 @@ describe('freeroam resource', () => {
         expect(env!.emitted('economy:add')).toEqual([]);
     });
 
+    it('pays with the tunables of the moment the trip ends', async () => {
+        env = await bootExample('freeroam', { maxSpeed: 100000, taxi: route(), delivery: route(), mechanic: MECH }, { freeroam: { taxi: { maxPay: 100 } } });
+        const ana = env.add(1, 'Ana', [0, 0, 0], {});
+        await env.host.emit({ type: 'join', player: ana });
+        await env.command(ana, 'job', ['taxi']);
+        place(ana, [100, 0, 0]);
+        await until(() => env!.toasts(1).some((text) => text.includes('Passenger on board')));
+        env.setTunables({ freeroam: { taxi: { maxPay: 300, xp: 11 } } });
+        await until(() => env!.logs.some((line) => line.includes('tunables: 2 changed')));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        place(ana, [100, 500, 0]);
+        await until(() => env!.emitted('economy:add').length === 1);
+        expect(env.emitted('economy:add')[0]).toEqual(['Ana', 300, 11]);
+    });
+
     it('drops the job when the player leaves', async () => {
         const { ana } = await start();
         await env!.command(ana, 'job', ['delivery']);

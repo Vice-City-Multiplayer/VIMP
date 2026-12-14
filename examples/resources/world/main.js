@@ -72,11 +72,16 @@ const timeRaw = raw.time || {};
 const weatherRaw = raw.weather || {};
 const rolesRaw = raw.roles || {};
 
+// Balance numbers can be changed live in tunables.json (world.time.daySpeed, world.time.nightSpeed, world.weather.minMs,
+// world.weather.maxMs and one weight per type: world.weather.types.RAIN); config.json is the fallback.
+const tuned = (key, fallback) => vimp.tunables.get('world.' + key, fallback);
+const tunedSpeed = (key, fallback) => num(tuned('time.' + key), num(fallback, 20, 0, 3600), 0, 3600);
+
 const clock = {
     start: parseClock(timeRaw.start) ?? 8 * 3600,
     resume: timeRaw.resume !== false,
-    daySpeed: num(timeRaw.daySpeed, 20, 0, 3600),
-    nightSpeed: num(timeRaw.nightSpeed, 60, 0, 3600),
+    daySpeed: tunedSpeed('daySpeed', timeRaw.daySpeed === undefined ? 20 : timeRaw.daySpeed),
+    nightSpeed: tunedSpeed('nightSpeed', timeRaw.nightSpeed === undefined ? 60 : timeRaw.nightSpeed),
     nightStart: parseClock(timeRaw.nightStart) ?? 21 * 3600,
     nightEnd: parseClock(timeRaw.nightEnd) ?? 5 * 3600
 };
@@ -86,10 +91,21 @@ const schedule = (Array.isArray(weatherRaw.schedule) ? weatherRaw.schedule : [])
     .filter((entry) => entry !== null && entry.at !== null && (typeof entry.weather === 'string' ? WEATHER_NAME.test(entry.weather) : weightsOf(entry.weather).length > 0))
     .sort((a, b) => a.at - b.at);
 
-const types = weightsOf(weatherRaw.types);
+// The config weights, with every world.weather.types.<NAME> from tunables laid over them (0 removes a type).
+const readTypes = () => {
+    const merged = Object.assign({}, weatherRaw.types);
+    const prefix = 'world.weather.types.';
+    const all = vimp.tunables.all();
+    for(const key of Object.keys(all)) if(key.startsWith(prefix)) merged[key.slice(prefix.length)] = all[key];
+    return weightsOf(merged);
+};
+let types = readTypes();
 const mode = weatherRaw.mode === 'schedule' || weatherRaw.mode === 'off' ? weatherRaw.mode : 'random';
-const minMs = num(weatherRaw.minMs, 600000, 1000, 86400000);
-const maxMs = Math.max(minMs, num(weatherRaw.maxMs, 1200000, 1000, 86400000));
+const drawWindow = () => {
+    const min = num(tuned('weather.minMs'), num(weatherRaw.minMs, 600000, 1000, 86400000), 1000, 86400000);
+    const max = Math.max(min, num(tuned('weather.maxMs'), num(weatherRaw.maxMs, 1200000, 1000, 86400000), 1000, 86400000));
+    return [min, max];
+};
 const handshakeMs = num(raw.handshakeMs, 500, 50, 500);
 
 const allowed = new Map();
@@ -147,6 +163,11 @@ const applyWeather = (name) => {
 
 const drawFor = (entry) => (typeof entry === 'string' ? entry : pickWeighted(weightsOf(entry), Math.random(), weather));
 
+const drawDelay = () => {
+    const [min, max] = drawWindow();
+    return min + Math.floor(Math.random() * (max - min + 1));
+};
+
 const scheduleNextDraw = () => {
     if(weatherTimer !== null) clearTimeout(weatherTimer);
     weatherTimer = null;
@@ -155,7 +176,7 @@ const scheduleNextDraw = () => {
         weatherTimer = null;
         if(!held) applyWeather(pickWeighted(types, Math.random(), weather));
         scheduleNextDraw();
-    }, minMs + Math.floor(Math.random() * (maxMs - minMs + 1)));
+    }, drawDelay());
 };
 
 let lastEntry = null;
@@ -278,6 +299,21 @@ if(mode !== 'off'){
         tickSchedule();
     }
 }
+
+// Running rounds pick up new speeds and weights at once: the clock is set again at the new speed and the weather
+// timer restarts with the new weights and window.
+vimp.on('tunablesChanged', (keys) => {
+    if(keys.some((key) => key === 'world.time.daySpeed' || key === 'world.time.nightSpeed')){
+        clock.daySpeed = tunedSpeed('daySpeed', timeRaw.daySpeed === undefined ? 20 : timeRaw.daySpeed);
+        clock.nightSpeed = tunedSpeed('nightSpeed', timeRaw.nightSpeed === undefined ? 60 : timeRaw.nightSpeed);
+        if(!frozen) setClock(gameNow());
+    }
+    if(keys.some((key) => key.startsWith('world.weather.'))){
+        types = readTypes();
+        for(const [name] of types) allowed.set(name.toLowerCase(), name);
+        scheduleNextDraw();
+    }
+});
 
 setInterval(() => {
     tickClock();

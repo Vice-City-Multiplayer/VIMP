@@ -6,16 +6,18 @@ import { isScriptOp } from './ops';
 import ResourceRuntime from './ResourceRuntime';
 import { deliveryOf, snapshotOf } from './snapshot';
 import Storage from './Storage';
+import Tunables from './Tunables';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BUILT_IN = new Set(['playerJoin', 'playerLeave', 'playerChat', 'playerCommand', 'playerHit', 'playerDeath', 'playerUiEvent', 'entityCreated', 'entityDestroyed', 'ownerChanged', 'tick', 'resourceStart', 'resourceStop']);
+const BUILT_IN = new Set(['playerJoin', 'playerLeave', 'playerChat', 'playerCommand', 'playerHit', 'playerDeath', 'playerUiEvent', 'entityCreated', 'entityDestroyed', 'ownerChanged', 'tick', 'resourceStart', 'resourceStop', 'tunablesChanged']);
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
 const MAX_CONFIG_BYTES = 256 * 1024;
 export const ENTITY_BLOCK = 1_000_000;
 
 export const defaultOptions = (resources: string): ScriptingOptions => ({
     dataDir: join(resources, '..', 'data'),
+    tunablesFile: join(resources, '..', 'tunables.json'),
     tickRate: 5,
     callTimeoutMs: 1000,
     loadTimeoutMs: 3000,
@@ -38,22 +40,37 @@ export default class Scripting{
     #blocks = 0;
     #entityBases = new Map<string, number>();
     #unsubscribe: (() => void) | null = null;
+    #tunables: Tunables;
+    #unwatch: (() => void) | null = null;
 
     constructor(host: RelayHost, root: string, log: ScriptingLog, options: Partial<ScriptingOptions> = {}){
         this.#host = host;
         this.#root = root;
         this.#log = log;
         this.#options = { ...defaultOptions(root), ...options };
+        this.#tunables = new Tunables(this.#options.tunablesFile, log);
+    }
+
+    get tunables(){
+        return this.#tunables;
     }
 
     async start(){
         this.#unsubscribe ??= this.#host.onEvent((event) => this.#deliver(event));
+        this.#tunables.start();
+        this.#unwatch ??= this.#tunables.onChange((keys) => {
+            const values = this.#tunables.values();
+            for(const runtime of this.#runtimes.values()) void runtime.tunables(values, keys);
+        });
         await this.refresh();
     }
 
     async stop(){
         this.#unsubscribe?.();
         this.#unsubscribe = null;
+        this.#unwatch?.();
+        this.#unwatch = null;
+        this.#tunables.stop();
         for(const name of Array.from(this.#runtimes.keys())) await this.stopResource(name);
     }
 
@@ -89,6 +106,7 @@ export default class Scripting{
         const runtime = new ResourceRuntime(result.definition, this.#options, {
             configs: this.#configs(),
             storage: storage.data,
+            tunables: () => this.#tunables.values(),
             players: () => this.#host.players().map((player, _index, all) => snapshotOf(player, all)),
             entityBase,
             entities: () => this.#entitiesOf(name),
@@ -199,6 +217,9 @@ export default class Scripting{
             case 'command':
                 this.#command(source, op.name, op.help);
                 return;
+            case 'tunable':
+                this.#setTunable(source, op.key, op.value);
+                return;
             case 'ecreate':
             case 'edestroy':
             case 'emove':
@@ -238,6 +259,19 @@ export default class Scripting{
         }else{
             this.#host.moveEntity?.(op.id, op.p, op.h);
         }
+    }
+
+    #setTunable(source: ResourceRuntime, key: string, json: string){
+        let result: { ok: boolean; error?: string };
+        try{
+            result = this.#tunables.set(key, JSON.parse(json));
+        }catch{
+            result = { ok: false, error: 'the value is not valid JSON' };
+        }
+        if(result.ok) return;
+        this.#log(`[${source.name}] tunables.set("${key}") refused: ${result.error ?? 'unknown error'}`);
+        // the script already applied the value locally: give it the real ones back
+        void source.tunables(this.#tunables.values(), []);
     }
 
     #command(source: ResourceRuntime, name: string, help: string){

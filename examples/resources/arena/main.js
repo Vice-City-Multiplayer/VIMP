@@ -5,20 +5,23 @@ const isVector = (value) => Array.isArray(value) && value.length === 3 && value.
 const colorOf = (value, fallback) => (typeof value === 'string' && /^[0-9a-fA-F]{8}$/.test(value) ? value : fallback);
 const vectors = (list) => (Array.isArray(list) ? list.filter(isVector) : []);
 
+// Balance numbers can be changed live in tunables.json (arena.<key>, e.g. arena.rewards.kill); config.json is the fallback.
+const tuned = (key, fallback) => vimp.tunables.get('arena.' + key, fallback);
+
 const rewards = raw.rewards || {};
 const settings = {
     weapon: typeof raw.weapon === 'string' || typeof raw.weapon === 'number' ? raw.weapon : '1b06d571',
-    ammo: number(raw.ammo, 200),
-    respawnMs: number(raw.respawnMs, 3000),
-    spawnProtectionMs: number(raw.spawnProtectionMs, 4000),
-    roundEndMs: number(raw.roundEndMs, 8000),
+    get ammo(){ return number(tuned('ammo'), number(raw.ammo, 200)); },
+    get respawnMs(){ return number(tuned('respawnMs'), number(raw.respawnMs, 3000)); },
+    get spawnProtectionMs(){ return number(tuned('spawnProtectionMs'), number(raw.spawnProtectionMs, 4000)); },
+    get roundEndMs(){ return number(tuned('roundEndMs'), number(raw.roundEndMs, 8000)); },
     hudMs: Math.max(50, number(raw.hudMs, 500)),
     exit: isVector(raw.exit) ? raw.exit : null,
-    kill: number(rewards.kill, 150),
-    killXp: number(rewards.killXp, 20),
-    streakBonus: number(rewards.streakBonus, 50),
-    win: number(rewards.win, 1000),
-    winXp: number(rewards.winXp, 100)
+    get kill(){ return number(tuned('rewards.kill'), number(rewards.kill, 150)); },
+    get killXp(){ return number(tuned('rewards.killXp'), number(rewards.killXp, 20)); },
+    get streakBonus(){ return number(tuned('rewards.streakBonus'), number(rewards.streakBonus, 50)); },
+    get win(){ return number(tuned('rewards.win'), number(rewards.win, 1000)); },
+    get winXp(){ return number(tuned('rewards.winXp'), number(rewards.winXp, 100)); }
 };
 
 const streakNames = new Map();
@@ -29,13 +32,16 @@ for(const [count, text] of Object.entries(raw.streaks || {})){
 const safeZones = (Array.isArray(raw.safeZones) ? raw.safeZones : []).filter((zone) => zone && isVector(zone.pos) && number(zone.radius, 0) > 0);
 
 const dm = raw.deathmatch || {};
-const deathmatch = { killsToWin: Math.max(1, Math.floor(number(dm.killsToWin, 20))), spawns: vectors(dm.spawns) };
+const deathmatch = {
+    get killsToWin(){ return Math.max(1, Math.floor(number(tuned('killsToWin'), number(dm.killsToWin, 20)))); },
+    spawns: vectors(dm.spawns)
+};
 
 const tm = raw.teams || {};
 const teamSetup = {
-    winScore: Math.max(1, number(tm.winScore, 100)),
+    get winScore(){ return Math.max(1, number(tuned('winScore'), number(tm.winScore, 100))); },
     scoreTickMs: Math.max(100, number(tm.scoreTickMs, 1000)),
-    pointsPerTick: number(tm.pointsPerTick, 1),
+    get pointsPerTick(){ return number(tuned('pointsPerTick'), number(tm.pointsPerTick, 1)); },
     captureMs: Math.max(100, number(tm.captureMs, 5000)),
     teams: (Array.isArray(tm.teams) ? tm.teams : []).slice(0, 2).map((team, index) => ({
         id: String(team && team.id !== undefined ? team.id : 'team' + index),
@@ -257,6 +263,14 @@ const winCheckTeams = () => {
     const team = teamSetup.teams[winner];
     endRound(team.name + ' wins ' + Math.floor(round.scores[winner]) + ' to ' + Math.floor(round.scores[1 - winner]), [...members.values()].filter((member) => member.team === winner));
 };
+
+// A lowered target can already be met by a running round.
+vimp.on('tunablesChanged', (keys) => {
+    if(round === null || round.state !== 'playing') return;
+    if(!keys.some((key) => key === 'arena.killsToWin' || key === 'arena.winScore')) return;
+    if(mode === 'teams') winCheckTeams();
+    else for(const member of Array.from(members.values())) winCheckDeathmatch(member);
+});
 
 const addMember = (player) => {
     const member = { id: player.id, name: player.name, team: null, kills: 0, deaths: 0, streak: 0, protectedUntil: 0, shown: {} };

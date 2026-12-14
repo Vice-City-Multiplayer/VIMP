@@ -14,7 +14,36 @@ const DEFAULTS = {
     hintWhenLeftMs: 60000,
     reward: { winner: [300, 60], find: [50, 10] }
 };
-const cfg = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+// Balance numbers can be changed live in tunables.json as hideseek.<key> (numbers and booleans) and hideseek.reward.<name>
+// ([money, xp]); config.json and the defaults above are the fallback. Values are read where they are used.
+const base = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+const tuned = (key) => vimp.tunables.get('hideseek.' + key);
+let phaseMs = 0; // length the current phase started with
+const FLOORS = { minPlayers: 1 };
+const isPair = (value) => Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number' && Number.isFinite(part) && part >= 0);
+const cfg = new Proxy(base, {
+    get: (target, key) => {
+        const value = target[key];
+        if(typeof key !== 'string') return value;
+        if(typeof value === 'number'){
+            const live = tuned(key);
+            return typeof live === 'number' && Number.isFinite(live) && live >= (FLOORS[key] || 0) ? live : value;
+        }
+        if(typeof value === 'boolean'){
+            const live = tuned(key);
+            return typeof live === 'boolean' ? live : value;
+        }
+        if(key === 'reward' && value !== null && typeof value === 'object'){
+            const out = {};
+            for(const prize of Object.keys(value)){
+                const live = tuned('reward.' + prize);
+                out[prize] = isPair(live) ? live : value[prize];
+            }
+            return out;
+        }
+        return value;
+    }
+});
 
 let phase = 'waiting';
 let left = 0; // ms left in lobby / hiding / round / results
@@ -71,7 +100,17 @@ const makeSeeker = (player, announce) => {
 const setPhase = (next, ms) => {
     phase = next;
     left = ms;
+    phaseMs = ms;
 };
+
+// A running phase picks up a changed length: the time left moves by the difference.
+const PHASE_KEY = { lobby: 'lobbyMs', hiding: 'headStartMs', round: 'roundMs', results: 'resultsMs' };
+vimp.on('tunablesChanged', (keys) => {
+    const key = PHASE_KEY[phase];
+    if(key === undefined || !keys.includes('hideseek.' + key)) return;
+    left = Math.max(0, left + cfg[key] - phaseMs);
+    phaseMs = cfg[key];
+});
 
 const startHiding = () => {
     roles.clear();

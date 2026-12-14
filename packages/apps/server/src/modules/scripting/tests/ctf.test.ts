@@ -53,6 +53,20 @@ describe('ctf resource', () => {
         expect(bob).toBeDefined();
     });
 
+    it('pays capture and winner rewards from tunables', async () => {
+        env = await bootExample('ctf', FAST, { ctf: { reward: { winner: [1000, 5], capture: [60, 3] } } });
+        const players = ['Ana', 'Bob'].map((name, index) => env!.add(index + 1, name, [0, 0, 0]));
+        for(const player of players) await env.host.emit({ type: 'join', player });
+        await until(() => env!.ui(1, 'ctf.status')?.text === 'Red 0 - 0 Blue');
+        const mine = teamNow('Ana');
+        place(players[0]!, BASES[other(mine)]!);
+        await until(() => env!.toasts(2).some((text) => text.includes('Ana took the ' + other(mine) + ' flag')));
+        place(players[0]!, BASES[mine]!);
+        await until(() => env!.toasts(2).some((text) => text.includes('Team ' + mine + ' wins 1-0')));
+        expect(env.emitted('economy:add')).toContainEqual(['Ana', 60, 3]);
+        expect(env.emitted('economy:add')).toContainEqual(['Ana', 1000, 5]);
+    });
+
     it('does not capture while the own flag is away, drops on death and returns on touch', async () => {
         const [ana, bob] = await start(['Ana', 'Bob'], { capturesToWin: 2 });
         const mine = teamNow('Ana');

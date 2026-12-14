@@ -27,6 +27,15 @@ describe('timetrial resource', () => {
     };
     const gotToast = (id: number, text: string) => until(() => env!.toasts(id).some((entry) => entry.includes(text)));
 
+    it('rewards from tunables with the config values as fallback', async () => {
+        env = await bootExample('timetrial', { countdownMs: 150, timeoutMs: 60000, tracks: TRACKS }, { timetrial: { reward: { finish: [7, 1], globalBest: [9, 2] } } });
+        const ana = env.add(1, 'Ana', [-500, 0, 0]);
+        await env.host.emit({ type: 'join', player: ana });
+        await run(1, ana, 30);
+        await until(() => env!.emitted('economy:add').length === 3);
+        expect(env.emitted('economy:add')).toEqual([['Ana', 7, 1], ['Ana', 150, 30], ['Ana', 9, 2]]);
+    });
+
     it('shows a menu and starts a run with vehicle, freeze countdown and release', async () => {
         const [ana] = await start();
         await env!.command(ana!, 'tt');

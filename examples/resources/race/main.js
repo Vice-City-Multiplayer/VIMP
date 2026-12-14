@@ -3,18 +3,22 @@ const raw = vimp.getConfig() || {};
 const number = (value, fallback, min = 0) => (typeof value === 'number' && Number.isFinite(value) && value >= min ? value : fallback);
 const isVector = (value) => Array.isArray(value) && value.length === 3 && value.every((part) => typeof part === 'number' && Number.isFinite(part));
 
+// Balance numbers can be changed live in tunables.json (race.<key>); config.json is the fallback.
+const tuned = (key, fallback) => vimp.tunables.get('race.' + key, fallback);
+const readPrizes = (list) => (Array.isArray(list) ? list : []).slice(0, 3).map((prize) => ({ amount: number(prize && prize.amount, 0), xp: number(prize && prize.xp, 0) }));
+
 const settings = {
     minPlayers: Math.max(1, Math.floor(number(raw.minPlayers, 2))),
     maxPlayers: Math.max(1, Math.floor(number(raw.maxPlayers, 8))),
-    lobbyMs: number(raw.lobbyMs, 20000),
+    get lobbyMs(){ return number(tuned('lobbyMs'), number(raw.lobbyMs, 20000)); },
     countdownFrom: Math.max(1, Math.floor(number(raw.countdownFrom, 5))),
     countdownStepMs: Math.max(50, number(raw.countdownStepMs, 1000)),
     respawnMs: number(raw.respawnMs, 2500),
-    finishTimeoutMs: number(raw.finishTimeoutMs, 90000),
+    get finishTimeoutMs(){ return number(tuned('finishTimeoutMs'), number(raw.finishTimeoutMs, 90000)); },
     maxRaceMs: number(raw.maxRaceMs, 900000),
     hudMs: Math.max(50, number(raw.hudMs, 250)),
-    minPlayersForPrize: Math.max(1, Math.floor(number(raw.minPlayersForPrize, 2))),
-    prizes: (Array.isArray(raw.prizes) ? raw.prizes : []).slice(0, 3).map((prize) => ({ amount: number(prize && prize.amount, 0), xp: number(prize && prize.xp, 0) }))
+    get minPlayersForPrize(){ return Math.max(1, Math.floor(number(tuned('minPlayersForPrize'), number(raw.minPlayersForPrize, 2)))); },
+    get prizes(){ return readPrizes(tuned('prizes', raw.prizes)); }
 };
 
 const validTrack = (track) => {

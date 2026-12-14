@@ -30,6 +30,16 @@ describe('hideseek resource', () => {
         expect(env.ui(1, 'hs.status')?.text).toBe('Waiting for players 1/2');
     });
 
+    it('lengthens a running head start when the tunable changes', async () => {
+        await start(['Ana', 'Bob'], { headStartMs: 400 });
+        await until(() => seekerOf([1, 2]) !== undefined);
+        env!.setTunables({ hideseek: { headStartMs: 1600 } });
+        await until(() => env!.logs.some((line) => line.includes('tunables: 1 changed')));
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        expect(env!.ui(1, 'hs.status')?.text.toString().startsWith('Hiders:')).toBe(false);
+        await released();
+    });
+
     it('freezes and blinds the seeker during the head start, then releases them', async () => {
         await start(['Ana', 'Bob']);
         await until(() => seekerOf([1, 2]) !== undefined);

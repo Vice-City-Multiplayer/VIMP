@@ -19,30 +19,33 @@ const range = (value, fallback) => {
 
 const between = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
 
+// Balance numbers can be changed live in tunables.json (events.loot.<key>, events.hunt.<key>); config.json is the fallback.
+const tuned = (key, fallback) => vimp.tunables.get('events.' + key, fallback);
+
 const lootRaw = raw.loot || {};
 const huntRaw = raw.hunt || {};
 const loot = {
-    enabled: lootRaw.enabled !== false,
-    minPlayers: Math.floor(num(lootRaw.minPlayers, 1, 1, 100)),
-    interval: range(lootRaw.intervalMs, [300000, 600000]),
-    lifetimeMs: num(lootRaw.lifetimeMs, 120000, 1000, 3600000),
-    radius: num(lootRaw.radius, 3, 0.5, 50),
+    get enabled(){ return tuned('loot.enabled', lootRaw.enabled) !== false; },
+    get minPlayers(){ return Math.floor(num(tuned('loot.minPlayers'), num(lootRaw.minPlayers, 1, 1, 100), 1, 100)); },
+    get interval(){ return range(tuned('loot.intervalMs', lootRaw.intervalMs), [300000, 600000]); },
+    get lifetimeMs(){ return num(tuned('loot.lifetimeMs'), num(lootRaw.lifetimeMs, 120000, 1000, 3600000), 1000, 3600000); },
+    get radius(){ return num(tuned('loot.radius'), num(lootRaw.radius, 3, 0.5, 50), 0.5, 50); },
     model: typeof lootRaw.model === 'string' ? lootRaw.model : '113fd533',
-    money: range(lootRaw.money, [200, 600]),
-    xp: range(lootRaw.xp, [10, 30]),
+    get money(){ return range(tuned('loot.money', lootRaw.money), [200, 600]); },
+    get xp(){ return range(tuned('loot.xp', lootRaw.xp), [10, 30]); },
     scatter: range(lootRaw.scatter, [40, 120]),
     spots: (Array.isArray(lootRaw.spots) ? lootRaw.spots : []).filter((spot) => spot !== null && typeof spot === 'object' && Array.isArray(spot.p) && spot.p.length === 3 && spot.p.every(Number.isFinite))
 };
 const hunt = {
-    enabled: huntRaw.enabled !== false,
-    minPlayers: Math.floor(num(huntRaw.minPlayers, 2, 2, 100)),
-    interval: range(huntRaw.intervalMs, [600000, 900000]),
-    durationMs: num(huntRaw.durationMs, 180000, 1000, 3600000),
-    pingMs: num(huntRaw.pingMs, 30000, 250, 600000),
-    killMoney: range(huntRaw.killMoney, [500, 1000]),
-    killXp: range(huntRaw.killXp, [50, 100]),
-    surviveMoney: range(huntRaw.surviveMoney, [100, 200]),
-    surviveXp: range(huntRaw.surviveXp, [20, 40])
+    get enabled(){ return tuned('hunt.enabled', huntRaw.enabled) !== false; },
+    get minPlayers(){ return Math.floor(num(tuned('hunt.minPlayers'), num(huntRaw.minPlayers, 2, 2, 100), 2, 100)); },
+    get interval(){ return range(tuned('hunt.intervalMs', huntRaw.intervalMs), [600000, 900000]); },
+    get durationMs(){ return num(tuned('hunt.durationMs'), num(huntRaw.durationMs, 180000, 1000, 3600000), 1000, 3600000); },
+    get pingMs(){ return num(tuned('hunt.pingMs'), num(huntRaw.pingMs, 30000, 250, 600000), 250, 600000); },
+    get killMoney(){ return range(tuned('hunt.killMoney', huntRaw.killMoney), [500, 1000]); },
+    get killXp(){ return range(tuned('hunt.killXp', huntRaw.killXp), [50, 100]); },
+    get surviveMoney(){ return range(tuned('hunt.surviveMoney', huntRaw.surviveMoney), [100, 200]); },
+    get surviveXp(){ return range(tuned('hunt.surviveXp', huntRaw.surviveXp), [20, 40]); }
 };
 
 const alive = (player) => player.position !== null && !player.dead;
@@ -196,14 +199,25 @@ const KINDS = {
     hunt: { settings: hunt, start: startHunt }
 };
 
+const timers = {};
+
 const schedule = (kind) => {
     const { settings, start } = KINDS[kind];
+    clearTimeout(timers[kind]);
+    timers[kind] = null;
     if(!settings.enabled) return;
-    setTimeout(() => {
+    timers[kind] = setTimeout(() => {
         start();
         schedule(kind);
     }, between(settings.interval));
 };
+
+// A changed interval or switch takes effect now, not after the wait that is already running.
+vimp.on('tunablesChanged', (keys) => {
+    for(const kind of Object.keys(KINDS)){
+        if(keys.some((key) => key === 'events.' + kind + '.enabled' || key === 'events.' + kind + '.intervalMs')) schedule(kind);
+    }
+});
 
 vimp.on('events:start', (kind) => {
     if(typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KINDS, kind)) KINDS[kind].start();

@@ -18,13 +18,13 @@ export const hasServerScripts = (resourcesDir: string): boolean => {
     });
 };
 
-export const bootScripting = async (host: RelayHost | undefined, resourcesDir: string, log: ScriptingLog): Promise<Scripting | null> => {
+export const bootScripting = async (host: RelayHost | undefined, resourcesDir: string, log: ScriptingLog, options: Partial<ScriptingOptions> = {}): Promise<Scripting | null> => {
     if(!hasServerScripts(resourcesDir)) return null;
     if(host === undefined){
         log('resources with server scripts were found, but the game server does not expose a relay host');
         return null;
     }
-    const scripting = createScripting(host, resourcesDir, log);
+    const scripting = createScripting(host, resourcesDir, log, options);
     await scripting.start();
     const input = createInterface({ input: process.stdin });
     input.on('line', (line) => void runConsole(scripting, line).then((lines) => lines.forEach(log)));

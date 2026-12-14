@@ -23,6 +23,8 @@ const defaults = {
 
 const pick = (value, fallback, min, max) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback);
 const raw = vimp.getConfig() || {};
+// Balance numbers can be changed live in tunables.json (economy.<key>); config.json is the fallback.
+const tuned = (key, fallback, min, max) => pick(vimp.tunables.get('economy.' + key), fallback, min, max);
 const config = {
     currency: typeof raw.currency === 'string' ? raw.currency.slice(0, 4) : defaults.currency,
     startMoney: Math.floor(pick(raw.startMoney, defaults.startMoney, 0, 1e9)),
@@ -32,16 +34,23 @@ const config = {
     topCount: Math.floor(pick(raw.topCount, defaults.topCount, 1, 10)),
     boardRows: Math.floor(pick(raw.boardRows, defaults.boardRows, 1, 10)),
     boardRefreshMs: pick(raw.boardRefreshMs, defaults.boardRefreshMs, 250, 60000),
-    maxRecords: Math.floor(pick(raw.maxRecords, defaults.maxRecords, 10, 10000))
+    maxRecords: Math.floor(pick(raw.maxRecords, defaults.maxRecords, 10, 10000)),
+    payMin: Math.floor(pick(raw.payMin, 1, 1, MAX_MONEY)),
+    payMax: Math.floor(pick(raw.payMax, MAX_MONEY, 1, MAX_MONEY))
 };
+
+const startMoney = () => Math.floor(tuned('startMoney', config.startMoney, 0, 1e9));
+const xpBase = () => Math.floor(tuned('xpBase', config.xpBase, 1, 1e6));
+const payMin = () => Math.floor(tuned('payMin', config.payMin, 1, MAX_MONEY));
+const payMax = () => Math.floor(tuned('payMax', config.payMax, 1, MAX_MONEY));
 
 // ---- pure helpers -------------------------------------------------------------------------------------------------
 
 // Total xp needed to reach a level: xpBase * (level - 1) ^ 2, so level 1 starts at 0 xp.
-const xpFor = (level) => config.xpBase * (level - 1) * (level - 1);
+const xpFor = (level) => xpBase() * (level - 1) * (level - 1);
 
 const levelOf = (xp) => {
-    let level = Math.min(config.maxLevel, 1 + Math.floor(Math.sqrt(xp / config.xpBase)));
+    let level = Math.min(config.maxLevel, 1 + Math.floor(Math.sqrt(xp / xpBase())));
     while(level < config.maxLevel && xpFor(level + 1) <= xp) level++;
     while(level > 1 && xpFor(level) > xp) level--;
     return level;
@@ -125,7 +134,7 @@ const ensure = (name) => {
     let record = records.get(name);
     if(record !== undefined) return record;
     if(records.size >= config.maxRecords && !evict()) return undefined;
-    record = { money: config.startMoney, xp: 0 };
+    record = { money: startMoney(), xp: 0 };
     records.set(name, record);
     markDirty(name);
     return record;
@@ -307,6 +316,8 @@ vimp.registerCommand('pay', (player, args) => {
     const to = records.get(target.name);
     if(from === undefined || to === undefined) return player.message('Payment is not available right now.');
     if(!isAmount(amount)) return player.message(usage);
+    if(amount < payMin()) return player.message('The smallest payment is ' + format(payMin()) + '.');
+    if(amount > payMax()) return player.message('The largest payment is ' + format(payMax()) + '.');
     if(from.money < amount) return player.message('You only have ' + format(from.money) + '.');
     if(to.money + amount > MAX_MONEY) return player.message(target.name + ' cannot hold that much.');
     from.money -= amount;
@@ -335,3 +346,9 @@ vimp.registerCommand('board', (player) => {
     drawBoard(player);
     boardTimer ??= setInterval(refreshBoards, config.boardRefreshMs);
 }, { help: 'toggle the overlay with money, level and faction' });
+
+// A tuned xpBase moves every level boundary: redraw the HUDs.
+vimp.on('tunablesChanged', (keys) => {
+    if(!keys.some((key) => key.startsWith('economy.'))) return;
+    for(const player of vimp.players()) if(online.has(player.name)) drawHud(player);
+});
