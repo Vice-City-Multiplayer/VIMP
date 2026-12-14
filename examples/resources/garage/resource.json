@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Persistent personal vehicles: /garage spawn, park, plate, repair and recover",
+    "author": "VIMP",
+    "server": ["main.js"]
+}

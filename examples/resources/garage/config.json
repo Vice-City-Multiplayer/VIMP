@@ -1,0 +1,22 @@
+{
+    "currency": "$",
+    "streetSlots": 1,
+    "maxVehicles": 18,
+    "saveIntervalMs": 30000,
+    "plateFee": 500,
+    "repairFee": 300,
+    "recoverFee": 1000,
+    "parkRadius": 40,
+    "wreckBelow": 10,
+    "settleMs": 3000,
+    "claimMs": 120000,
+    "timeoutMs": 3000,
+    "spawnAhead": 4,
+    "staff": [],
+    "models": {
+        "9229e4eb": "Faggio scooter",
+        "2ef89e46": "Sanchez dirt bike",
+        "39da2754": "Sultan sedan",
+        "b779a091": "Adder supercar"
+    }
+}
