@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import GameServer from './modules/relay/services/GameServer';
 import { bootScripting } from './modules/scripting';
+import { dirname, join, resolve } from 'node:path';
 import Scripting from './modules/scripting/services/Scripting';
 import { defaultSettings, settingsFromFile } from './shared/settings';
 
@@ -23,4 +24,4 @@ process.on('SIGTERM', () => void stop());
 
 await server.start();
 
-scripting = await bootScripting(server.relayHost, settings.resources, log);
+scripting = await bootScripting(server.relayHost, settings.resources, log, { tunablesFile: join(dirname(resolve(SETTINGS_FILE)), 'tunables.json') });

@@ -7,6 +7,7 @@ type Line = string & tags.MaxLength<400>;
 type CommandName = string & tags.Pattern<'^[a-z0-9_-]{1,32}$'>;
 type EventName = string & tags.MinLength<1> & tags.MaxLength<64>;
 type StoreKey = string & tags.MinLength<1> & tags.MaxLength<128>;
+type TunableKey = string & tags.MaxLength<128> & tags.Pattern<'^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$'>;
 
 export type ScriptOp =
     | { op: 'log'; level: 'log' | 'warn' | 'error'; text: string & tags.MaxLength<4000> }
@@ -20,6 +21,7 @@ export type ScriptOp =
     | { op: 'command'; name: CommandName; help: string & tags.MaxLength<120> }
     | { op: 'emit'; name: EventName; args: unknown[] & tags.MaxItems<16> }
     | { op: 'store'; key: StoreKey; value: string | null }
+    | { op: 'tunable'; key: TunableKey; value: string & tags.MaxLength<16384> }
     | { op: 'ecreate'; id: Counter; ty: EntityType; m: ModelKey; p: Vector; h: number & tags.Minimum<-3600> & tags.Maximum<3600>; fixed?: boolean }
     | { op: 'edestroy'; id: Counter }
     | { op: 'emove'; id: Counter; p: Vector; h?: number & tags.Minimum<-3600> & tags.Maximum<3600> };

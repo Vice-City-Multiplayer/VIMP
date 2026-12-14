@@ -8,6 +8,7 @@ import { Worker } from 'node:worker_threads';
 export interface RuntimeInit{
     configs: Record<string, unknown>;
     storage: Record<string, unknown>;
+    tunables: () => Record<string, unknown>;
     players: () => unknown[];
     entityBase: number;
     entities: () => unknown[];
@@ -84,7 +85,7 @@ export default class ResourceRuntime{
                 name: this.name,
                 files,
                 contextSource: CONTEXT_SOURCE,
-                init: { name: this.name, configs: this.#init.configs, storage: this.#init.storage, entityBase: this.#init.entityBase },
+                init: { name: this.name, configs: this.#init.configs, storage: this.#init.storage, tunables: this.#init.tunables(), entityBase: this.#init.entityBase },
                 callTimeout: this.#options.callTimeoutMs,
                 loadTimeout: this.#options.loadTimeoutMs
             }
@@ -107,6 +108,11 @@ export default class ResourceRuntime{
 
     call(ev: string, args: unknown[], cancellable: boolean): Promise<boolean>{
         return this.#send({ k: 'ev', ev, args, cancellable, players: this.#init.players(), entities: this.#init.entities() }, cancellable);
+    }
+
+    // new tunable values; `keys` are the ones that changed (empty: only a resync, no event)
+    tunables(values: Record<string, unknown>, keys: string[]): Promise<boolean>{
+        return this.#send({ k: 'tunables', values, keys }, false);
     }
 
     async stop(){

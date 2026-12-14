@@ -20,6 +20,8 @@ export interface ResourceStatus{
 
 export interface ScriptingOptions{
     dataDir: string;
+    // the tunables.json file; an empty string turns tunables off
+    tunablesFile: string;
     tickRate: number;
     callTimeoutMs: number;
     loadTimeoutMs: number;
