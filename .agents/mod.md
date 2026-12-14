@@ -13,7 +13,11 @@ src/nat.rs      typed wrappers over the natives the plugin uses (ids from ViceHo
 src/game.rs     the tick: files, local state, network, ghosts, name tags
 src/net.rs      non-blocking UDP: hello until welcomed, pings, loss after 10 s
 src/proto.rs    the wire messages (same as packages/shared/contracts/src/wire/messages.ts)
-src/interp.rs   snapshots drawn 140 ms in the past, blended, snapped past 25 m
+src/interp.rs   snapshot buffer: adaptive delay, interpolation, extrapolation, snap past the teleport limit
+src/timeline.rs server-time playback line, jitter estimate, ping clock sync
+src/predict.rs  pure extrapolation and error-blending maths
+src/entbuf.rs   pure entity buffer, ownership edges, state gate and send budget
+src/entities.rs networked entities: ghosts, control handoff, states out
 src/motion.rs   pure movement and seat logic: action from the ped's flags, move blend ratios, ghost steps, owners
 src/cfg.rs      connect.json in, status.json and VIMP.log out
 ```

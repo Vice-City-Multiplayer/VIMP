@@ -46,6 +46,8 @@ A state:
 | `world` | `clock?` (seconds since midnight), `rate` (game seconds per real second, `0` holds the time), `weather?` (a weather type name): right after `welcome` and every 5 s, only when server.json has a `world` |
 | `sys` | `text`: a system line, shown in the chat in the system color; older mods ignore it |
 
+Time sync, lag compensation (`hit.ts`, `ping.rtt`, `pong.ts`, `snap.ts`) and networked entities (`ent`, `entcreate`, `entdel`, `ctrl`, `entst`, `entdrv`) are in [netcode.md](netcode.md).
+
 ## Rules
 
 - A player silent for 10 s is dropped. Each player may send 60 messages a second.
