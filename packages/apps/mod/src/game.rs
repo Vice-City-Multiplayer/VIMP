@@ -15,6 +15,7 @@ use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
 use crate::world::{self, World};
+mod appearance;
 mod sync;
 
 use std::collections::HashMap;
@@ -132,12 +133,14 @@ pub struct App {
     story: Story,
     perf: Perf,
     sync: sync::Local,
+    look: appearance::Appearance,
     pub panics: u32,
 }
 
 impl App {
     pub fn new(dir: std::path::PathBuf) -> Self {
         let now = Instant::now();
+        let look = appearance::Appearance::load(&dir);
         let app = App {
             files: Files::new(dir),
             connect: Connect::default(),
@@ -165,6 +168,7 @@ impl App {
             story: Story::default(),
             perf: Perf::new(now),
             sync: sync::Local::default(),
+            look,
             panics: 0,
         };
         app.log(&format!("VIMP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -233,12 +237,18 @@ impl App {
         self.perf.mark("world", Instant::now());
         input::set_menu_open(ui::menu_open());
         let keys = input::take();
+        let mut looks = Vec::new();
         for nav in keys.nav.iter().copied() {
             let conn = self.conn.as_ref();
             ui::dispatch(nav, |event| match event {
+                ui::Event::Pick { id, item } if id == ui::LOOK_MENU => looks.push(*item),
+                ui::Event::Close { id } if id == ui::LOOK_MENU => {}
                 ui::Event::Pick { id, item } => conn.iter().for_each(|c| c.send_ui_event(id, Some(*item as u32), false)),
                 ui::Event::Close { id } => conn.iter().for_each(|c| c.send_ui_event(id, None, true)),
             });
+        }
+        for item in looks {
+            self.look_menu_pick(item);
         }
         for said in &keys.sent {
             self.say(said);
@@ -253,6 +263,8 @@ impl App {
             self.perf.mark("hud", Instant::now());
             self.update_spawn(me, now);
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
+            self.look_tick(me, now);
+            self.dress_ghosts(now);
             self.perf.mark("ghosts", Instant::now());
             self.update_roster_blips(now, local.as_ref().map(|s| V3::from_arr(s.p)));
             self.perf.mark("blips", Instant::now());
@@ -415,6 +427,7 @@ impl App {
                 self.system(line);
             }
             Command::UiTest => ui::demo(),
+            Command::Look(arg) => self.run_look_command(&arg),
             Command::Teleport(query) => self.teleport_to(&query),
             Command::Help => {
                 for line in spawn::HELP {
@@ -555,6 +568,7 @@ impl App {
 
     fn disconnect(&mut self) {
         ui::clear();
+        self.look_disconnected();
         self.welcomed = false;
         self.world.clear();
         self.story.release(nat::set_mission_flag);
@@ -589,6 +603,7 @@ impl App {
                     self.want_spawn = true;
                 }
                 self.welcomed = true;
+                self.look_welcomed();
                 self.system(format!("* Connected to {server}. Press T to chat, hold Shift for players"));
                 if !motd.is_empty() {
                     self.system(motd);
@@ -614,6 +629,7 @@ impl App {
                 }
                 self.roster.remove(id);
                 self.forget_hits(id);
+                self.look_forget(id);
             }
             In::Roster { g, ms, n, pl, .. } => self.roster.apply(g, ms, n, &pl, t),
             In::Snap { pl } => {
@@ -622,9 +638,11 @@ impl App {
                     if Some(p.id) == my_id {
                         continue;
                     }
+                    let (pid, lv) = (p.id, p.st.lv);
                     let g = self.ghosts.entry(p.id).or_insert_with(|| Ghost::new(p.n.clone()));
                     g.name = p.n;
                     g.buf.push(t, p.st);
+                    self.look_seen(pid, lv, now);
                 }
             }
             In::World { clock, rate, weather } => {
@@ -635,6 +653,7 @@ impl App {
             }
             In::Dmg { by, w, dmg, .. } => self.on_damage(by, w, dmg, now),
             In::Kill { id, by, w } => self.on_kill(id, by, w),
+            In::Look { id, lv, look } => self.look_received(id, lv, look),
             In::Act { rest } => self.on_act(&rest, now),
             In::Pong { .. } | In::Other => {}
         }

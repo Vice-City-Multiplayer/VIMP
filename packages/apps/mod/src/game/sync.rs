@@ -144,6 +144,7 @@ impl App {
             Act::Vehicle { m, p, h } => self.give_vehicle(me, m, p, h),
             Act::Revive { p, h } => self.revive(me, p, h, now),
             Act::Kill => gnat::set_health(me, 0),
+            Act::Look(look) => self.look_forced(look),
         }
     }
 

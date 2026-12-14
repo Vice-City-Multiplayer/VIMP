@@ -1,3 +1,4 @@
+use crate::look::Look;
 use serde::{Deserialize, Serialize};
 
 pub const PROTOCOL_VERSION: u32 = 1;
@@ -53,6 +54,8 @@ pub struct PlayerState {
     pub aim: Option<[f32; 3]>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub fire: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lv: Option<u32>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -94,6 +97,12 @@ pub enum Out<'a> {
         dmg: f32,
         #[serde(skip_serializing_if = "is_false")]
         head: bool,
+    },
+    Look {
+        look: &'a Look,
+    },
+    Lookreq {
+        id: u32,
     },
     Dead {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -202,6 +211,12 @@ pub enum In {
         o: u32,
         #[serde(default, deserialize_with = "roster_entries")]
         pl: Vec<RosterEntry>,
+    },
+    Look {
+        id: u32,
+        #[serde(default)]
+        lv: u32,
+        look: Look,
     },
     Act {
         #[serde(flatten)]
@@ -380,6 +395,17 @@ mod tests {
             Some(In::Act { rest }) => assert_eq!(rest.get("a").and_then(|v| v.as_str()), Some("weapon")),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn look_messages() {
+        let look = Look { m: "ab".into(), c: vec![1, 2], p: vec![] };
+        assert_eq!(std::str::from_utf8(&encode(&Out::Look { look: &look })).unwrap(), r#"{"t":"look","look":{"m":"ab","c":[1,2],"p":[]}}"#);
+        assert_eq!(std::str::from_utf8(&encode(&Out::Lookreq { id: 4 })).unwrap(), r#"{"t":"lookreq","id":4}"#);
+        assert_eq!(decode(br#"{"t":"look","id":4,"lv":2,"look":{"m":"ab","c":[1,2],"p":[0,1]}}"#), Some(In::Look { id: 4, lv: 2, look: Look { m: "ab".into(), c: vec![1, 2], p: vec![0, 1] } }));
+        let st: PlayerState = serde_json::from_slice(br#"{"p":[0,0,0],"h":0,"m":"a","lv":3}"#).unwrap();
+        assert_eq!(st.lv, Some(3));
+        assert!(!String::from_utf8(encode(&Out::St { s: 1, st: &PlayerState::default() })).unwrap().contains("lv"));
     }
 
     #[test]

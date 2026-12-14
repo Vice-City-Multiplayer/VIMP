@@ -112,6 +112,18 @@ impl Conn {
         true
     }
 
+    pub fn send_look(&self, look: &crate::look::Look) {
+        if self.state == State::Connected {
+            self.send(&Out::Look { look });
+        }
+    }
+
+    pub fn send_lookreq(&self, id: u32) {
+        if self.state == State::Connected {
+            self.send(&Out::Lookreq { id });
+        }
+    }
+
     pub fn send_ui_event(&self, id: &str, item: Option<u32>, closed: bool) {
         if self.state == State::Connected {
             self.send(&Out::Uie { id, item, closed: closed.then_some(true) });
