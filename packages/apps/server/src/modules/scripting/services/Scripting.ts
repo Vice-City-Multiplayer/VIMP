@@ -195,6 +195,7 @@ export default class Scripting{
         if(op.op === 'msg') this.#host.systemMessage(op.id, op.text);
         else if(op.op === 'kick') this.#host.kick(op.id, op.reason);
         else if(op.op === 'act') this.#host.sendAction(op.id, op.action);
+        else if(op.op === 'look') this.#host.setLook(op.id, op.look);
         else this.#host.sendUi(op.id, op.message);
     }
 

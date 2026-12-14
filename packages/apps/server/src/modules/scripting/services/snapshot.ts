@@ -8,6 +8,7 @@ export const snapshotOf = (player: HostPlayer) => {
         position: state?.p ?? null,
         heading: state?.h ?? 0,
         model: state?.m ?? null,
+        look: player.look ?? null,
         health: state?.hp ?? 100,
         armour: state?.ar ?? 0,
         weapon: state?.w ?? null,

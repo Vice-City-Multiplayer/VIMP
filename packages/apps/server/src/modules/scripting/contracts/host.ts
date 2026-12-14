@@ -1,9 +1,11 @@
+import { Look } from '@vimp/contracts/wire/look';
 import { ClockTime, PlayerAction, PlayerState, UiMessage, WeatherName } from '@vimp/contracts/wire/messages';
 
 export interface HostPlayer{
     id: number;
     name: string;
     state: PlayerState | null;
+    look?: Look | null;
 }
 
 export interface WorldChange{
@@ -28,6 +30,7 @@ export interface RelayHost{
     player(id: number): HostPlayer | undefined;
     sendAction(id: number, action: PlayerAction): void;
     sendUi(id: number, message: UiMessage): void;
+    setLook(id: number, look: Look): void;
     broadcastChat(text: string): void;
     systemMessage(id: number, text: string): void;
     kick(id: number, reason: string): void;

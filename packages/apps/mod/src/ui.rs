@@ -9,6 +9,7 @@ pub const MAX_ELEMENTS: usize = 64;
 pub const MAX_TOASTS_SHOWN: usize = 6;
 
 const LOCAL: &str = "~";
+pub const LOOK_MENU: &str = "~look.menu";
 const DEMO_MENU: &str = "~demo.menu";
 const DEMO_BAR: &str = "~demo.bar";
 
@@ -177,11 +178,20 @@ pub fn demo() {
     });
 }
 
+pub fn open_menu(id: &str, title: &str, items: Vec<String>) {
+    if items.is_empty() {
+        return;
+    }
+    with(|s, now| {
+        s.set(id, Element::Menu { title: element::clean(title, element::MAX_TEXT), items, sel: 0 }, now);
+    });
+}
+
 pub fn dispatch(nav: Nav, mut send: impl FnMut(&Event)) {
     let event = store().lock().ok().and_then(|mut s| s.navigate(nav));
     let Some(event) = event else { return };
     let (Event::Pick { id, .. } | Event::Close { id }) = &event;
-    if !id.starts_with(LOCAL) {
+    if !id.starts_with(LOCAL) || id == LOOK_MENU {
         send(&event);
         return;
     }

@@ -1,5 +1,6 @@
 import { VimpVersion } from './version';
 import { AimPitch, Boarding, CoverSide, PoseAction } from './pose';
+import { LookAction, LookMessage, LookReply, LookRequest } from './look';
 import { tags } from 'typia';
 
 export const PROTOCOL_VERSION = 1;
@@ -56,6 +57,7 @@ export interface PlayerState{
     cv?: CoverSide;
     ab?: AimPitch;
     bd?: Boarding;
+    lv?: Counter;
 }
 
 export interface HelloMessage{
@@ -111,7 +113,7 @@ export interface UiEventRequest{
     closed?: boolean;
 }
 
-export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest | HitRequest | DeathReport | UiEventRequest;
+export type ClientMessage = HelloMessage | StateMessage | PingMessage | ByeMessage | InfoRequest | ChatRequest | HitRequest | DeathReport | UiEventRequest | LookMessage | LookRequest;
 
 export interface SnapPlayer extends PlayerState{
     id: number;
@@ -222,7 +224,8 @@ export type PlayerAction =
     | { a: 'freeze'; on: boolean }
     | { a: 'vehicle'; m: ModelKey; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
     | { a: 'revive'; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
-    | { a: 'kill' };
+    | { a: 'kill' }
+    | LookAction;
 
 export type ActionMessage = { t: 'act' } & PlayerAction;
 
@@ -240,4 +243,4 @@ export type UiMessage =
     | { t: 'ui'; op: 'del'; id: UiId }
     | { t: 'ui'; op: 'clear' };
 
-export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | RosterMessage | DamageMessage | KillMessage | ActionMessage | UiMessage;
+export type ServerMessage = WelcomeMessage | DenyMessage | SnapMessage | JoinMessage | LeftMessage | PongMessage | InfoMessage | ChatMessage | WorldMessage | SystemMessage | RosterMessage | DamageMessage | KillMessage | ActionMessage | UiMessage | LookReply;

@@ -9,5 +9,6 @@ export const hostOf = (player: Player): HostPlayer => ({
     state: player.state,
     kills: player.kills,
     deaths: player.deaths,
-    joinedAt: player.joinedAt
+    joinedAt: player.joinedAt,
+    look: player.look ?? null
 });

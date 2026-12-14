@@ -1,3 +1,4 @@
+use crate::look::Look;
 use crate::proto;
 use serde_json::{Map, Value};
 
@@ -17,6 +18,7 @@ pub enum Act {
     Vehicle { m: u64, p: Option<[f32; 3]>, h: Option<f32> },
     Revive { p: Option<[f32; 3]>, h: Option<f32> },
     Kill,
+    Look(Look),
 }
 
 type Fields = Map<String, Value>;
@@ -70,6 +72,7 @@ pub fn parse(f: &Fields) -> Option<Act> {
         "vehicle" => Some(Act::Vehicle { m: hash(f, "m")?, p: opt_point(f).ok()?, h: heading(f) }),
         "revive" => Some(Act::Revive { p: opt_point(f).ok()?, h: heading(f) }),
         "kill" => Some(Act::Kill),
+        "look" => serde_json::from_value::<Look>(f.get("look")?.clone()).ok()?.sanitized().map(Act::Look),
         _ => None,
     }
 }
@@ -95,6 +98,9 @@ mod tests {
         assert_eq!(run(json!({"a":"vehicle","m":"1a","p":[0,0,1],"h":-45})), Some(Act::Vehicle { m: 0x1a, p: Some([0.0, 0.0, 1.0]), h: Some(-45.0) }));
         assert_eq!(run(json!({"a":"revive"})), Some(Act::Revive { p: None, h: None }));
         assert_eq!(run(json!({"a":"kill"})), Some(Act::Kill));
+        assert_eq!(run(json!({"a":"look","look":{"m":"AB","c":[1,2,3],"p":[0,1]}})), Some(Act::Look(Look { m: "ab".into(), c: vec![1, 2], p: vec![0, 1] })));
+        assert_eq!(run(json!({"a":"look","look":{"m":"zz"}})), None);
+        assert_eq!(run(json!({"a":"look"})), None);
     }
 
     #[test]

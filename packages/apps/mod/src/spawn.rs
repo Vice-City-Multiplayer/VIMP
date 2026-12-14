@@ -8,13 +8,15 @@ pub enum Command {
     Teleport(String),
     Scripts,
     UiTest,
+    Look(String),
 }
 
-pub const HELP: [&str; 4] = [
+pub const HELP: [&str; 5] = [
     "* /tp <name> teleports you to a player, or into their vehicle as a passenger",
     "* /pos shows your position for server.json, /spawn takes you to the spawn point",
     "* /vote-kick <name or id> votes to kick a player",
     "* /ui-test shows a demo menu, bar and toast",
+    "* /look opens the outfit menu; /look next, /look prev, /look <name or number> and /look reset also work",
 ];
 
 pub fn command_of(text: &str) -> Option<Command> {
@@ -27,6 +29,7 @@ pub fn command_of(text: &str) -> Option<Command> {
         "help" => Some(Command::Help),
         "scripts" => Some(Command::Scripts),
         "ui-test" => Some(Command::UiTest),
+        "look" => Some(Command::Look(words.collect::<Vec<_>>().join(" "))),
         "tp" => Some(Command::Teleport(words.collect::<Vec<_>>().join(" "))),
         _ => None,
     }
@@ -59,6 +62,8 @@ mod tests {
         assert_eq!(command_of("/tp  Ana Bo "), Some(Command::Teleport("Ana Bo".into())));
         assert_eq!(command_of("/TP"), Some(Command::Teleport(String::new())));
         assert_eq!(command_of("hola /pos"), None);
+        assert_eq!(command_of("/look next"), Some(Command::Look("next".into())));
+        assert_eq!(command_of("/LOOK"), Some(Command::Look(String::new())));
     }
 
     #[test]

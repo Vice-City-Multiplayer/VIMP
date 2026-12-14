@@ -132,6 +132,7 @@ players who left stop updating.
 | `heading`, `model` | degrees, model hash string |
 | `health`, `armour`, `weapon`, `dead` | `weapon` is the equipped weapon hash or `null` |
 | `vehicle` | `{ model, position, seat }` or `null` |
+| `look` | `{ m, c, p }` as the player last reported it, or `null` (see [appearance.md](appearance.md)) |
 
 | Method | Does |
 |---|---|
@@ -145,6 +146,9 @@ players who left stop updating.
 | `spawnVehicle(model, position?, heading?)` | |
 | `revive(position?, heading?)` | |
 | `kill()` | |
+| `setLook({ m, c, p })` | forces the player's look: model hash, component pairs, prop pairs (see [appearance.md](appearance.md)) |
+| `getLook()` | a copy of `player.look` or `null` |
+| `setModel(hash)` | forces a ped model and clears components and props |
 | `kick(reason)` | |
 | `ui.set(id, element)`, `ui.remove(id)`, `ui.clear()` | on-screen elements, see [scripting-ui.md](scripting-ui.md) |
 | `ui.menu(id, title, items, selected?)` | a selectable menu; choices arrive as `playerUiEvent` |

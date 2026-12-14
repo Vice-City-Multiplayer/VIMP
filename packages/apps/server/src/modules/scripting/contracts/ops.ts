@@ -1,4 +1,5 @@
 import { ClockSpeed, ClockTime, Counter, PlayerAction, UiMessage, WeatherName } from '@vimp/contracts/wire/messages';
+import { Look } from '@vimp/contracts/wire/look';
 import { tags } from 'typia';
 
 type Line = string & tags.MaxLength<400>;
@@ -13,6 +14,7 @@ export type ScriptOp =
     | { op: 'kick'; id: Counter; reason: string & tags.MaxLength<200> }
     | { op: 'act'; id: Counter; action: PlayerAction }
     | { op: 'ui'; id: Counter; message: UiMessage }
+    | { op: 'look'; id: Counter; look: Look }
     | { op: 'world'; change: { time?: ClockTime; speed?: ClockSpeed; weather?: WeatherName } }
     | { op: 'command'; name: CommandName; help: string & tags.MaxLength<120> }
     | { op: 'emit'; name: EventName; args: unknown[] & tags.MaxItems<16> }
