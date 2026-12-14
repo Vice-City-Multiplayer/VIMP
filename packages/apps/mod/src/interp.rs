@@ -129,9 +129,19 @@ mod tests {
     }
 
     #[test]
+    fn carries_vehicle_extras() {
+        let mut b = Buffer::default();
+        let x = crate::vehx::VehExtras { l: Some(3), sa: Some(0.5), ..Default::default() };
+        let veh = |x0: f32, x: Option<crate::vehx::VehExtras>| Some(VehState { m: "v".into(), p: [x0, 0.0, 0.0], r: [0.0; 3], o: None, s: None, x });
+        b.push(0.0, PlayerState { veh: veh(0.0, None), ..st(0.0, 0.0) });
+        b.push(100.0, PlayerState { veh: veh(10.0, Some(x.clone())), ..st(10.0, 0.0) });
+        assert_eq!(b.sample(50.0 + DELAY_MS).unwrap().st.veh.unwrap().x, Some(x));
+    }
+
+    #[test]
     fn carries_movement_and_seat() {
         let mut b = Buffer::default();
-        let veh = |x: f32| Some(VehState { m: "v".into(), p: [x, 0.0, 0.0], r: [0.0; 3], o: Some(3), s: Some(1) });
+        let veh = |x: f32| Some(VehState { m: "v".into(), p: [x, 0.0, 0.0], r: [0.0; 3], o: Some(3), s: Some(1), x: None });
         b.push(0.0, PlayerState { veh: veh(0.0), a: Some(Action::Walk), sp: Some(1.0), ..st(0.0, 0.0) });
         b.push(100.0, PlayerState { veh: veh(10.0), a: Some(Action::Run), sp: Some(3.0), ..st(10.0, 0.0) });
         let s = b.sample(50.0 + DELAY_MS).unwrap();

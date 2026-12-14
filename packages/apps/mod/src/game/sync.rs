@@ -146,6 +146,7 @@ impl App {
             Act::Revive { p, h } => self.revive(me, p, h, now),
             Act::Kill => gnat::set_health(me, 0),
             Act::Look(look) => self.look_forced(look),
+            Act::VehicleSet(set) => self.vehicle_set(me, &set),
         }
     }
 

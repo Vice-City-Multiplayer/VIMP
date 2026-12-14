@@ -82,7 +82,7 @@ export default class Scripting{
         const runtime = new ResourceRuntime(result.definition, this.#options, {
             configs: this.#configs(),
             storage: storage.data,
-            players: () => this.#host.players().map(snapshotOf),
+            players: () => this.#host.players().map((player, _index, all) => snapshotOf(player, all)),
             onOp: (source, op) => this.#op(source, op)
         }, this.#log);
         this.#runtimes.set(name, runtime);
@@ -157,7 +157,7 @@ export default class Scripting{
     }
 
     async #deliver(event: HostEvent): Promise<boolean>{
-        const delivery = deliveryOf(event);
+        const delivery = deliveryOf(event, this.#host.players());
         const results = await Promise.all([...this.#runtimes.values()].map((runtime) => runtime.call(delivery.ev, delivery.args, delivery.cancellable)));
         return delivery.cancellable && results.some(Boolean);
     }

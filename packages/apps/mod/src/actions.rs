@@ -19,6 +19,7 @@ pub enum Act {
     Revive { p: Option<[f32; 3]>, h: Option<f32> },
     Kill,
     Look(Look),
+    VehicleSet(crate::vehact::VehSet),
 }
 
 type Fields = Map<String, Value>;
@@ -73,6 +74,7 @@ pub fn parse(f: &Fields) -> Option<Act> {
         "revive" => Some(Act::Revive { p: opt_point(f).ok()?, h: heading(f) }),
         "kill" => Some(Act::Kill),
         "look" => serde_json::from_value::<Look>(f.get("look")?.clone()).ok()?.sanitized().map(Act::Look),
+        "vehicleset" => crate::vehact::parse(f).map(Act::VehicleSet),
         _ => None,
     }
 }
@@ -126,6 +128,15 @@ mod tests {
             Some(Act::Notify(t)) => assert_eq!(t.chars().count(), TEXT_LIMIT),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn decodes_vehicleset() {
+        match run(json!({"a":"vehicleset","c":[1,2],"fix":true})) {
+            Some(Act::VehicleSet(set)) => assert!(set.fix && set.x.c == Some([1, 2])),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(run(json!({"a":"vehicleset"})), None);
     }
 
     #[test]

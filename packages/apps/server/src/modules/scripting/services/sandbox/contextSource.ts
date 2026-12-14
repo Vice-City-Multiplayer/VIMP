@@ -129,6 +129,26 @@ class Player{
         this.#act({ a: 'vehicle', m: hex(model), p: position, h: heading });
     }
 
+    vehicleSet(options){
+        const o = options || {};
+        const action = { a: 'vehicleset' };
+        const pair = (value) => (Array.isArray(value) ? [value[0], value[1]] : [value, value]);
+        if(o.colour !== undefined) action.c = pair(o.colour);
+        if(o.rgb !== undefined) action.k = pair(o.rgb).map((value) => String(value).replace(/^#/, ''));
+        if(o.plate !== undefined) action.pl = String(o.plate).slice(0, 8);
+        if(o.bodyHealth !== undefined) action.bh = o.bodyHealth;
+        if(o.engineHealth !== undefined) action.eh = o.engineHealth;
+        if(o.engineOn !== undefined) action.e = Boolean(o.engineOn);
+        if(o.lights !== undefined) action.l = o.lights;
+        if(o.doors !== undefined) action.d = o.doors;
+        if(o.brokenDoors !== undefined) action.db = o.brokenDoors;
+        if(o.brokenWindows !== undefined) action.wn = o.brokenWindows;
+        if(o.burstTyres !== undefined) action.ty = o.burstTyres;
+        if(o.livery !== undefined) action.lv = o.livery;
+        if(o.fix !== undefined) action.fix = Boolean(o.fix);
+        this.#act(action);
+    }
+
     revive(position, heading){
         this.#act({ a: 'revive', p: position, h: heading });
     }

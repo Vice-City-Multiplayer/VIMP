@@ -15,10 +15,12 @@ use crate::pose::GhostPose;
 use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
+use crate::vehseat;
 use crate::world::{self, World};
 mod pose_sync;
 mod appearance;
 mod sync;
+mod vehsync;
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -85,11 +87,12 @@ struct Ghost {
     probe_at: Option<Instant>,
     fx: sync::GhostFx,
     pose: GhostPose,
+    vx: vehsync::GhostVeh,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default(), pose: GhostPose::default() }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default(), pose: GhostPose::default(), vx: vehsync::GhostVeh::default() }
     }
 
     fn remove(&mut self) {
@@ -139,6 +142,7 @@ pub struct App {
     sync: sync::Local,
     pose: pose_sync::Local,
     look: appearance::Appearance,
+    vx: vehsync::LocalVeh,
     pub panics: u32,
 }
 
@@ -175,6 +179,7 @@ impl App {
             sync: sync::Local::default(),
             pose: pose_sync::Local::default(),
             look,
+            vx: vehsync::LocalVeh::default(),
             panics: 0,
         };
         app.log(&format!("VIMP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -511,6 +516,7 @@ impl App {
         let mut sp = None;
         if nat::on_foot(me) {
             let speed = wire_speed(nat::speed(me));
+            self.vx.leave();
             action = Some(motion::choose_action(nat::move_flags(me), speed));
             sp = Some(speed);
         } else {
@@ -521,8 +527,9 @@ impl App {
                 let vm = nat::model(v);
                 let seat = motion::find_seat(nat::max_passengers(v), |s| nat::ped_in_seat(v, s) == me);
                 let owner = seat.filter(|s| *s != DRIVER).and_then(|_| motion::owner_of(v, vp, vm, &self.ghost_vehicles()));
+                let x = self.vehicle_extras(v, seat, Instant::now());
                 let (o, s) = motion::seat_report(seat, owner);
-                veh = Some(VehState { m: proto::model_hex(vm), p: vp.arr(), r: nat::rotation(v).arr(), o, s });
+                veh = Some(VehState { m: proto::model_hex(vm), p: vp.arr(), r: nat::rotation(v).arr(), o, s, x });
             }
         }
         let mut st = PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: action, sp, ..Default::default() };
@@ -649,6 +656,9 @@ impl App {
                     let (pid, lv) = (p.id, p.st.lv);
                     let g = self.ghosts.entry(p.id).or_insert_with(|| Ghost::new(p.n.clone()));
                     g.name = p.n;
+                    if let Some(v) = p.st.veh.as_ref() {
+                        g.vx.learn(&v.m, v.x.as_ref());
+                    }
                     g.buf.push(t, p.st);
                     self.look_seen(pid, lv, now);
                 }
@@ -866,12 +876,16 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
             }
             g.motion = None;
             if let Some(host) = hosts.get(&owner).copied().filter(|h| nat::exists(*h)) {
-                if g.shared != Some((host, seat)) && nat::seat_free(host, seat) {
-                    g.leave_shared();
-                    nat::put_in_vehicle(g.ped, host, seat);
-                    g.shared = Some((host, seat));
-                }
-                if g.shared == Some((host, seat)) {
+                let ped = g.ped;
+                let usable = |s: i32| nat::seat_free(host, s) || nat::ped_in_seat(host, s) == ped;
+                if let Some(actual) = vehseat::choose(seat, nat::max_passengers(host), usable) {
+                    if g.shared != Some((host, actual)) {
+                        if g.shared.is_some_and(|(h, _)| h != host) {
+                            g.leave_shared();
+                        }
+                        nat::put_in_vehicle(g.ped, host, actual);
+                        g.shared = Some((host, actual));
+                    }
                     return;
                 }
             }
@@ -912,6 +926,7 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
                 nat::set_coords(g.veh, vp);
                 nat::set_rotation(g.veh, V3::from_arr(v.r));
                 nat::set_velocity(g.veh, vel);
+                g.vx.drive(g.veh);
                 return;
             }
         }

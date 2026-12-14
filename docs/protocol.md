@@ -31,6 +31,7 @@ A state:
 - `veh.o`: the id of the player whose ghost vehicle the player sits in as a passenger. Other clients put this player
   into that player's vehicle at seat `s` instead of spawning a car; when `o` is the receiver's own id, into the
   receiver's vehicle.
+- `veh.x`: the vehicle extras (colour, lights, doors, damage, steering, ...), see [vehicles.md](vehicles.md).
 
 ## Server → client
 
@@ -155,7 +156,7 @@ Poses (`crouch`, `aim`, `cover`, `enter`, `exit`, ... plus `cv`, `ab`, `bd`) are
 | --- | --- |
 | `dmg` `{ by, w, dmg, head? }` | To the victim: apply this damage in your game. |
 | `kill` `{ id, by?, w? }` | To everyone: player `id` died. |
-| `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `revive`, `kill`. Server scripts send these. |
+| `act` `{ a, ... }` | Do something to the local player: `notify`, `tp`, `health`, `weapon`, `strip`, `freeze`, `vehicle`, `vehicleset`, `revive`, `kill`. Server scripts send these. |
 | `ui` `{ op: 'set', id, el }`, `{ op: 'del', id }`, `{ op: 'clear' }` | Show, replace or remove a script UI element: `text`, `rect`, `bar`, `menu` or `toast`. Coordinates are fractions of the screen; colours are `RRGGBBAA` hex. |
 
 What the server enforces:
