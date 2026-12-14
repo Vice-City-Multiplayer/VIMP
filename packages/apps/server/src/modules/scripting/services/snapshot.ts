@@ -1,6 +1,7 @@
 import { HostEvent, HostPlayer } from '../contracts/host';
+import { vehicleOf } from './vehicleSnapshot';
 
-export const snapshotOf = (player: HostPlayer) => {
+export const snapshotOf = (player: HostPlayer, everyone: HostPlayer[] = []) => {
     const state = player.state;
     return {
         id: player.id,
@@ -12,11 +13,11 @@ export const snapshotOf = (player: HostPlayer) => {
         armour: state?.ar ?? 0,
         weapon: state?.w ?? null,
         dead: state?.dead ?? false,
-        vehicle: state?.veh ? { model: state.veh.m, position: state.veh.p, seat: state.veh.s ?? -1 } : null
+        vehicle: vehicleOf(player, everyone)
     };
 };
 
-const ref = (player: HostPlayer | null) => (player === null ? null : { __player: snapshotOf(player) });
+const refOf = (everyone: HostPlayer[]) => (player: HostPlayer | null) => (player === null ? null : { __player: snapshotOf(player, everyone) });
 
 export interface Delivery{
     ev: string;
@@ -24,7 +25,8 @@ export interface Delivery{
     cancellable: boolean;
 }
 
-export const deliveryOf = (event: HostEvent): Delivery => {
+export const deliveryOf = (event: HostEvent, everyone: HostPlayer[] = []): Delivery => {
+    const ref = refOf(everyone);
     switch(event.type){
         case 'join': return { ev: 'playerJoin', args: [ref(event.player)], cancellable: false };
         case 'leave': return { ev: 'playerLeave', args: [ref(event.player), event.why], cancellable: false };

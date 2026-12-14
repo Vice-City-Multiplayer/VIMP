@@ -1,5 +1,6 @@
 import { VimpVersion } from './version';
 import { tags } from 'typia';
+import { VehicleExtras, VehicleSetAction } from './vehicle';
 
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_GAME_PORT = 7788;
@@ -32,6 +33,7 @@ export interface VehicleState{
     r: Vector;
     o?: Counter;
     s?: Seat;
+    x?: VehicleExtras;
 }
 
 export interface SpawnPoint{
@@ -217,6 +219,7 @@ export type PlayerAction =
     | { a: 'strip' }
     | { a: 'freeze'; on: boolean }
     | { a: 'vehicle'; m: ModelKey; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
+    | VehicleSetAction
     | { a: 'revive'; p?: Vector; h?: number & tags.Minimum<-360> & tags.Maximum<360> }
     | { a: 'kill' };
 

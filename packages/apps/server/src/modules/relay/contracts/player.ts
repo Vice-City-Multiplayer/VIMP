@@ -1,4 +1,5 @@
 import { PlayerState } from '@vimp/contracts/wire/messages';
+import { VehicleExtras } from '@vimp/contracts/wire/vehicle';
 
 export interface Player{
     id: number;
@@ -9,6 +10,8 @@ export interface Player{
     seenAt: number;
     lastSeq: number;
     state: PlayerState | null;
+    vx?: VehicleExtras;
+    vxModel?: string;
     tokens: number;
     chattedAt: number;
     health: number;

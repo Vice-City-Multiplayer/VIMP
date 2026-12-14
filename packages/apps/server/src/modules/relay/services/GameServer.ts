@@ -19,6 +19,7 @@ import { higherVersion, MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/versio
 import { encode } from '@vimp/udp/codec';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
+import { trackExtras } from './vehicleExtras';
 
 export const RELAY_VERSION = '0.10.1';
 
@@ -226,7 +227,7 @@ export default class GameServer{
             case 'st':
                 if(!isNewer(message.s, player.lastSeq)) return;
                 player.lastSeq = message.s;
-                this.#combat.observe(player, message.st, Date.now());
+                this.#combat.observe(player, trackExtras(player, message.st), Date.now());
                 return;
             case 'ping':
                 return this.#send({ t: 'pong', c: message.c }, host, port);
