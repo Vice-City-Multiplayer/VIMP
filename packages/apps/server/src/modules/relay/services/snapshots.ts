@@ -79,6 +79,11 @@ const packetsOf = (parts: string[]) => {
 
 export default class Snapshots{
     #picks = new Map<number, number[]>();
+    #intercept: ((recipient: Player, ids: number[]) => boolean) | null;
+
+    constructor(intercept: ((recipient: Player, ids: number[]) => boolean) | null = null){
+        this.#intercept = intercept;
+    }
 
     plan(players: Player[], tick: number): Array<[Player, string[]]>{
         const json = new Map<number, string>();
@@ -96,8 +101,10 @@ export default class Snapshots{
             }
             picks.set(recipient.id, ids);
             if((recipient.id + tick) % every !== 0) continue;
+            const chosen = farTick ? ids : ids.slice(0, near);
+            if(this.#intercept?.(recipient, chosen)) continue;
             const parts: string[] = [];
-            for(const id of farTick ? ids : ids.slice(0, near)){
+            for(const id of chosen){
                 const part = json.get(id);
                 if(part) parts.push(part);
             }

@@ -7,8 +7,9 @@ import relayHostOf from './relayHost';
 import { RelayHost } from '../../scripting/contracts/host';
 import { hostOf } from './hostPlayer';
 import Announcer from './Announcer';
+import BinaryLinks from './BinaryLinks';
 import ResourceHost from './ResourceHost';
-import { readClientMessage } from './inbound';
+import { acceptClientMessage, readClientMessage } from './inbound';
 import Roster from './Roster';
 import RosterCast from './RosterCast';
 import Snapshots from './snapshots';
@@ -17,6 +18,7 @@ import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
 import { ChatRequest, HelloMessage, InfoMessage, PlayerAction, PROTOCOL_VERSION, ServerMessage, UiMessage } from '@vimp/contracts/wire/messages';
 import { higherVersion, MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { encode } from '@vimp/udp/codec';
+import { isBinary } from '@vimp/udp/binary/index';
 import dgram from 'node:dgram';
 import { performance } from 'node:perf_hooks';
 
@@ -43,6 +45,8 @@ const commandKey = (name: string) => name.replace(/^\/+/, '').toLowerCase();
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
+const binaryOf = (bin: number | undefined) => (bin === undefined ? {} : { bin });
+
 const isNewer = (seq: number, last: number) => last === 0 || ((seq - last) >>> 0) <= SEQUENCE_HALF;
 
 export default class GameServer{
@@ -56,7 +60,12 @@ export default class GameServer{
     #world: WorldClock;
     #timers: NodeJS.Timeout[] = [];
     #ticks = 0;
-    #snapshots = new Snapshots();
+    #binary = new BinaryLinks({
+        send: (frame, host, port) => this.#socket.send(frame, port, host),
+        byId: (id) => this.#roster.byId(id),
+        accept: acceptClientMessage
+    });
+    #snapshots = new Snapshots((recipient, ids) => this.#binary.snaps(recipient, ids, performance.now()));
     #bus: EventBus;
     #combat: Combat;
     #commands = new Map<string, string>();
@@ -203,7 +212,7 @@ export default class GameServer{
     }
 
     #send(message: ServerMessage, host: string, port: number){
-        this.#socket.send(encode(message), port, host);
+        this.#socket.send(this.#binary.encode(keyOf(host, port), message) ?? encode(message), port, host);
     }
 
     #broadcast(message: ServerMessage, except?: Player){
@@ -213,7 +222,7 @@ export default class GameServer{
     }
 
     #receive(packet: Buffer, host: string, port: number){
-        const message = readClientMessage(packet);
+        const message = isBinary(packet) ? this.#binary.read(keyOf(host, port), packet) : readClientMessage(packet);
         if(message === null) return;
         if(message.t === 'info') return this.#send(this.info(message.n), host, port);
         if(message.t === 'hello') return this.#hello(message, host, port);
@@ -280,6 +289,7 @@ export default class GameServer{
         const known = this.#roster.find(key);
         if(known){
             known.seenAt = Date.now();
+            this.#binary.enable(known, hello.v2 === true);
             return this.#welcome(known);
         }
 
@@ -289,6 +299,7 @@ export default class GameServer{
         const player = this.#roster.admit(key, hello.name.trim(), host, port, Date.now());
         player.tokens = MESSAGES_PER_SECOND;
         player.hitTokens = HITS_PER_SECOND;
+        this.#binary.enable(player, hello.v2 === true);
         this.#welcome(player);
         for(const text of this.#hints()) this.#send({ t: 'sys', text }, host, port);
         if(this.#roster.size <= NOTICES_UP_TO) this.#broadcast({ t: 'join', id: player.id, name: player.name }, player);
@@ -307,7 +318,7 @@ export default class GameServer{
 
     #welcome(player: Player){
         const spawn = this.#settings.spawn;
-        this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd, ...(spawn === null ? {} : { spawn }) }, player.host, player.port);
+        this.#send({ t: 'welcome', id: player.id, server: this.#settings.name, motd: this.#settings.motd, ...(spawn === null ? {} : { spawn }), ...binaryOf(this.#binary.version(player.key)) }, player.host, player.port);
         if(this.#world.active) this.#send(this.#world.messageAt(performance.now()), player.host, player.port);
     }
 
@@ -318,6 +329,7 @@ export default class GameServer{
     #drop(key: string, why: string){
         const player = this.#roster.remove(key);
         if(!player) return;
+        this.#binary.drop(key);
         this.#votes.left(player, this.#roster.players, Date.now());
         if(this.#roster.size < NOTICES_UP_TO) this.#broadcast({ t: 'left', id: player.id, name: player.name });
         this.#bus.emit({ type: 'leave', player: hostOf(player), why });
@@ -336,12 +348,14 @@ export default class GameServer{
         this.#tickedAt = now;
         const players = this.#roster.players;
         this.#ticks = (this.#ticks + 1) >>> 0;
+        this.#binary.beginTick();
         for(const [recipient, packets] of this.#snapshots.plan(players, this.#ticks)){
             for(const packet of packets) this.#socket.send(packet, recipient.port, recipient.host);
         }
         this.#cast.tick(players, now, (datagram, id) => {
             const target = this.#roster.byId(id);
-            if(target) this.#socket.send(datagram, target.port, target.host);
+            if(target) this.#socket.send(this.#binary.roster(target.key, datagram) ?? datagram, target.port, target.host);
         });
+        this.#binary.tick(now);
     }
 }
