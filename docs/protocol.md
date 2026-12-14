@@ -3,11 +3,14 @@
 JSON in UDP datagrams, default port 7788. Every message has a `t` (type). The source of truth is
 `packages/shared/contracts/src/wire/messages.ts`; `packages/apps/mod/src/proto.rs` mirrors it.
 
+A compact binary encoding of the hot messages is negotiated on top of this protocol: see [protocol-v2.md](protocol-v2.md).
+v1 stays the reference for every message and keeps working unchanged.
+
 ## Client → server
 
 | `t` | Fields | When |
 |---|---|---|
-| `hello` | `v` (protocol version), `name`, `pw?` | every second until `welcome` |
+| `hello` | `v` (protocol version), `name`, `pw?`, `v2?` (`true`: the client speaks [binary v2](protocol-v2.md)) | every second until `welcome` |
 | `st` | `s` (sequence), `st` (state) | 15 Hz |
 | `ping` | `c` (client clock, ms) | every 2 s |
 | `bye` | | on disconnect |
@@ -36,7 +39,7 @@ A state:
 
 | `t` | Fields |
 |---|---|
-| `welcome` | `id`, `server` (name), `motd`, `spawn?` (`{ p, h }`: where the player starts and respawns) |
+| `welcome` | `id`, `server` (name), `motd`, `spawn?` (`{ p, h }`: where the player starts and respawns), `bin?` (`2`: the server will speak [binary v2](protocol-v2.md) to this client) |
 | `deny` | `reason`, an English sentence shown to the player |
 | `snap` | `pl`: `{ id, n, ...state }` of the nearest other players, at most six per datagram (see below) |
 | `join` / `left` | `id`, `name` |
