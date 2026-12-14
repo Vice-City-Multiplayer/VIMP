@@ -1,4 +1,4 @@
-# VIMP - The GTA VI Multiplayer for VODKA
+# VIMP - The GTA VI Multiplayer
 
 <p align="center">
   <img src="docs/images/launcher.png" alt="The VIMP launcher in dark mode, listing servers with their mods, players and ping" width="900">
