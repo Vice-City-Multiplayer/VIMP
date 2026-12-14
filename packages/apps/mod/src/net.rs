@@ -1,3 +1,4 @@
+use crate::binary::{self, Link};
 use crate::proto::{self, In, Out, PlayerState, Spawn};
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
@@ -26,10 +27,19 @@ pub struct Conn {
     name: String,
     password: Option<String>,
     seq: u32,
+    link: Option<Link>,
     started: Instant,
     last_hello: Option<Instant>,
     last_ping: Instant,
     last_recv: Instant,
+}
+
+fn binary_frame(msg: &Out) -> Option<Vec<u8>> {
+    binary::hot_message(&serde_json::to_value(msg).ok()?)
+}
+
+fn state_frame(link: &mut Link, seq: u32, st: &PlayerState) -> Option<Vec<u8>> {
+    link.write_state(seq, serde_json::to_value(st).ok()?.as_object()?)
 }
 
 pub fn resolve(server: &str) -> Result<SocketAddr, String> {
@@ -59,6 +69,7 @@ impl Conn {
             name: name.to_string(),
             password,
             seq: 0,
+            link: None,
             started: now,
             last_hello: None,
             last_ping: now,
@@ -67,7 +78,8 @@ impl Conn {
     }
 
     pub fn send(&self, msg: &Out) {
-        let _ = self.sock.send_to(&proto::encode(msg), self.addr);
+        let bytes = self.link.as_ref().and_then(|_| binary_frame(msg)).unwrap_or_else(|| proto::encode(msg));
+        let _ = self.sock.send_to(&bytes, self.addr);
     }
 
     pub fn tick(&mut self, now: Instant) {
@@ -75,7 +87,7 @@ impl Conn {
             State::Connecting | State::Lost => {
                 if self.last_hello.is_none_or(|t| now - t >= HELLO_EVERY) {
                     self.last_hello = Some(now);
-                    self.send(&Out::Hello { v: proto::PROTOCOL_VERSION, name: &self.name, pw: self.password.as_deref() });
+                    self.send(&Out::Hello { v: proto::PROTOCOL_VERSION, name: &self.name, pw: self.password.as_deref(), v2: true });
                 }
                 if self.state == State::Connecting && now - self.started > LOST_AFTER {
                     self.state = State::Lost;
@@ -89,6 +101,7 @@ impl Conn {
                 }
                 if now - self.last_recv > LOST_AFTER {
                     self.state = State::Lost;
+                    self.link = None;
                     self.message = Some("connection lost, retrying".into());
                     self.last_hello = None;
                 }
@@ -100,6 +113,10 @@ impl Conn {
     pub fn send_state(&mut self, st: &PlayerState) {
         if self.state == State::Connected {
             self.seq = self.seq.wrapping_add(1);
+            if let Some(frame) = self.link.as_mut().and_then(|link| state_frame(link, self.seq, st)) {
+                let _ = self.sock.send_to(&frame, self.addr);
+                return;
+            }
             self.send(&Out::St { s: self.seq, st });
         }
     }
@@ -127,10 +144,13 @@ impl Conn {
                     if from != self.addr {
                         continue;
                     }
-                    let Some(msg) = proto::decode(&buf[..n]) else { continue };
+                    let Some(msg) = self.decode(&buf[..n]) else { continue };
                     self.last_recv = now;
                     match &msg {
                         In::Welcome { id, server, motd, spawn } => {
+                            if self.link.is_none() && binary::negotiated(&buf[..n]) {
+                                self.link = Some(Link::new());
+                            }
                             self.state = State::Connected;
                             self.spawn = spawn.clone();
                             self.id = Some(*id);
@@ -154,6 +174,13 @@ impl Conn {
             }
         }
         out
+    }
+
+    fn decode(&mut self, bytes: &[u8]) -> Option<In> {
+        if !binary::is_binary(bytes) {
+            return proto::decode(bytes);
+        }
+        serde_json::from_value(self.link.as_mut()?.read(bytes)?).ok()
     }
 
     pub fn close(&self) {

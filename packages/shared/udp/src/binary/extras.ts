@@ -11,7 +11,13 @@ export const merge = (target: Bag, extras: Bag) => {
     return target;
 };
 
-export const writeExtras = (writer: Writer, extras: Bag) => writer.text(JSON.stringify(extras));
+const canonical = (value: unknown): unknown => {
+    if(Array.isArray(value)) return value.map(canonical);
+    if(!isBag(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
+};
+
+export const writeExtras = (writer: Writer, extras: Bag) => writer.text(JSON.stringify(canonical(extras)));
 
 export const readExtras = (reader: Reader): Bag => {
     let parsed: unknown;

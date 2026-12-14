@@ -6,7 +6,7 @@ const PAYLOAD = 0x7f;
 const U32 = 0x100000000;
 const I24_MIN = -0x800000;
 const I24_MAX = 0x7fffff;
-const textDecoder = new TextDecoder('utf-8', { fatal: true });
+const textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export class Writer{
     #bytes = new Uint8Array(256);
@@ -131,7 +131,10 @@ export class Reader{
         for(let count = 0; count < 8; count++){
             const byte = this.u8();
             value += (byte & PAYLOAD) * scale;
-            if((byte & CONTINUE) === 0) return value;
+            if((byte & CONTINUE) === 0){
+                if(value > Number.MAX_SAFE_INTEGER) throw new Malformed('varint beyond 2^53');
+                return value;
+            }
             scale *= CONTINUE;
         }
         throw new Malformed('varint too long');

@@ -45,6 +45,10 @@ const plain = (bit: number, key: string, code: (value: unknown) => Code | null, 
 
 const flag = (bit: number, key: string): Field => plain(bit, key, (value) => (value === true ? true : null), () => undefined, () => true, () => true);
 
+const failAction = (): never => {
+    throw new Malformed('action');
+};
+
 const wrapped = (diff: number) => ((((diff + HALF_TURN) % ANGLE_STEPS) + ANGLE_STEPS) % ANGLE_STEPS) - HALF_TURN;
 
 const FIELDS: Field[] = [
@@ -76,7 +80,7 @@ const FIELDS: Field[] = [
         value: (code) => vehicleValue(code as VehicleCode),
         same: (a, b) => sameVehicle(a as VehicleCode, b as VehicleCode) && !hasKeys((a as VehicleCode).extra)
     },
-    plain(BIT_A, 'a', actionCode, (writer, code) => writer.u8(code as number), (reader) => reader.u8(), (code) => ACTIONS[code as number]),
+    plain(BIT_A, 'a', actionCode, (writer, code) => writer.u8(code as number), (reader) => reader.u8(), (code) => ACTIONS[code as number] ?? failAction()),
     plain(BIT_SP, 'sp', speedCode, (writer, code) => writer.u8(code as number), (reader) => reader.u8(), (code) => speedValue(code as number)),
     plain(BIT_HP, 'hp', healthCode, (writer, code) => writer.small(code as number), (reader) => reader.small(), (code) => healthValue(code as number)),
     plain(BIT_AR, 'ar', healthCode, (writer, code) => writer.small(code as number), (reader) => reader.small(), (code) => healthValue(code as number)),

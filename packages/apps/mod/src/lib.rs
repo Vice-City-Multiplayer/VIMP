@@ -1,4 +1,5 @@
 mod actions;
+mod binary;
 mod cfg;
 mod chat;
 mod combat;
