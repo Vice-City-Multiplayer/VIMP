@@ -1,5 +1,5 @@
-import { HostEvent, HostEventListener, HostPlayer, RelayHost, WorldChange } from '../contracts/host';
-import { PlayerAction, UiMessage } from '@vimp/contracts/wire/messages';
+import { HostEntity, HostEntitySpec, HostEvent, HostEventListener, HostPlayer, RelayHost, WorldChange } from '../contracts/host';
+import { PlayerAction, UiMessage, Vector } from '@vimp/contracts/wire/messages';
 
 export default class FakeHost implements RelayHost{
     roster = new Map<number, HostPlayer>();
@@ -11,6 +11,9 @@ export default class FakeHost implements RelayHost{
     worlds: WorldChange[] = [];
     commands = new Map<string, string>();
     listeners = new Set<HostEventListener>();
+    made = new Map<number, HostEntitySpec>();
+    owners = new Map<number, number | null>();
+    moves: { id: number; position: Vector; heading?: number }[] = [];
 
     add(id: number, name: string, state: HostPlayer['state'] = { p: [1, 2, 3], h: 90, m: 'abc', hp: 80 }){
         const player = { id, name, state };
@@ -63,6 +66,31 @@ export default class FakeHost implements RelayHost{
 
     unregisterCommand(name: string){
         this.commands.delete(name);
+    }
+
+    createEntity(spec: HostEntitySpec){
+        if(this.made.has(spec.id)) return false;
+        this.made.set(spec.id, spec);
+        this.owners.set(spec.id, null);
+        return true;
+    }
+
+    destroyEntity(id: number){
+        this.owners.delete(id);
+        return this.made.delete(id);
+    }
+
+    moveEntity(id: number, position: Vector, heading?: number){
+        this.moves.push({ id, position, heading });
+        return this.made.has(id);
+    }
+
+    destroyEntitiesBy(maker: string){
+        for(const [id, spec] of this.made) if(spec.maker === maker) this.destroyEntity(id);
+    }
+
+    entities(): HostEntity[]{
+        return [...this.made.values()].map((spec) => ({ id: spec.id, type: spec.type, model: spec.model, position: spec.p, heading: spec.h, owner: this.owners.get(spec.id) ?? null }));
     }
 
     async emit(event: HostEvent){

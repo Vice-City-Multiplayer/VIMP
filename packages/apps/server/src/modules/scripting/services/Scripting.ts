@@ -1,6 +1,7 @@
 import { HostEvent, RelayHost } from '../contracts/host';
 import { ResourceStatus, ScriptingLog, ScriptingOptions } from '../contracts/resource';
 import { CONFIG_FILE, readDefinition } from './definition';
+import { ScriptOp } from '../contracts/ops';
 import { isScriptOp } from './ops';
 import ResourceRuntime from './ResourceRuntime';
 import { deliveryOf, snapshotOf } from './snapshot';
@@ -8,9 +9,10 @@ import Storage from './Storage';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BUILT_IN = new Set(['playerJoin', 'playerLeave', 'playerChat', 'playerCommand', 'playerHit', 'playerDeath', 'playerUiEvent', 'tick', 'resourceStart', 'resourceStop']);
+const BUILT_IN = new Set(['playerJoin', 'playerLeave', 'playerChat', 'playerCommand', 'playerHit', 'playerDeath', 'playerUiEvent', 'entityCreated', 'entityDestroyed', 'ownerChanged', 'tick', 'resourceStart', 'resourceStop']);
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
 const MAX_CONFIG_BYTES = 256 * 1024;
+export const ENTITY_BLOCK = 1_000_000;
 
 export const defaultOptions = (resources: string): ScriptingOptions => ({
     dataDir: join(resources, '..', 'data'),
@@ -32,6 +34,9 @@ export default class Scripting{
     #errors = new Map<string, string>();
     #storages = new Map<string, Storage>();
     #commands = new Map<string, string>();
+    #made = new Map<number, string>();
+    #blocks = 0;
+    #entityBases = new Map<string, number>();
     #unsubscribe: (() => void) | null = null;
 
     constructor(host: RelayHost, root: string, log: ScriptingLog, options: Partial<ScriptingOptions> = {}){
@@ -79,10 +84,14 @@ export default class Scripting{
         this.#errors.delete(name);
         const storage = this.#storages.get(name) ?? new Storage(this.#options.dataDir, name, this.#log);
         this.#storages.set(name, storage);
+        const entityBase = ++this.#blocks * ENTITY_BLOCK;
+        this.#entityBases.set(name, entityBase);
         const runtime = new ResourceRuntime(result.definition, this.#options, {
             configs: this.#configs(),
             storage: storage.data,
             players: () => this.#host.players().map(snapshotOf),
+            entityBase,
+            entities: () => this.#entitiesOf(name),
             onOp: (source, op) => this.#op(source, op)
         }, this.#log);
         this.#runtimes.set(name, runtime);
@@ -101,6 +110,8 @@ export default class Scripting{
         const runtime = this.#runtimes.get(name);
         if(runtime === undefined) return false;
         await this.#broadcast('resourceStop', [name]);
+        this.#host.destroyEntitiesBy?.(name);
+        for(const [id, maker] of Array.from(this.#made)) if(maker === name) this.#made.delete(id);
         this.#runtimes.delete(name);
         await runtime.stop();
         this.#storages.get(name)?.flush();
@@ -188,6 +199,11 @@ export default class Scripting{
             case 'command':
                 this.#command(source, op.name, op.help);
                 return;
+            case 'ecreate':
+            case 'edestroy':
+            case 'emove':
+                this.#entity(source, op);
+                return;
             default:
                 break;
         }
@@ -196,6 +212,31 @@ export default class Scripting{
         else if(op.op === 'kick') this.#host.kick(op.id, op.reason);
         else if(op.op === 'act') this.#host.sendAction(op.id, op.action);
         else this.#host.sendUi(op.id, op.message);
+    }
+
+    #entitiesOf(name: string){
+        const list = this.#host.entities?.() ?? [];
+        return list.filter((entity) => this.#made.get(entity.id) === name);
+    }
+
+    #entity(source: ResourceRuntime, op: Extract<ScriptOp, { op: 'ecreate' | 'edestroy' | 'emove' }>){
+        if(op.op === 'ecreate'){
+            const base = Math.floor(op.id / ENTITY_BLOCK) * ENTITY_BLOCK;
+            const mine = this.#made.get(op.id) === undefined && this.#entityBases.get(source.name) === base;
+            if(!mine || this.#host.createEntity?.({ id: op.id, type: op.ty, model: op.m, p: op.p, h: op.h, fixed: op.fixed === true, maker: source.name }) !== true){
+                this.#log(`[${source.name}] could not create entity ${op.id}`);
+                return;
+            }
+            this.#made.set(op.id, source.name);
+            return;
+        }
+        if(this.#made.get(op.id) !== source.name) return;
+        if(op.op === 'edestroy'){
+            this.#host.destroyEntity?.(op.id);
+            this.#made.delete(op.id);
+        }else{
+            this.#host.moveEntity?.(op.id, op.p, op.h);
+        }
     }
 
     #command(source: ResourceRuntime, name: string, help: string){

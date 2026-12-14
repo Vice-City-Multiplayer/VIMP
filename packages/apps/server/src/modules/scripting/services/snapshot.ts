@@ -1,4 +1,4 @@
-import { HostEvent, HostPlayer } from '../contracts/host';
+import { HostEntity, HostEvent, HostPlayer } from '../contracts/host';
 
 export const snapshotOf = (player: HostPlayer) => {
     const state = player.state;
@@ -18,6 +18,8 @@ export const snapshotOf = (player: HostPlayer) => {
 
 const ref = (player: HostPlayer | null) => (player === null ? null : { __player: snapshotOf(player) });
 
+export const entityRef = (entity: HostEntity) => ({ __entity: entity });
+
 export interface Delivery{
     ev: string;
     args: unknown[];
@@ -32,6 +34,9 @@ export const deliveryOf = (event: HostEvent): Delivery => {
         case 'command': return { ev: 'playerCommand', args: [ref(event.player), event.name.toLowerCase(), event.args], cancellable: true };
         case 'hit': return { ev: 'playerHit', args: [ref(event.attacker), ref(event.victim), event.weapon, event.damage, event.head], cancellable: false };
         case 'death': return { ev: 'playerDeath', args: [ref(event.victim), ref(event.killer), event.weapon ?? null], cancellable: false };
+        case 'entityCreated': return { ev: 'entityCreated', args: [entityRef(event.entity)], cancellable: false };
+        case 'entityDestroyed': return { ev: 'entityDestroyed', args: [entityRef(event.entity)], cancellable: false };
+        case 'ownerChanged': return { ev: 'ownerChanged', args: [entityRef(event.entity), ref(event.owner), ref(event.previous)], cancellable: false };
         case 'ui': return { ev: 'playerUiEvent', args: [ref(event.player), event.id, event.item ?? null, event.closed === true], cancellable: false };
     }
 };

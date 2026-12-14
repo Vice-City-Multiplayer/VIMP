@@ -9,6 +9,8 @@ export interface RuntimeInit{
     configs: Record<string, unknown>;
     storage: Record<string, unknown>;
     players: () => unknown[];
+    entityBase: number;
+    entities: () => unknown[];
     onOp: (runtime: ResourceRuntime, op: unknown) => void;
 }
 
@@ -82,7 +84,7 @@ export default class ResourceRuntime{
                 name: this.name,
                 files,
                 contextSource: CONTEXT_SOURCE,
-                init: { name: this.name, configs: this.#init.configs, storage: this.#init.storage },
+                init: { name: this.name, configs: this.#init.configs, storage: this.#init.storage, entityBase: this.#init.entityBase },
                 callTimeout: this.#options.callTimeoutMs,
                 loadTimeout: this.#options.loadTimeoutMs
             }
@@ -104,7 +106,7 @@ export default class ResourceRuntime{
     }
 
     call(ev: string, args: unknown[], cancellable: boolean): Promise<boolean>{
-        return this.#send({ k: 'ev', ev, args, cancellable, players: this.#init.players() }, cancellable);
+        return this.#send({ k: 'ev', ev, args, cancellable, players: this.#init.players(), entities: this.#init.entities() }, cancellable);
     }
 
     async stop(){
@@ -168,7 +170,7 @@ export default class ResourceRuntime{
         const dt = now - this.#tickAt;
         this.#tickAt = now;
         this.#ticking = true;
-        void this.#send({ k: 'tick', dt, players: this.#init.players() }, false).then(() => {
+        void this.#send({ k: 'tick', dt, players: this.#init.players(), entities: this.#init.entities() }, false).then(() => {
             this.#ticking = false;
         });
     }
