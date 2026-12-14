@@ -188,6 +188,9 @@ Four larger examples work together: `economy` ([resources-economy.md](resources-
 ([resources-shop.md](resources-shop.md)), `events` ([resources-events.md](resources-events.md)) and `world`
 ([resources-world.md](resources-world.md)).
 
+`properties` ([resources-properties.md](resources-properties.md)) sells garages and apartments, and `garage`
+([resources-garage.md](resources-garage.md)) keeps persistent personal vehicles; both pay through `economy`.
+
 ```js
 vimp.on('playerChat', (player, text, cancel) => {
     if(text.includes('spoiler')){

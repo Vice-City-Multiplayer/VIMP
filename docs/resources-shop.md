@@ -40,6 +40,7 @@ No double charge:
     "timeoutMs": 3000,
     "vehicleSetDelayMs": 1500,
     "vehicleSetTries": 6,
+    "vehicleDelivery": "spawn",
     "models": [ { "name": "Beach outfit", "price": 400, "m": "d1feb884", "c": [-1, -1, 3, 1], "p": [0, 1] } ],
     "vehicles": [ { "name": "Faggio scooter", "price": 800, "m": "9229e4eb", "set": { "colour": 12, "plate": "SHOP", "fix": true } } ]
 }
@@ -50,6 +51,7 @@ No double charge:
   exist in your build. Entries with a bad name, price or hash are logged and skipped; at most 19 per section.
 - `c` and `p` follow the rules of [appearance.md](appearance.md) (pairs, `-1` leaves a slot).
 - `set` takes the options of `player.vehicleSet`.
+- `vehicleDelivery` is `spawn` (default) or `garage`: with `garage` a bought vehicle is not spawned but announced with `shop:vehicle(player, model, colour, plate, price, label, rgb)` for the [garage resource](resources-garage.md).
 
 ## Tests
 
