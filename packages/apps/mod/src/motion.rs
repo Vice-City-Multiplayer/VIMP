@@ -68,13 +68,20 @@ pub fn speed_blend(speed: f32) -> f32 {
     }
 }
 
+fn moving(speed: f32, cap: f32) -> f32 {
+    speed_blend(speed).min(cap)
+}
+
 pub fn blend_ratio(action: Action, speed: f32) -> f32 {
     match action {
         Action::Walk => WALK_BLEND,
         Action::Run => RUN_BLEND,
         Action::Sprint => SPRINT_BLEND,
         Action::Swim => speed_blend(speed).min(RUN_BLEND),
-        Action::Idle | Action::Jump | Action::Fall | Action::Climb => 0.0,
+        Action::Crouch => moving(speed, WALK_BLEND),
+        Action::Aim | Action::Reload | Action::Melee | Action::Enter => moving(speed, RUN_BLEND),
+        Action::Roll => SPRINT_BLEND,
+        Action::Idle | Action::Jump | Action::Fall | Action::Climb | Action::Cover | Action::Exit | Action::Ragdoll => 0.0,
     }
 }
 
@@ -198,6 +205,12 @@ mod tests {
         assert_eq!(blend_ratio(Action::Swim, 20.0), RUN_BLEND);
         assert_eq!(blend_ratio(Action::Swim, 0.0), 0.0);
         assert_eq!(blend_ratio(Action::Idle, 5.0), 0.0);
+        assert_eq!(blend_ratio(Action::Crouch, 9.0), WALK_BLEND);
+        assert_eq!(blend_ratio(Action::Crouch, 0.0), 0.0);
+        assert_eq!(blend_ratio(Action::Aim, 9.0), RUN_BLEND);
+        assert_eq!(blend_ratio(Action::Aim, 1.0), WALK_BLEND);
+        assert_eq!(blend_ratio(Action::Roll, 0.0), SPRINT_BLEND);
+        assert_eq!(blend_ratio(Action::Cover, 5.0), 0.0);
     }
 
     #[test]
@@ -213,6 +226,9 @@ mod tests {
         assert_eq!(plan(Action::Climb, None, 1.0, 0.0, false), Step::Climb);
         assert_eq!(plan(Action::Fall, Some(Action::Jump), 2.0, 8.0, false), Step::Airborne);
         assert_eq!(plan(Action::Swim, Some(Action::Swim), 0.1, 0.0, false), Step::Stand { snap: false });
+        assert_eq!(plan(Action::Crouch, Some(Action::Run), 0.1, 2.0, false), Step::Move { blend: WALK_BLEND, retask: true });
+        assert_eq!(plan(Action::Aim, Some(Action::Aim), 0.1, 0.0, false), Step::Stand { snap: false });
+        assert_eq!(plan(Action::Cover, Some(Action::Aim), 2.0, 0.0, false), Step::Stand { snap: true });
     }
 
     #[test]

@@ -11,10 +11,12 @@ use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
 use crate::roster::{self, Roster};
 use crate::spawn::{self, Command};
 use crate::perf::Perf;
+use crate::pose::GhostPose;
 use crate::story::Story;
 use crate::tp::{self, Miss};
 use crate::vh::Ent;
 use crate::world::{self, World};
+mod pose_sync;
 mod sync;
 
 use std::collections::HashMap;
@@ -81,11 +83,12 @@ struct Ghost {
     shared: Option<(Ent, i32)>,
     probe_at: Option<Instant>,
     fx: sync::GhostFx,
+    pose: GhostPose,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default() }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default(), pose: GhostPose::default() }
     }
 
     fn remove(&mut self) {
@@ -96,6 +99,7 @@ impl Ghost {
         self.motion = None;
         self.task_at = None;
         self.shared = None;
+        self.pose.reset();
     }
 
     fn leave_shared(&mut self) {
@@ -132,6 +136,7 @@ pub struct App {
     story: Story,
     perf: Perf,
     sync: sync::Local,
+    pose: pose_sync::Local,
     pub panics: u32,
 }
 
@@ -165,6 +170,7 @@ impl App {
             story: Story::default(),
             perf: Perf::new(now),
             sync: sync::Local::default(),
+            pose: pose_sync::Local::default(),
             panics: 0,
         };
         app.log(&format!("VIMP {} loaded, files in {}", env!("CARGO_PKG_VERSION"), app.files.dir.display()));
@@ -508,7 +514,9 @@ impl App {
         }
         let mut st = PlayerState { p: p.arr(), h: nat::heading(me), m: proto::model_hex(self.local_model), veh, a: action, sp, ..Default::default() };
         if self.connected().is_some() {
-            self.sync_fill(me, &mut st, Instant::now());
+            let now = Instant::now();
+            self.sync_fill(me, &mut st, now);
+            self.pose_fill(me, &mut st, now);
         }
         st
     }
@@ -889,6 +897,10 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
             }
         }
         (None, _) => {
+            if st.a == Some(Action::Exit) && pose_sync::leave(g, now) {
+                return;
+            }
+            g.pose.leaving = None;
             g.leave_shared();
             if !g.veh.is_null() {
                 nat::delete(&mut g.veh);
@@ -896,10 +908,10 @@ fn update_ghost(g: &mut Ghost, st: &PlayerState, ride: Option<Ride>, hosts: &Has
             }
         }
     }
-    move_on_foot(g, st, vel, now);
+    move_on_foot(g, st, vel, hosts, now);
 }
 
-fn move_on_foot(g: &mut Ghost, st: &PlayerState, vel: V3, now: Instant) {
+fn move_on_foot(g: &mut Ghost, st: &PlayerState, vel: V3, hosts: &HashMap<u32, Ent>, now: Instant) {
     let pos = V3::from_arr(st.p);
     let Some(action) = st.a else {
         nat::set_coords(g.ped, pos);
@@ -908,6 +920,9 @@ fn move_on_foot(g: &mut Ghost, st: &PlayerState, vel: V3, now: Instant) {
     };
     let speed = st.sp.unwrap_or_else(|| (vel.x * vel.x + vel.y * vel.y).sqrt());
     let error = nat::coords(g.ped).dist(pos);
+    if pose_sync::apply(g, st, action, hosts, speed, error, now) {
+        return;
+    }
     let due = g.task_at.is_none_or(|t| now >= t);
     let step = motion::plan(action, g.motion, error, speed, due);
     g.motion = Some(action);

@@ -24,6 +24,34 @@ pub enum Action {
     Fall,
     Swim,
     Climb,
+    Crouch,
+    Aim,
+    Cover,
+    Enter,
+    Exit,
+    Ragdoll,
+    Roll,
+    Reload,
+    Melee,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Cover {
+    Left,
+    Right,
+    High,
+    Low,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Boarding {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub v: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub s: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub d: Option<u32>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -53,6 +81,12 @@ pub struct PlayerState {
     pub aim: Option<[f32; 3]>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub fire: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cv: Option<Cover>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ab: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bd: Option<Boarding>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -245,6 +279,33 @@ mod tests {
             std::str::from_utf8(&b).unwrap(),
             r#"{"t":"st","s":7,"st":{"p":[1.0,2.0,3.0],"h":90.0,"m":"ab"}}"#
         );
+    }
+
+    #[test]
+    fn pose_fields_round_trip() {
+        let st = PlayerState {
+            p: [0.0; 3],
+            h: 0.0,
+            m: "a".into(),
+            a: Some(Action::Cover),
+            cv: Some(Cover::Low),
+            ab: Some(-12.5),
+            bd: Some(Boarding { v: Some(3), s: Some(1), d: None }),
+            ..Default::default()
+        };
+        let b = encode(&Out::St { s: 1, st: &st });
+        let text = std::str::from_utf8(&b).unwrap();
+        assert!(text.contains(r#""a":"cover","#) && text.contains(r#""cv":"low""#) && text.contains(r#""bd":{"v":3,"s":1}"#));
+        let snap = r#"{"t":"snap","pl":[{"id":1,"n":"A","p":[0,0,0],"h":0,"m":"a","a":"exit","cv":"left","ab":4.5,"bd":{"s":-1}}]}"#;
+        match decode(snap.as_bytes()) {
+            Some(In::Snap { pl }) => {
+                assert_eq!(pl[0].st.a, Some(Action::Exit));
+                assert_eq!(pl[0].st.cv, Some(Cover::Left));
+                assert_eq!(pl[0].st.ab, Some(4.5));
+                assert_eq!(pl[0].st.bd, Some(Boarding { v: None, s: Some(-1), d: None }));
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

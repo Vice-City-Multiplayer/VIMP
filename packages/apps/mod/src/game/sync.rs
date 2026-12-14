@@ -3,6 +3,7 @@ use crate::actions::{self, Act};
 use crate::combat::{self, Blow, HitGate, Phase, Step};
 use crate::gnat;
 use crate::nat::{self, V3};
+use crate::pose;
 use crate::proto::{self, Out, PlayerState};
 use crate::vh::Ent;
 use std::time::Instant;
@@ -253,7 +254,7 @@ fn ghost_weapon_and_fire(g: &mut Ghost, st: &PlayerState, now: Instant) {
         g.fx.held = want;
         g.fx.held_ped = g.ped;
     }
-    if st.fire && want != 0 && combat::shot_due(g.fx.last_shot, now) {
+    if st.fire && want != 0 && pose::may_fire(st.a) && combat::shot_due(g.fx.last_shot, now) {
         g.fx.last_shot = Some(now);
         let at = nat::coords(g.ped).arr();
         let aim = st.aim.unwrap_or_else(|| combat::forward_point(at, st.h, GHOST_SHOT_DISTANCE));

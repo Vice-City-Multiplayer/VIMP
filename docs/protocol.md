@@ -143,6 +143,7 @@ roster or starts arriving in `snap`.
 
 New optional `PlayerState` fields: `hp` and `ar` (health and armour, 0 to 1000), `w` (held weapon hash, hex), `dead`,
 `aim` (the point the player aims at, while aiming) and `fire` (fired since the last state).
+Poses (`crouch`, `aim`, `cover`, `enter`, `exit`, ... plus `cv`, `ab`, `bd`) are in [animations.md](animations.md).
 
 | Client sends | Meaning |
 | --- | --- |
