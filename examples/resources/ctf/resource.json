@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Capture the Flag: two teams, flags, rounds",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 10
+}
