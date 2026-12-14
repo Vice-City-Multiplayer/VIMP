@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "description": "Hide and Seek: rotating seeker, head start, proximity finds",
+    "author": "VIMP",
+    "server": ["main.js"],
+    "tickRate": 10
+}
