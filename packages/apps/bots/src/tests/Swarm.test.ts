@@ -59,6 +59,15 @@ describe('bots on a real server', () => {
         expect(bot.a).toBe('walk');
     });
 
+    it('cycles poses with their fields in pose mode', async () => {
+        const swarm = new Swarm(optionsOf(server.port, { mode: 'pose', at: [0, 0, 0], count: 1 }), silent);
+        swarms.push(swarm);
+        await swarm.start();
+
+        await until(() => seen('Bot1')?.a === 'crouch');
+        expect(seen('Bot1')).toMatchObject({ a: 'crouch', sp: 0 });
+    });
+
     it('follows a player and rides in their vehicle', async () => {
         const swarm = new Swarm(optionsOf(server.port, { mode: 'follow', near: 'watch' }), silent);
         swarms.push(swarm);

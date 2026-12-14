@@ -1,7 +1,7 @@
 import { DEFAULT_GAME_PORT, Vector } from '@vimp/contracts/wire/messages';
 import { parseArgs } from 'node:util';
 
-export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos', 'fight', 'replay'] as const;
+export const MODES = ['walk', 'run', 'sprint', 'drive', 'follow', 'idle', 'chat', 'churn', 'chaos', 'fight', 'pose', 'replay'] as const;
 
 export type Mode = typeof MODES[number];
 
@@ -24,7 +24,7 @@ export interface Options{
     record?: string;
 }
 
-export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos|fight]
+export const USAGE = `Usage: bots --server host[:port] [--count 5] [--mode walk|run|sprint|drive|follow|idle|chat|churn|chaos|fight|pose]
             [--near <player>] [--at=x,y,z] [--radius 12] [--vehicle <model hex>] [--ped <model hex>]
             [--name Bot] [--password <pw>] [--seconds <run time>]
        bots --server host[:port] --record trace.json [--near <player>] [--seconds <length>]

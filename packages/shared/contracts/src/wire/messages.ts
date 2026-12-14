@@ -1,4 +1,5 @@
 import { VimpVersion } from './version';
+import { AimPitch, Boarding, CoverSide, PoseAction } from './pose';
 import { tags } from 'typia';
 
 export const PROTOCOL_VERSION = 1;
@@ -16,7 +17,7 @@ export type ClockSpeed = number & tags.Minimum<0> & tags.Maximum<3600>;
 export type WeatherName = string & tags.Pattern<'^[A-Za-z0-9_]{1,32}$'>;
 export type Speed = number & tags.Minimum<0> & tags.Maximum<1000>;
 export type Seat = number & tags.Type<'int32'> & tags.Minimum<-1> & tags.Maximum<15>;
-export type MoveAction = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'swim' | 'climb';
+export type MoveAction = 'idle' | 'walk' | 'run' | 'sprint' | 'jump' | 'fall' | 'swim' | 'climb' | PoseAction;
 export type WeaponKey = ModelKey;
 export type Health = number & tags.Minimum<0> & tags.Maximum<1000>;
 export type Damage = number & tags.Minimum<0> & tags.Maximum<1000>;
@@ -52,6 +53,9 @@ export interface PlayerState{
     dead?: boolean;
     aim?: Vector;
     fire?: boolean;
+    cv?: CoverSide;
+    ab?: AimPitch;
+    bd?: Boarding;
 }
 
 export interface HelloMessage{

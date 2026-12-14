@@ -3,6 +3,7 @@ import Bot, { Log } from './Bot';
 import { durationOf, loadTrace, stateAt, Trace } from './trace';
 import { SPEEDS, actionOf, onCircle, ringSpot } from './motion';
 import { Options } from './options';
+import { poseAt, poseFields } from './pose';
 
 export const TICK_MS = 66;
 const JOIN_BATCH = 50;
@@ -141,6 +142,7 @@ export default class Swarm{
         if(mode === 'drive') return { state: this.#drive(index, center, seconds) };
         if(mode === 'chaos') return this.#chaos(index, center, seconds);
         if(mode === 'fight') return this.#fight(index, center, now);
+        if(mode === 'pose') return { state: this.#pose(index, center, seconds) };
         const gait = mode === 'run' || mode === 'sprint' ? mode : 'walk';
         const pose = onCircle(center, radius + index * 0.5, SPEEDS[gait], seconds, phase);
         const state: PlayerState = { ...pose, m: ped, a: actionOf(SPEEDS[gait]), sp: SPEEDS[gait] };
@@ -191,6 +193,13 @@ export default class Swarm{
         if(!foe) return { state };
         this.#saidAt.set(index, now);
         return { state: { ...state, fire: true }, shoot: foe.id ?? undefined };
+    }
+
+    #pose(index: number, center: Vector, seconds: number): PlayerState{
+        const { ped, radius } = this.#options;
+        const buddy = this.bots[(index + 1) % this.bots.length]?.id ?? undefined;
+        const p = ringSpot(center, index, this.bots.length, Math.max(radius, 2));
+        return { p, h: (index * 40) % 360, m: ped, sp: 0, ...poseFields(poseAt(seconds, index), seconds, index, buddy) };
     }
 
     #chaos(index: number, center: Vector, seconds: number): Plan{
