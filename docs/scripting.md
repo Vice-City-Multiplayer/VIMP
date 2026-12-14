@@ -198,5 +198,5 @@ vimp.registerCommand('tp', (player, args) => {
 resource that has `server` scripts and subscribes to `host.onEvent`. `server.ts` calls `bootScripting`, which does
 nothing when no resource has scripts. The game server must expose `relayHost` (a `RelayHost`): `players`, `player`,
 `sendAction`, `sendUi`, `broadcastChat`, `systemMessage`, `kick`, `setWorld`, `onEvent`, `registerCommand`, and
-optionally `unregisterCommand`. For `chat` and `command` events the listener returns a promise of `true` when a script
+optionally `unregisterCommand`, `createEntity`, `destroyEntity`, `moveEntity`, `destroyEntitiesBy` and `entities` (without them entity calls do nothing). For `chat` and `command` events the listener returns a promise of `true` when a script
 cancelled or handled it; the host waits for it (500 ms at most) before applying the default.
