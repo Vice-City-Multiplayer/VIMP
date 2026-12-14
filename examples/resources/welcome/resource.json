@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Welcome toast, chat line and an info menu with rules, commands and key hints",
+    "author": "VIMP",
+    "server": ["main.js"]
+}
