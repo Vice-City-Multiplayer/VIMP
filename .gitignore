@@ -4,3 +4,4 @@ target/
 package/
 *.log
 .env
+dist-servers/

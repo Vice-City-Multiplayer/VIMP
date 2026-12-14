@@ -1,0 +1,19 @@
+# One server per gamemode
+
+`servers/modes.json` describes eight dedicated servers, each running a single gamemode plus the `admin` and `welcome`
+resources: `deathmatch`, `teams`, `race`, `derby`, `ctf`, `hideseek`, `freeroam` and `timetrial`. Ports start at
+`basePort` (7801) in the order of the file.
+
+```
+node scripts/modes.mjs [outDir] [serverJs] [--only=race,derby]
+```
+
+For every mode this writes `<outDir>/<mode>/` with `server.json`, `server.js` and `resources/` (the examples copied from
+`examples/resources`, with the per-mode `config` overrides merged into their `config.json`). Run one with
+`cd <outDir>/<mode> && node server.js`. `<outDir>/deploy.sh` starts one Docker container per mode (`vimp-<mode>`, host
+network), which leaves other containers alone.
+
+Every mode announces itself to the masters listed in `modes.json`, so each shows up separately in the launcher.
+
+Coordinates, models and weapon hashes in the example configs are placeholders: adjust them in game before opening a
+server to players. Staff are named in `admin/config.json` (empty by default).
