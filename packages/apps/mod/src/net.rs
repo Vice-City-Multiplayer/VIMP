@@ -1,10 +1,13 @@
 use crate::binary::{self, Link};
 use crate::proto::{self, In, Out, PlayerState, Spawn};
+use crate::timeline::ClockSync;
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
 
 const HELLO_EVERY: Duration = Duration::from_millis(1000);
 const PING_EVERY: Duration = Duration::from_millis(2000);
+const PING_BURST_EVERY: Duration = Duration::from_millis(300);
+const PING_BURST: u32 = 6;
 const LOST_AFTER: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -24,6 +27,7 @@ pub struct Conn {
     pub message: Option<String>,
     pub ping_ms: Option<u32>,
     pub spawn: Option<Spawn>,
+    pub clock: ClockSync,
     name: String,
     password: Option<String>,
     seq: u32,
@@ -31,6 +35,7 @@ pub struct Conn {
     started: Instant,
     last_hello: Option<Instant>,
     last_ping: Instant,
+    pings: u32,
     last_recv: Instant,
 }
 
@@ -66,6 +71,7 @@ impl Conn {
             message: None,
             ping_ms: None,
             spawn: None,
+            clock: ClockSync::default(),
             name: name.to_string(),
             password,
             seq: 0,
@@ -73,6 +79,7 @@ impl Conn {
             started: now,
             last_hello: None,
             last_ping: now,
+            pings: 0,
             last_recv: now,
         })
     }
@@ -95,9 +102,11 @@ impl Conn {
                 }
             }
             State::Connected => {
-                if now - self.last_ping >= PING_EVERY {
+                let every = if self.pings < PING_BURST { PING_BURST_EVERY } else { PING_EVERY };
+                if now - self.last_ping >= every {
                     self.last_ping = now;
-                    self.send(&Out::Ping { c: (now - self.started).as_millis() as u64 });
+                    self.pings = self.pings.saturating_add(1);
+                    self.send(&Out::Ping { c: (now - self.started).as_millis() as u64, rtt: self.clock.rtt().map(|r| r.round() as u32) });
                 }
                 if now - self.last_recv > LOST_AFTER {
                     self.state = State::Lost;
@@ -119,6 +128,14 @@ impl Conn {
             }
             self.send(&Out::St { s: self.seq, st });
         }
+    }
+
+    pub fn local_ms(&self, now: Instant) -> f64 {
+        (now - self.started).as_secs_f64() * 1000.0
+    }
+
+    pub fn bound_shot(&self, now: Instant, shot: f64) -> f64 {
+        self.clock.bound_shot(self.local_ms(now), shot)
     }
 
     pub fn send_chat(&self, text: &str) -> bool {
@@ -173,9 +190,11 @@ impl Conn {
                             self.state = State::Denied;
                             self.message = Some(reason.clone());
                         }
-                        In::Pong { c } => {
+                        In::Pong { c, ts } => {
                             let sent = Duration::from_millis(*c);
-                            self.ping_ms = Some((now - self.started).saturating_sub(sent).as_millis() as u32);
+                            let elapsed = (now - self.started).saturating_sub(sent);
+                            self.ping_ms = Some(elapsed.as_millis() as u32);
+                            self.clock.observe(*c as f64, (now - self.started).as_secs_f64() * 1000.0, *ts);
                         }
                         _ => {}
                     }

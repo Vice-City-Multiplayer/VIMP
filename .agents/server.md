@@ -12,6 +12,8 @@ src/modules/relay/services/GameServer the socket: hello, state, ping, bye, info;
 src/modules/relay/services/Roster     players by "host:port", unique names (Ana, ana#2)
 src/modules/relay/services/VoteKick   /vote-kick: one vote at a time, majority of the others, host refused 15 min
 src/modules/relay/services/snapshots  the other players' states, six per datagram
+src/modules/relay/services/History    LagComp: position history and bounded rewind for hits
+src/modules/relay/services/Entities   networked entities: ownership (Ownership), interest and snapshots (EntityCast)
 src/modules/relay/services/inbound    packet → ClientMessage, typia's is(); anything else is dropped
 src/modules/relay/services/Announcer  POST /listings to every master every 30 s
 ```

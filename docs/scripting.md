@@ -100,6 +100,9 @@ cancellable events: call it to stop the default handling. Cancelling is synchron
 | `playerHit` | `(attacker, victim, weapon, damage, head)`; `attacker` can be `null` |
 | `playerDeath` | `(victim, killer, weapon)`; `killer` and `weapon` can be `null` |
 | `playerUiEvent` | `(player, id, item, closed)`; `item` is the chosen menu index, `null` when closed |
+| `entityCreated` | `(entity)` |
+| `entityDestroyed` | `(entity)`; `entity.destroyed` is `true` |
+| `ownerChanged` | `(entity, owner, previous)`: the player who simulates the entity now and before; either can be `null` |
 | `tick` | `(dt)` in milliseconds since the previous tick; at most one is in flight per resource |
 | `resourceStart` | `(name)` for every resource that starts, itself included |
 | `resourceStop` | `(name)` before a resource stops, itself included |
@@ -113,6 +116,9 @@ cancellable events: call it to stop the default handling. Cancelling is synchron
 | `vimp.registerCommand(name, handler, { help })` | adds `/name`; `handler(player, args, name)`; listed in /help and in the join hints; the command is not passed on to the server's own handling |
 | `vimp.players()` | every connected player |
 | `vimp.getPlayer(idOrName)` | by id, exact name, or unique name prefix (case-insensitive); `undefined` if none |
+| `vimp.createVehicle(model, position, heading?, opts?)` | a networked vehicle owned by the server, simulated by the nearest player; returns an entity; `opts.fixed` keeps it where it is with no owner |
+| `vimp.createObject(model, position, heading?, opts?)`, `vimp.createPed(...)` | the same for objects and peds |
+| `vimp.getEntity(id)`, `vimp.entities()` | entities this resource knows about |
 | `vimp.broadcast(text)` | chat line to everyone |
 | `vimp.setTime('HH:MM', speed)` | set the world clock; `speed` is game seconds per real second |
 | `vimp.setWeather(name)` | set the weather |
@@ -155,6 +161,19 @@ players who left stop updating.
 | `ui.menu(id, title, items, selected?)` | a selectable menu; choices arrive as `playerUiEvent` |
 | `ui.toast(text, ms?, color?)` | a short message (id `toast`) |
 
+### Entity objects
+
+Created with the calls above and removed when their resource stops (at most 1000 per server). See [netcode.md](netcode.md).
+
+| Property or method | Value |
+|---|---|
+| `id`, `type` (`veh`, `obj`, `ped`), `model` | |
+| `position`, `heading` | refreshed with every tick and event |
+| `owner` | the player who simulates it, or `null` |
+| `destroyed` | `true` once destroyed |
+| `setPosition(x, y, z, heading?)` | moves it for everyone; the owner is told to teleport it |
+| `destroy()` | removes it for everyone |
+
 Model and weapon hashes are the hex keys used on the wire (`docs/protocol.md`).
 
 ## Examples
@@ -184,5 +203,5 @@ vimp.registerCommand('tp', (player, args) => {
 resource that has `server` scripts and subscribes to `host.onEvent`. `server.ts` calls `bootScripting`, which does
 nothing when no resource has scripts. The game server must expose `relayHost` (a `RelayHost`): `players`, `player`,
 `sendAction`, `sendUi`, `broadcastChat`, `systemMessage`, `kick`, `setWorld`, `onEvent`, `registerCommand`, and
-optionally `unregisterCommand`. For `chat` and `command` events the listener returns a promise of `true` when a script
+optionally `unregisterCommand`, `createEntity`, `destroyEntity`, `moveEntity`, `destroyEntitiesBy` and `entities` (without them entity calls do nothing). For `chat` and `command` events the listener returns a promise of `true` when a script
 cancelled or handled it; the host waits for it (500 ms at most) before applying the default.

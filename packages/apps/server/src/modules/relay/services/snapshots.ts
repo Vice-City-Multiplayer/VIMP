@@ -69,10 +69,10 @@ export const shareOf = (recipients: number) => {
     return { every, near, far: Math.min(FAR_PLAYERS, spare) };
 };
 
-const packetsOf = (parts: string[]) => {
+const packetsOf = (parts: string[], ts?: number) => {
     const packets: string[] = [];
     for(let start = 0; start < parts.length; start += PLAYERS_PER_PACKET){
-        packets.push(`{"t":"snap","pl":[${parts.slice(start, start + PLAYERS_PER_PACKET).join(',')}]}`);
+        packets.push(`{"t":"snap",${ts === undefined ? '' : `"ts":${ts},`}"pl":[${parts.slice(start, start + PLAYERS_PER_PACKET).join(',')}]}`);
     }
     return packets;
 };
@@ -85,7 +85,7 @@ export default class Snapshots{
         this.#intercept = intercept;
     }
 
-    plan(players: Player[], tick: number): Array<[Player, string[]]>{
+    plan(players: Player[], tick: number, ts?: number): Array<[Player, string[]]>{
         const json = new Map<number, string>();
         for(const player of players) if(player.state !== null) json.set(player.id, JSON.stringify(snapOf(player as Placed)));
         let interest: Interest | null = null;
@@ -108,7 +108,7 @@ export default class Snapshots{
                 const part = json.get(id);
                 if(part) parts.push(part);
             }
-            plan.push([recipient, packetsOf(parts)]);
+            plan.push([recipient, packetsOf(parts, ts)]);
         }
         this.#picks = picks;
         return plan;

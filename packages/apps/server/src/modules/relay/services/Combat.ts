@@ -1,6 +1,7 @@
 import { Player } from '../contracts/player';
 import { DeathReport, HitRequest, PlayerState, ServerMessage } from '@vimp/contracts/wire/messages';
 import EventBus, { after } from './EventBus';
+import LagComp from './LagComp';
 import { hostOf } from './hostPlayer';
 
 export const MAX_HIT_DAMAGE = 200;
@@ -11,6 +12,7 @@ export const KILL_NOTICES_UP_TO = 100;
 
 export interface CombatHost{
     pvp: boolean;
+    lag: LagComp;
     players(): Player[];
     find(id: number): Player | undefined;
     send(message: ServerMessage, player: Player): void;
@@ -29,6 +31,7 @@ export default class Combat{
 
     observe(player: Player, state: PlayerState, now: number){
         player.state = state;
+        this.#host.lag.record(player.id, now, state.p);
         if(state.hp !== undefined) player.health = state.hp;
         if(state.ar !== undefined) player.armour = state.ar;
         if(state.w !== undefined) player.weapon = state.w;
@@ -42,10 +45,16 @@ export default class Combat{
         if(request.dmg > MAX_HIT_DAMAGE || !this.#spend(attacker, now)) return;
         const victim = this.#host.find(request.id);
         if(!victim || victim.dead || !attacker.state || !victim.state) return;
-        if(distance(attacker.state, victim.state) > MAX_HIT_RANGE) return;
+        if(!this.#inRange(attacker, victim, request.ts, now)) return;
         const head = request.head === true;
         const cancelled = this.#bus.arbitrate({ type: 'hit', attacker: hostOf(attacker), victim: hostOf(victim), weapon: request.w, damage: request.dmg, head });
         after(cancelled, () => this.#host.send({ t: 'dmg', by: attacker.id, w: request.w, dmg: request.dmg, ...(head ? { head } : {}) }, victim));
+    }
+
+    #inRange(attacker: Player, victim: Player, ts: number | undefined, now: number){
+        const lag = this.#host.lag;
+        const at = lag.positionAt(victim.id, now, lag.rewind(attacker.id, now, ts)) ?? (victim.state as PlayerState).p;
+        return distance(attacker.state as PlayerState, { ...(victim.state as PlayerState), p: at }) <= MAX_HIT_RANGE;
     }
 
     death(victim: Player, report: DeathReport, now: number){

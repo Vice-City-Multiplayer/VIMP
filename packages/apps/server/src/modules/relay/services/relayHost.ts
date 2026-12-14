@@ -1,8 +1,8 @@
 import { GameEvent, GameListener } from '../contracts/events';
 import { WorldSettings } from '../contracts/settings';
-import { HostEvent, HostEventListener, RelayHost, WorldChange } from '../../scripting/contracts/host';
+import { HostEntity, HostEntitySpec, HostEvent, HostEventListener, RelayHost, WorldChange } from '../../scripting/contracts/host';
 import { Look } from '@vimp/contracts/wire/look';
-import { PlayerAction, UiMessage } from '@vimp/contracts/wire/messages';
+import { PlayerAction, UiMessage, Vector } from '@vimp/contracts/wire/messages';
 
 interface Controls{
     players(): ReturnType<RelayHost['players']>;
@@ -17,6 +17,11 @@ interface Controls{
     onEvent(listener: GameListener): () => void;
     registerCommand(name: string, help: string): void;
     unregisterCommand(name: string): void;
+    createEntity(spec: HostEntitySpec): boolean;
+    destroyEntity(id: number): boolean;
+    moveEntity(id: number, position: Vector, heading?: number): boolean;
+    destroyEntitiesBy(maker: string): void;
+    entities(): HostEntity[];
 }
 
 export const hostEventOf = (event: GameEvent): HostEvent | null => {
@@ -35,6 +40,12 @@ export const hostEventOf = (event: GameEvent): HostEvent | null => {
             return { type: 'death', victim: event.victim, killer: event.killer, ...(event.weapon === null ? {} : { weapon: event.weapon }) };
         case 'uiEvent':
             return { type: 'ui', player: event.player, id: event.id, ...(event.item === undefined ? {} : { item: event.item }), ...(event.closed === undefined ? {} : { closed: event.closed }) };
+        case 'entityCreated':
+            return { type: 'entityCreated', entity: event.entity };
+        case 'entityDestroyed':
+            return { type: 'entityDestroyed', entity: event.entity };
+        case 'ownerChanged':
+            return { type: 'ownerChanged', entity: event.entity, owner: event.owner, previous: event.previous };
         case 'tick':
             return null;
     }
@@ -61,5 +72,10 @@ export default (server: Controls): RelayHost => ({
         return mapped === null ? undefined : listener(mapped);
     }),
     registerCommand: (name, help) => server.registerCommand(name, help),
-    unregisterCommand: (name) => server.unregisterCommand(name)
+    unregisterCommand: (name) => server.unregisterCommand(name),
+    createEntity: (spec) => server.createEntity(spec),
+    destroyEntity: (id) => server.destroyEntity(id),
+    moveEntity: (id, position, heading) => server.moveEntity(id, position, heading),
+    destroyEntitiesBy: (maker) => server.destroyEntitiesBy(maker),
+    entities: () => server.entities()
 });

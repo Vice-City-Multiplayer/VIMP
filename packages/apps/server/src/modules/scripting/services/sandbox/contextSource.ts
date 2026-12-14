@@ -178,6 +178,72 @@ class Player{
     }
 }
 
+const entities = new Map();
+let entitySeq = init.entityBase;
+
+class Entity{
+    constructor(snapshot){
+        this.destroyed = false;
+        applyEntity(this, snapshot);
+    }
+
+    get owner(){
+        return this.ownerId === null ? null : (players.get(this.ownerId) || null);
+    }
+
+    destroy(){
+        if(this.destroyed) return;
+        this.destroyed = true;
+        entities.delete(this.id);
+        send({ op: 'edestroy', id: this.id });
+    }
+
+    setPosition(x, y, z, heading){
+        if(this.destroyed) return;
+        this.position = [x, y, z];
+        if(heading !== undefined) this.heading = heading;
+        send({ op: 'emove', id: this.id, p: [x, y, z], h: heading });
+    }
+
+    toJSON(){
+        return { id: this.id, type: this.type, model: this.model };
+    }
+}
+
+const applyEntity = (entity, snapshot) => {
+    entity.id = snapshot.id;
+    entity.type = snapshot.type;
+    entity.model = snapshot.model;
+    entity.position = snapshot.position;
+    entity.heading = snapshot.heading;
+    entity.ownerId = snapshot.owner;
+};
+
+const upsertEntity = (snapshot) => {
+    const known = entities.get(snapshot.id);
+    if(known !== undefined){
+        applyEntity(known, snapshot);
+        return known;
+    }
+    const created = new Entity(snapshot);
+    entities.set(snapshot.id, created);
+    return created;
+};
+
+const createEntity = (type, model, position, heading, opts) => {
+    const id = ++entitySeq;
+    const at = Array.from(position || [0, 0, 0], Number);
+    const h = heading === undefined ? 0 : Number(heading);
+    const entity = new Entity({ id, type, model: hex(model), position: at, heading: h, owner: null });
+    entities.set(id, entity);
+    send({ op: 'ecreate', id, ty: type, m: hex(model), p: at, h, fixed: Boolean(opts && opts.fixed) });
+    return entity;
+};
+
+const syncEntities = (snapshots) => {
+    for(const snapshot of snapshots || []) upsertEntity(snapshot);
+};
+
 const upsert = (snapshot) => {
     const known = players.get(snapshot.id);
     if(known !== undefined){
@@ -202,6 +268,7 @@ const sync = (snapshots) => {
 
 const revive = (value) => {
     if(value !== null && typeof value === 'object' && !Array.isArray(value) && value.__player !== undefined) return upsert(value.__player);
+    if(value !== null && typeof value === 'object' && !Array.isArray(value) && value.__entity !== undefined) return upsertEntity(value.__entity);
     return value;
 };
 
@@ -282,6 +349,11 @@ const vimp = {
     },
     players: () => Array.from(players.values()),
     getPlayer: (key) => find(key),
+    createVehicle: (model, position, heading, opts) => createEntity('veh', model, position, heading, opts),
+    createObject: (model, position, heading, opts) => createEntity('obj', model, position, heading, opts),
+    createPed: (model, position, heading, opts) => createEntity('ped', model, position, heading, opts),
+    getEntity: (id) => entities.get(Number(id)),
+    entities: () => Array.from(entities.values()),
     broadcast: (text) => { send({ op: 'broadcast', text: String(text) }); },
     setTime: (time, speed) => { send({ op: 'world', change: { time: String(time), speed } }); },
     setWeather: (name) => { send({ op: 'world', change: { weather: String(name) } }); },
@@ -323,11 +395,14 @@ const dispatch = (raw) => {
     }
     if(message.k === 'tick'){
         sync(message.players);
+        syncEntities(message.entities);
         fire('tick', [message.dt]);
         return '{}';
     }
     if(message.players !== undefined) for(const snapshot of message.players) upsert(snapshot);
+    syncEntities(message.entities);
     const args = message.args.map(revive);
+    if(message.ev === 'entityDestroyed') args[0].destroyed = true;
     let cancelled = false;
     const cancel = () => { cancelled = true; };
     if(message.cancellable){
@@ -347,6 +422,7 @@ const dispatch = (raw) => {
         fire(message.ev, args);
     }
     if(message.ev === 'playerLeave') players.delete(args[0].id);
+    if(message.ev === 'entityDestroyed') entities.delete(args[0].id);
     return cancelled ? '{"c":true}' : '{}';
 };
 

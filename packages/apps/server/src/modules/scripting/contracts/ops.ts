@@ -1,5 +1,6 @@
-import { ClockSpeed, ClockTime, Counter, PlayerAction, UiMessage, WeatherName } from '@vimp/contracts/wire/messages';
+import { EntityType } from '@vimp/contracts/wire/entity';
 import { Look } from '@vimp/contracts/wire/look';
+import { ClockSpeed, ClockTime, Counter, ModelKey, PlayerAction, UiMessage, Vector, WeatherName } from '@vimp/contracts/wire/messages';
 import { tags } from 'typia';
 
 type Line = string & tags.MaxLength<400>;
@@ -18,4 +19,7 @@ export type ScriptOp =
     | { op: 'world'; change: { time?: ClockTime; speed?: ClockSpeed; weather?: WeatherName } }
     | { op: 'command'; name: CommandName; help: string & tags.MaxLength<120> }
     | { op: 'emit'; name: EventName; args: unknown[] & tags.MaxItems<16> }
-    | { op: 'store'; key: StoreKey; value: string | null };
+    | { op: 'store'; key: StoreKey; value: string | null }
+    | { op: 'ecreate'; id: Counter; ty: EntityType; m: ModelKey; p: Vector; h: number & tags.Minimum<-3600> & tags.Maximum<3600>; fixed?: boolean }
+    | { op: 'edestroy'; id: Counter }
+    | { op: 'emove'; id: Counter; p: Vector; h?: number & tags.Minimum<-3600> & tags.Maximum<3600> };
