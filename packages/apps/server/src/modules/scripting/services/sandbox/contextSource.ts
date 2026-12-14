@@ -41,6 +41,7 @@ const apply = (player, snapshot) => {
     player.position = snapshot.position;
     player.heading = snapshot.heading;
     player.model = snapshot.model;
+    player.look = snapshot.look;
     player.health = snapshot.health;
     player.armour = snapshot.armour;
     player.weapon = snapshot.weapon;
@@ -134,6 +135,18 @@ class Player{
 
     kill(){
         this.#act({ a: 'kill' });
+    }
+
+    setLook(look){
+        send({ op: 'look', id: this.id, look: { m: hex(look.m), c: Array.from(look.c || [], Number), p: Array.from(look.p || [], Number) } });
+    }
+
+    getLook(){
+        return this.look === null || this.look === undefined ? null : clone(this.look);
+    }
+
+    setModel(model){
+        send({ op: 'look', id: this.id, look: { m: hex(model), c: [], p: [] } });
     }
 
     kick(reason){

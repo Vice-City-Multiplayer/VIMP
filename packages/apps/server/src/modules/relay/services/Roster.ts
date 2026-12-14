@@ -44,7 +44,10 @@ export default class Roster{
             deaths: 0,
             joinedAt: now,
             hitTokens: 0,
-            hitAt: now
+            hitAt: now,
+            look: null,
+            lv: 0,
+            lookAt: 0
         };
         this.#players.set(key, player);
         this.#ids.set(player.id, player);

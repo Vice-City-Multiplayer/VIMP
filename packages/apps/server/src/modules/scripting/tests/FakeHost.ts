@@ -1,10 +1,12 @@
 import { HostEvent, HostEventListener, HostPlayer, RelayHost, WorldChange } from '../contracts/host';
+import { Look } from '@vimp/contracts/wire/look';
 import { PlayerAction, UiMessage } from '@vimp/contracts/wire/messages';
 
 export default class FakeHost implements RelayHost{
     roster = new Map<number, HostPlayer>();
     actions: { id: number; action: PlayerAction }[] = [];
     uis: { id: number; message: UiMessage }[] = [];
+    looks: { id: number; look: Look }[] = [];
     chats: string[] = [];
     systems: { id: number; text: string }[] = [];
     kicks: { id: number; reason: string }[] = [];
@@ -13,7 +15,7 @@ export default class FakeHost implements RelayHost{
     listeners = new Set<HostEventListener>();
 
     add(id: number, name: string, state: HostPlayer['state'] = { p: [1, 2, 3], h: 90, m: 'abc', hp: 80 }){
-        const player = { id, name, state };
+        const player: HostPlayer = { id, name, state };
         this.roster.set(id, player);
         return player;
     }
@@ -32,6 +34,10 @@ export default class FakeHost implements RelayHost{
 
     sendUi(id: number, message: UiMessage){
         this.uis.push({ id, message });
+    }
+
+    setLook(id: number, look: Look){
+        this.looks.push({ id, look });
     }
 
     broadcastChat(text: string){

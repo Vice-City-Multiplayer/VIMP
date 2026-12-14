@@ -9,12 +9,14 @@ import { hostOf } from './hostPlayer';
 import Announcer from './Announcer';
 import ResourceHost from './ResourceHost';
 import { readClientMessage } from './inbound';
+import Looks, { isValidLook, normalLook } from './Looks';
 import Roster from './Roster';
 import RosterCast from './RosterCast';
 import Snapshots from './snapshots';
 import WorldClock from './world';
 import VoteKick, { KICKED_REASON, VOTE_KICK_COMMAND } from './VoteKick';
 import { ChatRequest, HelloMessage, InfoMessage, PlayerAction, PROTOCOL_VERSION, ServerMessage, UiMessage } from '@vimp/contracts/wire/messages';
+import { Look } from '@vimp/contracts/wire/look';
 import { higherVersion, MINIMUM_VIMP_VERSION } from '@vimp/contracts/wire/version';
 import { encode } from '@vimp/udp/codec';
 import dgram from 'node:dgram';
@@ -57,6 +59,7 @@ export default class GameServer{
     #timers: NodeJS.Timeout[] = [];
     #ticks = 0;
     #snapshots = new Snapshots();
+    #looks = new Looks();
     #bus: EventBus;
     #combat: Combat;
     #commands = new Map<string, string>();
@@ -164,7 +167,15 @@ export default class GameServer{
     }
 
     sendAction(id: number, action: PlayerAction){
+        if(action.a === 'look') return this.setLook(id, action.look);
         this.#sendTo(id, { t: 'act', ...action });
+    }
+
+    setLook(id: number, look: Look){
+        const player = this.#roster.byId(id);
+        if(!player || !isValidLook(look)) return;
+        this.#looks.store(player, look);
+        this.#sendTo(id, { t: 'act', a: 'look', look: player.look ?? normalLook(look) });
     }
 
     sendUi(id: number, message: UiMessage){
@@ -238,10 +249,20 @@ export default class GameServer{
                 return this.#combat.hit(player, message, Date.now());
             case 'dead':
                 return this.#combat.death(player, message, Date.now());
+            case 'look':
+                this.#looks.accept(player, message.look, Date.now());
+                return;
+            case 'lookreq':
+                return this.#lookReply(player, message.id);
             case 'uie':
                 this.#bus.emit({ type: 'uiEvent', player: hostOf(player), id: message.id, ...(message.item === undefined ? {} : { item: message.item }), ...(message.closed === undefined ? {} : { closed: message.closed }) });
                 return;
         }
+    }
+
+    #lookReply(player: Player, id: number){
+        const reply = this.#looks.reply(player, this.#roster.byId(id));
+        if(reply !== null) this.#send(reply, player.host, player.port);
     }
 
     #chat(player: Player, message: ChatRequest){

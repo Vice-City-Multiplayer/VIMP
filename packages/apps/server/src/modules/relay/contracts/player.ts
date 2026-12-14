@@ -1,3 +1,4 @@
+import { Look } from '@vimp/contracts/wire/look';
 import { PlayerState } from '@vimp/contracts/wire/messages';
 
 export interface Player{
@@ -21,4 +22,7 @@ export interface Player{
     joinedAt: number;
     hitTokens: number;
     hitAt: number;
+    look?: Look | null;
+    lv?: number;
+    lookAt?: number;
 }

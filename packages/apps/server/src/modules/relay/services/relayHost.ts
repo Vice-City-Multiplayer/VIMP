@@ -1,6 +1,7 @@
 import { GameEvent, GameListener } from '../contracts/events';
 import { WorldSettings } from '../contracts/settings';
 import { HostEvent, HostEventListener, RelayHost, WorldChange } from '../../scripting/contracts/host';
+import { Look } from '@vimp/contracts/wire/look';
 import { PlayerAction, UiMessage } from '@vimp/contracts/wire/messages';
 
 interface Controls{
@@ -8,6 +9,7 @@ interface Controls{
     player(id: number): ReturnType<RelayHost['player']>;
     sendAction(id: number, action: PlayerAction): void;
     sendUi(id: number, message: UiMessage): void;
+    setLook(id: number, look: Look): void;
     broadcastChat(text: string): void;
     systemMessage(id: number, text: string): void;
     kick(id: number, reason: string): void;
@@ -49,6 +51,7 @@ export default (server: Controls): RelayHost => ({
     player: (id) => server.player(id),
     sendAction: (id, action) => server.sendAction(id, action),
     sendUi: (id, message) => server.sendUi(id, message),
+    setLook: (id, look) => server.setLook(id, look),
     broadcastChat: (text) => server.broadcastChat(text),
     systemMessage: (id, text) => server.systemMessage(id, text),
     kick: (id, reason) => server.kick(id, reason),

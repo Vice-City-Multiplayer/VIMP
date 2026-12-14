@@ -1,3 +1,4 @@
+import { Look } from '@vimp/contracts/wire/look';
 import { PlayerState } from '@vimp/contracts/wire/messages';
 
 export interface HostPlayer{
@@ -9,6 +10,7 @@ export interface HostPlayer{
     kills: number;
     deaths: number;
     joinedAt: number;
+    look?: Look | null;
 }
 
 export interface Cancellable{
