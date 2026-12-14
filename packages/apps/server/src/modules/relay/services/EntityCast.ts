@@ -21,7 +21,8 @@ export const createOf = (entity: Entity): EntityCreateMessage => ({
     m: entity.model,
     p: entity.p,
     r: entity.r,
-    ...(entity.fixed ? { fx: true } : {})
+    ...(entity.fixed ? { fx: true } : {}),
+    ...(entity.driver === null ? {} : { dr: entity.driver })
 });
 
 export const snapOf = (entity: Entity): EntitySnap => ({
@@ -30,6 +31,7 @@ export const snapOf = (entity: Entity): EntitySnap => ({
     r: entity.r,
     ...(entity.v === undefined ? {} : { v: entity.v }),
     ...(entity.w === undefined ? {} : { w: entity.w }),
+    ...(entity.driver === null ? {} : { dr: entity.driver }),
     ...(entity.teleported ? { tp: true, g: entity.gen } : {})
 });
 

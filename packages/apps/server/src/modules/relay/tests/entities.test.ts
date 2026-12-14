@@ -170,7 +170,11 @@ describe('Entities', () => {
         step();
         expect(inbox(1, 'ctrl').at(-1)).toMatchObject({ own: false });
         expect(inbox(2, 'ctrl').at(-1)).toMatchObject({ own: true });
+        step(60);
+        expect(inbox(1, 'ent').at(-1)).toMatchObject({ es: [{ id: 7, dr: 2 }] });
         expect(entities.drive(bo, { t: 'entdrv', id: 7, on: false }, now)).toBe(true);
+        step(60);
+        expect((inbox(1, 'ent').at(-1) as { es: object[] }).es[0]).not.toHaveProperty('dr');
     });
 
     it('refuses to let a faraway player claim a drive, and ignores objects', () => {

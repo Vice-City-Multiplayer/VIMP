@@ -35,6 +35,7 @@ const SEQUENCE_HALF = 0x7fffffff;
 const CHAT_GAP_MS = 750;
 const WORLD_EVERY_MS = 5000;
 const COMMAND_PREFIX = '/';
+const ENTITY_STATE_REFUND = 0.75;
 
 export const COMMAND_HINTS = [
     `Server commands: ${VOTE_KICK_COMMAND} <name or id> starts or joins a vote to kick a player.`,
@@ -272,6 +273,7 @@ export default class GameServer{
             case 'hit':
                 return this.#combat.hit(player, message, Date.now());
             case 'entst':
+                player.tokens = Math.min(MESSAGES_PER_SECOND, player.tokens + ENTITY_STATE_REFUND);
                 this.#entities.state(player, message, Date.now());
                 return;
             case 'entdrv':

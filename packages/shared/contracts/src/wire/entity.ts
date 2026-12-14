@@ -35,6 +35,7 @@ export interface EntityCreateMessage{
     p: [Coordinate, Coordinate, Coordinate];
     r: Rotation;
     fx?: boolean;
+    dr?: number;
 }
 
 export interface EntityDeleteMessage{
@@ -50,6 +51,7 @@ export interface EntitySnap{
     w?: Vector;
     tp?: boolean;
     g?: number;
+    dr?: number;
 }
 
 export interface EntityBatchMessage{

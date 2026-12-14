@@ -143,11 +143,13 @@ export default class Entities{
         if(!message.on){
             if(entity.driver !== player.id) return false;
             entity.driver = null;
+            entity.rev++;
             return true;
         }
         const near = player.state !== null && !player.dead && gap(player.state.p, entity.p) <= DRIVE_RANGE;
         if(!near || (entity.driver !== null && entity.driver !== player.id)) return false;
         entity.driver = player.id;
+        entity.rev++;
         this.#wake = true;
         this.#assign(now);
         return true;
@@ -157,7 +159,10 @@ export default class Entities{
         this.#cast.forget(player.id);
         this.#controls = this.#controls.filter((control) => control.player.id !== player.id);
         for(const entity of this.#entities.values()){
-            if(entity.driver === player.id) entity.driver = null;
+            if(entity.driver === player.id){
+                entity.driver = null;
+                entity.rev++;
+            }
         }
         this.#wake = true;
         this.#assign(now, player);
@@ -193,7 +198,10 @@ export default class Entities{
         const candidates = this.#candidates();
         for(const entity of this.#entities.values()){
             const driving = entity.driver !== null && !candidates.some((candidate) => candidate.id === entity.driver);
-            if(driving) entity.driver = null;
+            if(driving){
+                entity.driver = null;
+                entity.rev++;
+            }
             const chosen = chooseOwner(entity, candidates, now);
             if(chosen !== entity.owner) this.#setOwner(entity, chosen, now, entity.owner === gone?.id ? gone : undefined);
         }

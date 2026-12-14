@@ -109,7 +109,7 @@ describe('lag compensation over UDP', () => {
         expect(snap.ts).toBeGreaterThanOrEqual(0);
         expect(snap.ts).toBeGreaterThanOrEqual((pong.ts as number) - 5000);
 
-        ana.client.send({ t: 'hit', id: bo.id, w: 'ab', dmg: 10, ts: (snap.ts as number) - 50 });
+        ana.client.send({ t: 'hit', id: bo.id, w: 'ab', dmg: 10, ts: Math.max(0, (snap.ts as number) - 50) });
         expect(await bo.client.next('dmg')).toMatchObject({ by: ana.id, dmg: 10 });
     });
 });
