@@ -11,6 +11,8 @@ pub struct VehState {
     pub o: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub s: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<crate::vehx::VehExtras>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -262,8 +264,20 @@ mod tests {
     }
 
     #[test]
+    fn vehicle_extras_roundtrip_in_a_snapshot() {
+        let m = decode(br#"{"t":"snap","pl":[{"id":2,"n":"Bo","p":[1,2,3],"h":5,"m":"ff","veh":{"m":"1","p":[0,0,0],"r":[0,0,0],"x":{"c":[3,4],"l":5,"pl":"VIMP","sa":-0.5}}}]}"#);
+        match m {
+            Some(In::Snap { pl }) => {
+                let x = pl[0].st.veh.as_ref().unwrap().x.clone().unwrap();
+                assert_eq!((x.c, x.l, x.pl.as_deref(), x.sa), (Some([3, 4]), Some(5), Some("VIMP"), Some(-0.5)));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
     fn movement_and_seat_shape() {
-        let veh = VehState { m: "f".into(), p: [0.0; 3], r: [0.0; 3], o: Some(4), s: Some(0) };
+        let veh = VehState { m: "f".into(), p: [0.0; 3], r: [0.0; 3], o: Some(4), s: Some(0), x: None };
         let st = PlayerState { p: [0.0; 3], h: 0.0, m: "a".into(), veh: Some(veh), a: Some(Action::Sprint), sp: Some(6.5), ..Default::default() };
         assert_eq!(
             std::str::from_utf8(&encode(&Out::St { s: 1, st: &st })).unwrap(),

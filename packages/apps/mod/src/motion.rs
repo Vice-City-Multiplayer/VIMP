@@ -260,7 +260,7 @@ mod tests {
     }
 
     fn veh(o: Option<u32>, s: Option<i32>) -> VehState {
-        VehState { m: "1".into(), p: [0.0; 3], r: [0.0; 3], o, s }
+        VehState { m: "1".into(), p: [0.0; 3], r: [0.0; 3], o, s, x: None }
     }
 
     #[test]

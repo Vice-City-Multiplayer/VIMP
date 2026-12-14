@@ -17,6 +17,7 @@ pub enum Act {
     Vehicle { m: u64, p: Option<[f32; 3]>, h: Option<f32> },
     Revive { p: Option<[f32; 3]>, h: Option<f32> },
     Kill,
+    VehicleSet(crate::vehact::VehSet),
 }
 
 type Fields = Map<String, Value>;
@@ -70,6 +71,7 @@ pub fn parse(f: &Fields) -> Option<Act> {
         "vehicle" => Some(Act::Vehicle { m: hash(f, "m")?, p: opt_point(f).ok()?, h: heading(f) }),
         "revive" => Some(Act::Revive { p: opt_point(f).ok()?, h: heading(f) }),
         "kill" => Some(Act::Kill),
+        "vehicleset" => crate::vehact::parse(f).map(Act::VehicleSet),
         _ => None,
     }
 }
@@ -120,6 +122,15 @@ mod tests {
             Some(Act::Notify(t)) => assert_eq!(t.chars().count(), TEXT_LIMIT),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn decodes_vehicleset() {
+        match run(json!({"a":"vehicleset","c":[1,2],"fix":true})) {
+            Some(Act::VehicleSet(set)) => assert!(set.fix && set.x.c == Some([1, 2])),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(run(json!({"a":"vehicleset"})), None);
     }
 
     #[test]
