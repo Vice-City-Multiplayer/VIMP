@@ -107,6 +107,26 @@ describe('economy resource', () => {
         await kit.stop();
     });
 
+    it('takes startMoney and the /pay limits from tunables and follows live changes', async () => {
+        const kit = await startKit({ resources: ['economy'], watch: [...WATCH, 'tunablesChanged'], config: { economy: { startMoney: 100 } }, tunables: { economy: { startMoney: 900, payMax: 50 } } });
+        await kit.join(1, 'Ana');
+        await kit.join(2, 'Bob');
+        await until(() => lastBalance(kit, 'Bob') !== undefined);
+        expect(lastBalance(kit, 'Ana')?.[1]).toBe(900);
+
+        await kit.command(1, 'pay', 'Bob', '51');
+        await until(() => kit.said(1).some((line) => line.includes('largest payment is $50')));
+        expect(lastBalance(kit, 'Ana')?.[1]).toBe(900);
+
+        kit.setTunables({ economy: { startMoney: 900, payMax: 500, payMin: 10 } });
+        await until(() => kit.events('tunablesChanged').length === 1);
+        await kit.command(1, 'pay', 'Bob', '5');
+        await until(() => kit.said(1).some((line) => line.includes('smallest payment is $10')));
+        await kit.command(1, 'pay', 'Bob', '200');
+        await until(() => lastBalance(kit, 'Bob')?.[1] === 1100);
+        await kit.stop();
+    });
+
     it('/top lists the richest, offline players included', async () => {
         const kit = await startKit({ resources: ['economy'], watch: WATCH, config: { economy: { startMoney: 10, topCount: 2 } } });
         await kit.join(1, 'Ana');

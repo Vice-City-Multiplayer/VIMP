@@ -27,6 +27,8 @@ export interface KitOptions{
     // script run before the resource's own files, in the same scope (e.g. to seed Math.random)
     prelude?: Record<string, string>;
     extra?: Record<string, Record<string, string>>;
+    // written to tunables.json (next to the resources folder) before the scripting starts
+    tunables?: Record<string, unknown>;
 }
 
 export const startKit = async (options: KitOptions) => {
@@ -45,6 +47,7 @@ export const startKit = async (options: KitOptions) => {
             writeFileSync(file, JSON.stringify({ ...definition, server: ['prelude.js', ...definition.server] }));
         }
         for(const [name, files] of Object.entries(options.extra ?? {})) writeResource(root, name, files);
+        if(options.tunables !== undefined) writeFileSync(join(base, 'tunables.json'), JSON.stringify(options.tunables));
         writeResource(root, 'probe', {
             'resource.json': JSON.stringify({ version: '1.0.0', server: ['main.js'] }),
             'main.js': probe(options.watch ?? [])
@@ -64,6 +67,8 @@ export const startKit = async (options: KitOptions) => {
         logs,
         root,
         base,
+        tunablesFile: join(base, 'tunables.json'),
+        setTunables: (values: Record<string, unknown>) => writeFileSync(join(base, 'tunables.json'), JSON.stringify(values)),
         events,
         join: async (id: number, name: string, state?: Parameters<FakeHost['add']>[2]) => {
             const player = host.add(id, name, state);
