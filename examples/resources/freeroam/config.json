@@ -1,0 +1,39 @@
+{
+    "maxSpeed": 80,
+    "taxi": {
+        "pickups": [[-2406, -5684, 3.02], [-2300, -5600, 3.02], [-2500, -5760, 3.02], [-2200, -5700, 3.02], [-2420, -5500, 3.02]],
+        "dropoffs": [[-2150, -5650, 3.02], [-2350, -5850, 3.02], [-2550, -5560, 3.02], [-2260, -5480, 3.02], [-2480, -5840, 3.02]],
+        "pickupRadius": 7,
+        "dropRadius": 9,
+        "minTripMeters": 150,
+        "base": 40,
+        "perMeter": 0.4,
+        "maxPay": 600,
+        "xp": 6,
+        "cooldownMs": 8000,
+        "timeoutMs": 300000,
+        "passengerModel": ""
+    },
+    "delivery": {
+        "pickups": [[-2380, -5700, 3.02], [-2280, -5640, 3.02], [-2520, -5700, 3.02]],
+        "dropoffs": [[-2200, -5760, 3.02], [-2420, -5420, 3.02], [-2580, -5640, 3.02], [-2320, -5900, 3.02]],
+        "pickupRadius": 5,
+        "dropRadius": 7,
+        "minTripMeters": 200,
+        "base": 60,
+        "perMeter": 0.5,
+        "maxPay": 800,
+        "xp": 8,
+        "cooldownMs": 10000,
+        "timeoutMs": 420000
+    },
+    "mechanic": {
+        "fee": 150,
+        "xp": 5,
+        "maxDistance": 15,
+        "requestTtlMs": 90000,
+        "requestCooldownMs": 30000,
+        "pairCooldownMs": 120000,
+        "cooldownMs": 5000
+    }
+}
