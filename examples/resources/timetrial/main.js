@@ -6,7 +6,35 @@ const DEFAULTS = {
     reward: { finish: [100, 20], personalBest: [150, 30], globalBest: [500, 100] },
     tracks: []
 };
-const cfg = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+// Balance numbers can be changed live in tunables.json as timetrial.<key> (numbers and booleans) and timetrial.reward.<name>
+// ([money, xp]); config.json and the defaults above are the fallback. Values are read where they are used.
+const base = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+const tuned = (key) => vimp.tunables.get('timetrial.' + key);
+const FLOORS = {};
+const isPair = (value) => Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number' && Number.isFinite(part) && part >= 0);
+const cfg = new Proxy(base, {
+    get: (target, key) => {
+        const value = target[key];
+        if(typeof key !== 'string') return value;
+        if(typeof value === 'number'){
+            const live = tuned(key);
+            return typeof live === 'number' && Number.isFinite(live) && live >= (FLOORS[key] || 0) ? live : value;
+        }
+        if(typeof value === 'boolean'){
+            const live = tuned(key);
+            return typeof live === 'boolean' ? live : value;
+        }
+        if(key === 'reward' && value !== null && typeof value === 'object'){
+            const out = {};
+            for(const prize of Object.keys(value)){
+                const live = tuned('reward.' + prize);
+                out[prize] = isPair(live) ? live : value[prize];
+            }
+            return out;
+        }
+        return value;
+    }
+});
 const tracks = (Array.isArray(cfg.tracks) ? cfg.tracks : []).slice(0, 18);
 
 const runs = new Map(); // id -> { track, state, left, t, next, splits, best, text }

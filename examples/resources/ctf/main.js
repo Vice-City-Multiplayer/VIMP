@@ -20,7 +20,36 @@ const DEFAULTS = {
     resultsMs: 10000,
     reward: { winner: [400, 80], capture: [100, 20] }
 };
-const cfg = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+// Balance numbers can be changed live in tunables.json as ctf.<key> (numbers and booleans) and ctf.reward.<name>
+// ([money, xp]); config.json and the defaults above are the fallback. Values are read where they are used.
+const base = Object.assign({}, DEFAULTS, vimp.getConfig() || {});
+const tuned = (key) => vimp.tunables.get('ctf.' + key);
+let phaseMs = 0; // length the current phase started with
+const FLOORS = { minPlayers: 1, capturesToWin: 1 };
+const isPair = (value) => Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number' && Number.isFinite(part) && part >= 0);
+const cfg = new Proxy(base, {
+    get: (target, key) => {
+        const value = target[key];
+        if(typeof key !== 'string') return value;
+        if(typeof value === 'number'){
+            const live = tuned(key);
+            return typeof live === 'number' && Number.isFinite(live) && live >= (FLOORS[key] || 0) ? live : value;
+        }
+        if(typeof value === 'boolean'){
+            const live = tuned(key);
+            return typeof live === 'boolean' ? live : value;
+        }
+        if(key === 'reward' && value !== null && typeof value === 'object'){
+            const out = {};
+            for(const prize of Object.keys(value)){
+                const live = tuned('reward.' + prize);
+                out[prize] = isPair(live) ? live : value[prize];
+            }
+            return out;
+        }
+        return value;
+    }
+});
 const teams = cfg.teams;
 
 let phase = 'waiting';
@@ -128,7 +157,17 @@ const arm = (player) => {
 const setPhase = (next, ms) => {
     phase = next;
     left = ms;
+    phaseMs = ms;
 };
+
+// A running phase picks up a changed length: the time left moves by the difference.
+const PHASE_KEY = { lobby: 'lobbyMs', countdown: 'countdownMs', round: 'roundMaxMs', results: 'resultsMs' };
+vimp.on('tunablesChanged', (keys) => {
+    const key = PHASE_KEY[phase];
+    if(key === undefined || !keys.includes('ctf.' + key)) return;
+    left = Math.max(0, left + cfg[key] - phaseMs);
+    phaseMs = cfg[key];
+});
 
 const resetFlags = () => {
     for(let i = 0; i < flags.length; i++) sendHome(i, null);
