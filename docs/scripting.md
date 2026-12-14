@@ -181,6 +181,8 @@ Model and weapon hashes are the hex keys used on the wire (`docs/protocol.md`).
 `examples/resources/hello` welcomes players and adds `/pos`. `examples/resources/deathmatch` counts kills, draws a
 scoreboard, respawns the dead after 3 s with a weapon and adds `/heal`. Copy either folder into your server's
 `resources/` and start the server.
+`examples/resources/race` (checkpoint races, [resources-race.md](resources-race.md)) and `examples/resources/arena` (PvP,
+[resources-arena.md](resources-arena.md)) are larger examples.
 
 ```js
 vimp.on('playerChat', (player, text, cancel) => {
