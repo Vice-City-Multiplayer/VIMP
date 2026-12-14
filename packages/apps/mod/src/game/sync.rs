@@ -186,7 +186,7 @@ impl App {
         let can_hit = nat::exists(me) && !nat::is_dead(me);
         let reference = if can_hit { gnat::max_health(me) } else { 0 };
         let mut mine: Option<u32> = None;
-        let mut hits: Vec<(u32, u32, f32, bool)> = Vec::new();
+        let mut hits: Vec<(u32, u32, f32, bool, Option<f64>)> = Vec::new();
         for (id, g) in self.ghosts.iter_mut() {
             let Some(s) = g.buf.sample(t) else { continue };
             if !ghost_alive(g, s.st.dead, now) {
@@ -197,15 +197,16 @@ impl App {
                 if can_hit && self.sync.gate.ready(*id, now) {
                     if let Some((dmg, head)) = ghost_damage(g.ped, me, reference) {
                         let w = *mine.get_or_insert_with(|| gnat::current_weapon(me));
-                        hits.push((*id, w, dmg, head));
+                        hits.push((*id, w, dmg, head, g.buf.shot_time(t)));
                         self.sync.gate.mark(*id, now);
                     }
                 }
             }
         }
         if let Some(conn) = self.conn.as_ref() {
-            for (id, w, dmg, head) in hits {
-                conn.send(&Out::Hit { id, w: &proto::model_hex(u64::from(w)), dmg, head });
+            for (id, w, dmg, head, shot) in hits {
+                let ts = shot.map(|s| conn.bound_shot(now, s).max(0.0));
+                conn.send(&Out::Hit { id, w: &proto::model_hex(u64::from(w)), dmg, head, ts });
             }
         }
     }

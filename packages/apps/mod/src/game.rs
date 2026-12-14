@@ -3,11 +3,12 @@ use crate::chat::{self, ChatLog};
 use crate::hud::{self, BoardRow};
 use crate::input::{self, Snapshot};
 use crate::ui;
-use crate::interp::Buffer;
+use crate::entities::{Entities, Made, Outgoing};
+use crate::interp::{Buffer, Smooth};
 use crate::motion::{self, Candidate, Ride, Step, DRIVER};
 use crate::nat::{self, V3};
 use crate::net::{self, Conn};
-use crate::proto::{self, Action, In, PlayerState, Spawn, VehState};
+use crate::proto::{self, Action, In, Out, PlayerState, Spawn, VehState};
 use crate::roster::{self, Roster};
 use crate::spawn::{self, Command};
 use crate::perf::Perf;
@@ -81,11 +82,12 @@ struct Ghost {
     shared: Option<(Ent, i32)>,
     probe_at: Option<Instant>,
     fx: sync::GhostFx,
+    smooth: Smooth,
 }
 
 impl Ghost {
     fn new(name: String) -> Self {
-        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default() }
+        Ghost { name, buf: Buffer::default(), ped: Ent::NULL, ped_model: 0, veh: Ent::NULL, veh_model: 0, seated: false, retry_at: None, blip: 0, motion: None, task_at: None, shared: None, probe_at: None, fx: sync::GhostFx::default(), smooth: Smooth::default() }
     }
 
     fn remove(&mut self) {
@@ -110,6 +112,7 @@ pub struct App {
     connect: Connect,
     conn: Option<Conn>,
     ghosts: HashMap<u32, Ghost>,
+    ents: Entities,
     roster: Roster,
     roster_blips: HashMap<u32, u64>,
     roster_blips_at: Instant,
@@ -143,6 +146,7 @@ impl App {
             connect: Connect::default(),
             conn: None,
             ghosts: HashMap::new(),
+            ents: Entities::default(),
             roster: Roster::default(),
             roster_blips: HashMap::new(),
             roster_blips_at: now,
@@ -253,6 +257,7 @@ impl App {
             self.perf.mark("hud", Instant::now());
             self.update_spawn(me, now);
             self.update_ghosts(now, local.as_ref().map(|s| V3::from_arr(s.p)));
+            self.update_entities(now, me);
             self.perf.mark("ghosts", Instant::now());
             self.update_roster_blips(now, local.as_ref().map(|s| V3::from_arr(s.p)));
             self.perf.mark("blips", Instant::now());
@@ -565,6 +570,7 @@ impl App {
             g.remove();
         }
         self.ghosts.clear();
+        self.ents.clear();
         self.clear_roster();
     }
 
@@ -602,6 +608,7 @@ impl App {
                     g.remove();
                 }
                 self.ghosts.clear();
+                self.ents.clear();
                 self.clear_roster();
             }
             In::Join { name, .. } => self.system(format!("* {name} joined the game")),
@@ -616,7 +623,7 @@ impl App {
                 self.forget_hits(id);
             }
             In::Roster { g, ms, n, pl, .. } => self.roster.apply(g, ms, n, &pl, t),
-            In::Snap { pl } => {
+            In::Snap { ts, pl } => {
                 let my_id = self.conn.as_ref().and_then(|c| c.id);
                 for p in pl {
                     if Some(p.id) == my_id {
@@ -624,7 +631,7 @@ impl App {
                     }
                     let g = self.ghosts.entry(p.id).or_insert_with(|| Ghost::new(p.n.clone()));
                     g.name = p.n;
-                    g.buf.push(t, p.st);
+                    g.buf.push(t, ts, p.st);
                 }
             }
             In::World { clock, rate, weather } => {
@@ -636,6 +643,10 @@ impl App {
             In::Dmg { by, w, dmg, .. } => self.on_damage(by, w, dmg, now),
             In::Kill { id, by, w } => self.on_kill(id, by, w),
             In::Act { rest } => self.on_act(&rest, now),
+            In::EntCreate { id, ty, m, p, r, fx, dr } => self.ents.create(Made { id, ty: &ty, m: &m, p, r, fixed: fx, driver: dr }),
+            In::EntDel { id } => self.ents.delete(id),
+            In::Ent { ts, es } => self.ents.snaps(ts, es, t),
+            In::Ctrl { id, own, g } => self.ents.control(id, own, g, t),
             In::Pong { .. } | In::Other => {}
         }
     }
@@ -662,7 +673,10 @@ impl App {
         let ids: Vec<u32> = self.ghosts.keys().copied().collect();
         let hosts = self.hosts();
         for id in ids {
-            let Some(s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
+            let Some(mut s) = self.ghosts.get(&id).and_then(|g| g.buf.sample(t)) else { continue };
+            if let Some(g) = self.ghosts.get_mut(&id) {
+                g.smooth.apply(&mut s, t);
+            }
             let raw = V3::from_arr(s.st.p);
             let blip_at = if matches!(self.blips, Blips::Style(_, true)) { raw } else { radar_edge(me, raw) };
             self.update_blip(id, blip_at);
@@ -685,6 +699,22 @@ impl App {
             }
         }
         self.sync_ghosts(now);
+    }
+
+    fn update_entities(&mut self, now: Instant, me: Ent) {
+        let t = self.now_ms(now);
+        let driving = if !self.local_veh.is_null() && nat::ped_in_seat(self.local_veh, DRIVER) == me { self.local_veh } else { Ent::NULL };
+        let mut out = Vec::new();
+        let mut spawned = self.spawned_this_tick;
+        self.ents.tick(now, t, driving, &mut spawned, &mut out);
+        self.spawned_this_tick = spawned;
+        let Some(conn) = self.conn.as_ref() else { return };
+        for message in out {
+            match message {
+                Outgoing::State { id, g, st } => conn.send(&Out::EntSt { id, g: Some(g), st: &st }),
+                Outgoing::Drive { id, on } => conn.send(&Out::EntDrv { id, on }),
+            }
+        }
     }
 
     fn update_blip(&mut self, id: u32, at: V3) {
