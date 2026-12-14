@@ -203,3 +203,27 @@ describe('world resource: persistence', () => {
         await again.stop();
     });
 });
+
+describe('world resource: tunables', () => {
+    it('starts with the tuned speed and applies a new speed while running', async () => {
+        const kit = await startKit({ resources: ['world'], config: config({ ...FAST, daySpeed: 30 }), tunables: { world: { time: { daySpeed: 45 } } } });
+        await until(() => times(kit).length === 1);
+        expect(times(kit)[0]).toEqual({ time: '08:00', speed: 45 });
+        kit.setTunables({ world: { time: { daySpeed: 12 } } });
+        await until(() => times(kit).length === 2);
+        expect(times(kit)[1]?.speed).toBe(12);
+        await kit.stop();
+    });
+
+    it('draws weather with tuned weights and picks up a new window', async () => {
+        const weather = { mode: 'random', initial: 'CLEAR', minMs: 3000000, maxMs: 3000000, types: { CLEAR: 1, RAIN: 1 } };
+        const kit = await startKit({ resources: ['world'], config: config(FAST, weather), tunables: { world: { weather: { types: { CLEAR: 0, RAIN: 0, FOGGY: 5 } } } } });
+        await until(() => weathers(kit).length === 1);
+        expect(weathers(kit)).toEqual(['CLEAR']);
+        // the 50 minute wait is cut short by the new window, and only FOGGY has a weight
+        kit.setTunables({ world: { weather: { minMs: 1000, maxMs: 1000, types: { CLEAR: 0, RAIN: 0, FOGGY: 5 } } } });
+        await until(() => weathers(kit).length === 2, 5000);
+        expect(weathers(kit)[1]).toBe('FOGGY');
+        await kit.stop();
+    });
+});
