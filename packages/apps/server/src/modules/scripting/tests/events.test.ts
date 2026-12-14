@@ -133,3 +133,26 @@ describe('events resource: hunt', () => {
         await kit.stop();
     });
 });
+
+describe('events resource: tunables', () => {
+    it('pays the loot from tunables and starts a drop when the interval is shortened', async () => {
+        const slow = { ...LOOT, intervalMs: [3000000, 3000000] };
+        const kit = await startKit({ resources: ['events'], watch: WATCH, config: { events: { loot: slow, hunt: NO_HUNT } }, tunables: { events: { loot: { money: [999, 999], xp: [8, 8] } } } });
+        await kit.join(1, 'Ana', at([103, 100, 10]));
+        await pause(500);
+        expect(kit.host.made.size).toBe(0);
+        kit.setTunables({ events: { loot: { money: [999, 999], xp: [8, 8], intervalMs: [200, 200] } } });
+        await kit.waitEvents('economy:add', 1);
+        expect(kit.events('economy:add')[0]).toEqual(['Ana', 999, 8]);
+        await kit.stop();
+    });
+
+    it('stops scheduling a kind that is switched off', async () => {
+        const kit = await startKit({ resources: ['events'], watch: WATCH, config: { events: { loot: LOOT, hunt: NO_HUNT } }, tunables: { events: { loot: { enabled: false } } } });
+        await kit.join(1, 'Ana', at([103, 100, 10]));
+        await pause(700);
+        expect(kit.host.made.size).toBe(0);
+        expect(kit.events('economy:add')).toEqual([]);
+        await kit.stop();
+    });
+});
