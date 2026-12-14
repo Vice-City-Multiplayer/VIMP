@@ -1,0 +1,18 @@
+{
+    "currency": "$",
+    "sellRatio": 0.5,
+    "maxPerPlayer": 4,
+    "entranceRadius": 3,
+    "hintRadius": 12,
+    "interiorRadius": 80,
+    "timeoutMs": 3000,
+    "rentPeriodMs": 3600000,
+    "rentMaxMissed": 3,
+    "rentCheckMs": 10000,
+    "properties": [
+        { "id": "ocean_garage", "name": "Ocean Beach garage", "kind": "garage", "price": 12000, "slots": 3, "entrance": [-1020.0, -1250.0, 11.0, 90], "exit": [-1030.0, -1260.0, 11.0, 270] },
+        { "id": "downtown_garage", "name": "Downtown car park", "kind": "garage", "price": 30000, "slots": 6, "rent": 150, "entrance": [-850.0, -1050.0, 12.0, 0], "exit": [-860.0, -1060.0, 12.0, 180] },
+        { "id": "beach_flat", "name": "Beachfront flat", "kind": "apartment", "price": 20000, "slots": 1, "entrance": [-1100.0, -1180.0, 11.5, 180], "exit": [-1100.0, -1190.0, 21.5, 0] },
+        { "id": "penthouse", "name": "Skyline penthouse", "kind": "apartment", "price": 90000, "slots": 2, "rent": 400, "entrance": [-900.0, -1120.0, 12.0, 270], "exit": [-905.0, -1125.0, 62.0, 90] }
+    ]
+}

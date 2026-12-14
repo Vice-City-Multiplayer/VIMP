@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "description": "Buyable garages and apartments: /property, paid and refunded through the economy resource",
+    "author": "VIMP",
+    "server": ["main.js"]
+}
