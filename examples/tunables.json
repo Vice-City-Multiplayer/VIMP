@@ -1,0 +1,40 @@
+{
+    "economy": {
+        "startMoney": 500,
+        "xpBase": 100,
+        "payMin": 1,
+        "payMax": 1000000
+    },
+    "race": {
+        "lobbyMs": 20000,
+        "finishTimeoutMs": 90000,
+        "minPlayersForPrize": 2,
+        "prizes": [
+            { "amount": 5000, "xp": 300 },
+            { "amount": 3000, "xp": 200 },
+            { "amount": 1500, "xp": 100 }
+        ]
+    },
+    "arena": {
+        "respawnMs": 3000,
+        "killsToWin": 20,
+        "rewards": { "kill": 150, "killXp": 20, "streakBonus": 50, "win": 1000, "winXp": 100 }
+    },
+    "events": {
+        "loot": { "intervalMs": [300000, 600000], "money": [200, 600], "xp": [10, 30] },
+        "hunt": { "intervalMs": [600000, 900000], "killMoney": [500, 1000], "surviveMoney": [100, 200] }
+    },
+    "world": {
+        "time": { "daySpeed": 20, "nightSpeed": 60 },
+        "weather": { "minMs": 600000, "maxMs": 1200000, "types": { "CLEAR": 5, "RAIN": 2, "THUNDER": 1 } }
+    },
+    "freeroam": {
+        "taxi": { "base": 40, "perMeter": 0.4, "maxPay": 600, "xp": 6 },
+        "delivery": { "base": 60, "perMeter": 0.5, "maxPay": 800, "xp": 8 },
+        "mechanic": { "fee": 150, "xp": 5 }
+    },
+    "derby": { "lobbyMs": 10000, "reward": { "winner": [500, 100], "participant": [50, 10] } },
+    "ctf": { "capturesToWin": 3, "reward": { "winner": [400, 80], "capture": [100, 20] } },
+    "hideseek": { "headStartMs": 20000, "roundMs": 180000, "reward": { "winner": [300, 60], "find": [50, 10] } },
+    "timetrial": { "reward": { "finish": [100, 20], "personalBest": [150, 30], "globalBest": [500, 100] } }
+}
