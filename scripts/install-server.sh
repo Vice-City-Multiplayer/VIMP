@@ -68,7 +68,7 @@ else
         printf '  "max": %s,\n' "$MAX"
         printf '  "password": "%s",\n' "$(json "${VIMP_PASSWORD:-}")"
         if [ -n "${VIMP_HOST:-}" ]; then printf '  "publicHost": "%s",\n' "$(json "$VIMP_HOST")"; fi
-        printf '  "masters": ["https://master.getvimp.com"]\n'
+        printf '  "masters": ["https://masters.getvimp.com"]\n'
         printf '}\n'
     } > server.json
 fi
